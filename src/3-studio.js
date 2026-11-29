@@ -197,7 +197,9 @@ function addSheet() {
     <button data-act="sheetGo" data-v="orderForm" style="height:96px">${ICON.bag}${esc(t("newOrder"))}</button>
     <button data-act="sheetGo" data-v="custForm" style="height:96px">${ICON.users}${esc(t("newCustomer"))}</button>
     <button data-act="sheetMeasure" style="height:96px">${ICON.tape}${esc(t("addMeasure"))}</button>
-    <button data-act="sheetGo" data-v="studio" style="height:96px">${ICON.pen}${esc(t("sketch"))}</button></div>`);
+    <button data-act="sheetGo" data-v="studio" style="height:96px">${ICON.pen}${esc(t("sketch"))}</button>
+    <button data-act="sheetTxn" data-type="expense" style="height:96px">${ICON.down}${esc(t("addExpense"))}</button>
+    <button data-act="sheetTxn" data-type="income" style="height:96px">${ICON.up}${esc(t("addIncome"))}</button></div>`);
 }
 
 /* ============ order card image (to send on WhatsApp) ============ */

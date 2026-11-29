@@ -175,7 +175,7 @@ const Supa = {
     if (this.user) this.sync();
   },
   mark(store, id) { if (!this.client || store === "meta") return; if (!this.dirty.has(store)) this.dirty.set(store, new Set()); this.dirty.get(store).add(id); clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 3000); },
-  markAll() { ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].forEach((r) => !r.sample && this.mark(k, r.id))); },
+  markAll() { DATA_STORES.forEach((k) => S[k].forEach((r) => !r.sample && this.mark(k, r.id))); },
   async push() {
     const rows = [];
     for (const [store, ids] of this.dirty) for (const id of ids) {
@@ -195,7 +195,7 @@ const Supa = {
       const { data, error } = await this.client.from("libi_items").select("store,id,data,deleted,updated_at").gt("updated_at", since).order("updated_at").range(from, from + 49);
       if (error) throw error;
       for (const row of data) {
-        if (!["customers", "measurements", "orders", "designs"].includes(row.store)) continue;
+        if (!DATA_STORES.includes(row.store)) continue;
         const local = S[row.store].find((x) => x.id === row.id);
         if (row.deleted) { if (local) { S[row.store] = S[row.store].filter((x) => x.id !== row.id); DB.tx(row.store, (s) => s.delete(row.id)); changed++; } }
         else if (!local || (local.updatedAt || 0) < (row.data.updatedAt || 0)) {

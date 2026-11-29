@@ -77,7 +77,7 @@ function vHome() {
   const now = new Date(); const ym = (d) => d.getFullYear() * 12 + d.getMonth();
   const incomeOf = (o) => num(o.advance) + num(o.paid);
   const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { d, v: 0 }; });
-  S.orders.forEach((o) => { const d = new Date(o.createdAt || Date.now()); const idx = ym(d) - ym(months[0].d); if (idx >= 0 && idx < 6) months[idx].v += incomeOf(o); });
+  ledger().filter((e) => e.type === "income").forEach((e) => { const d = new Date(e.date + "T00:00:00"); const idx = ym(d) - ym(months[0].d); if (idx >= 0 && idx < 6) months[idx].v += e.amount; });
   const maxV = Math.max(1, ...months.map((m) => m.v));
   const thisMonth = months[5].v; const toCollect = act.reduce((s, o) => s + balance(o), 0);
   const counts = Object.fromEntries(STATUSES.map((s) => [s, S.orders.filter((o) => o.status === s).length]));
@@ -250,7 +250,8 @@ function vOrder(p) {
   <section class="glass card"><span class="flabel">${esc(t("payment"))}</span>
     <div class="money mt"><div><small>${esc(t("price"))}</small><b>${esc(rupee(o.price))}</b></div><div><small>${esc(t("advance"))}</small><b>${esc(rupee(num(o.advance) + num(o.paid)))}</b></div>
     <div><small>${esc(t("balance"))}</small><b style="color:${balance(o) ? "var(--gold)" : "var(--ok)"}">${esc(rupee(balance(o)))}</b></div></div>
-    ${balance(o) ? `<button class="btn sm ghost mt" data-act="markPaid" data-id="${esc(o.id)}">${ICON.rupee}${esc(t("markPaid"))}</button>` : ""}
+    ${balance(o) ? `<button class="btn sm ghost mt" data-act="receivePay" data-id="${esc(o.id)}">${ICON.rupee}${esc(t("receivePay"))}</button>` : ""}
+    ${payHistory(o)}
   </section>
   ${(o.designPhotos || []).length || (o.fabricPhotos || []).length ? `<section class="glass card">
     ${(o.designPhotos || []).length ? `<span class="flabel">${esc(t("designPh"))}</span><div class="photos mt" style="margin-bottom:12px">${o.designPhotos.map((u) => `<button class="ph" data-act="viewImg" data-src="${esc(u)}" style="background-image:${esc(cssUrl(u))}"></button>`).join("")}</div>` : ""}

@@ -131,13 +131,13 @@ const A = {
   setTheme: (el) => { S.settings.theme = el.dataset.th; DB.saveSettings(); applyTheme(); R.dir = "none"; render(); },
   setUnit: (el) => { S.settings.unit = el.dataset.u; DB.saveSettings(); R.dir = "none"; render(); },
   pinSet: () => showLock("set"), pinRemove: () => { S.settings.pinHash = ""; DB.saveSettings(); R.dir = "none"; render(); toast(t("saved")); },
-  exportB: () => saveFile(`libi-backup-${isoDate()}.json`, JSON.stringify({ app: "libi-atelier", v: 1, at: Date.now(), customers: S.customers, measurements: S.measurements, orders: S.orders, designs: S.designs, settings: { ...S.settings, pinHash: "", geminiKey: "", supaKey: "" } }), "application/json"),
+  exportB: () => saveFile(`libi-backup-${isoDate()}.json`, JSON.stringify({ app: "libi-atelier", v: 1, at: Date.now(), customers: S.customers, measurements: S.measurements, orders: S.orders, designs: S.designs, txns: S.txns, settings: { ...S.settings, pinHash: "", geminiKey: "", supaKey: "" } }), "application/json"),
   importB: () => {
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json"; inp.className = "hidden-input";
-    inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (j.app !== "libi-atelier") throw 0; ["customers", "measurements", "orders", "designs"].forEach((k) => (j[k] || []).forEach((r) => r && r.id && DB.put(k, r))); toast(t("restoreDone")); render(); } catch (e) { toast("Not a Libi backup file"); } inp.remove(); };
+    inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (j.app !== "libi-atelier") throw 0; DATA_STORES.forEach((k) => (j[k] || []).forEach((r) => r && r.id && DB.put(k, r))); toast(t("restoreDone")); render(); } catch (e) { toast("Not a Libi backup file"); } inp.remove(); };
     document.body.appendChild(inp); inp.click();
   },
-  clearSample: () => { ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id))); R.dir = "none"; render(); toast(t("deleted")); },
+  clearSample: () => { DATA_STORES.forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id))); R.dir = "none"; render(); toast(t("deleted")); },
 };
 function viewer(src, d) {
   const v = document.createElement("div"); v.className = "viewer"; v.dataset.act = "closeViewer";
@@ -205,10 +205,11 @@ async function seed() {
   if (!S.settings.seeded && !S.customers.length) await seed();
   if (S.settings.currency !== "OMR") { // switched from rupees: refresh the sample entries in rials
     const hadSample = S.orders.some((o) => o.sample);
-    ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id)));
+    DATA_STORES.forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id)));
     if (hadSample) await seed();
     S.settings.currency = "OMR"; DB.saveSettings();
   }
+  if (typeof afterLoad === "function") await afterLoad();
   render();
   initCaps();
   setTimeout(() => Supa.load().catch((e) => console.warn("supabase load", e)), 0);

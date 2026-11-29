@@ -125,9 +125,10 @@ const STATUSES = ["new", "cutting", "stitching", "ready", "delivered"];
 const DESIGN_CATS = ["churidar", "top", "gown", "frock", "other"];
 
 /* ---------- store: IndexedDB, local-first ---------- */
-const STORES = ["customers", "measurements", "orders", "designs", "meta"];
+const DATA_STORES = ["customers", "measurements", "orders", "designs", "txns"];
+const STORES = [...DATA_STORES, "meta"];
 const S = {
-  customers: [], measurements: [], orders: [], designs: [],
+  customers: [], measurements: [], orders: [], designs: [], txns: [],
   settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "Libi Designs", seeded: false, currency: "OMR",
     readyEn: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
     readyMl: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
@@ -137,7 +138,7 @@ const DB = {
   async open() {
     try {
       this.db = await new Promise((res, rej) => {
-        const r = indexedDB.open("libi-atelier", 1);
+        const r = indexedDB.open("libi-atelier", 2);
         r.onupgradeneeded = () => { const d = r.result; STORES.forEach((s) => d.objectStoreNames.contains(s) || d.createObjectStore(s, { keyPath: "id" })); };
         r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
       });
@@ -151,7 +152,7 @@ const DB = {
   tx(store, fn) { if (!this.db) return; try { const s = this.db.transaction(store, "readwrite").objectStore(store); fn(s); } catch (e) { console.warn(e); } },
   async load() {
     await this.open();
-    for (const s of ["customers", "measurements", "orders", "designs"]) S[s] = await this.all(s);
+    for (const s of DATA_STORES) S[s] = await this.all(s);
     const meta = await this.all("meta"); const st = meta.find((m) => m.id === "settings");
     if (st) Object.assign(S.settings, st.value);
   },
@@ -162,7 +163,7 @@ const DB = {
   },
   del(store, id) { S[store] = S[store].filter((x) => x.id !== id); this.tx(store, (s) => s.delete(id)); Cloud.schedule(); },
   saveSettings() { this.tx("meta", (s) => s.put({ id: "settings", value: S.settings })); },
-  clearAll() { for (const s of ["customers", "measurements", "orders", "designs"]) { S[s] = []; this.tx(s, (st) => st.clear()); } },
+  clearAll() { for (const s of DATA_STORES) { S[s] = []; this.tx(s, (st) => st.clear()); } },
 };
 
 /* ---------- runtime capabilities (present when opened as a Claude artifact) ---------- */
@@ -188,10 +189,10 @@ const Cloud = {
     const empty = !S.customers.some((c) => !c.sample) && !S.orders.some((o) => !o.sample);
     if (empty) { // fresh device: pull records back from the cloud
       try {
-        const snaps = await Promise.all(["customers", "measurements", "orders"].map((k) => this.doc(k).get()));
+        const snaps = await Promise.all(["customers", "measurements", "orders", "txns"].map((k) => this.doc(k).get()));
         let got = 0;
         snaps.forEach((sn, i) => {
-          const k = ["customers", "measurements", "orders"][i]; const d = sn && (sn.data ? sn.data() : sn);
+          const k = ["customers", "measurements", "orders", "txns"][i]; const d = sn && (sn.data ? sn.data() : sn);
           const rows = d && Array.isArray(d.rows) ? d.rows : [];
           rows.forEach((r) => { if (r && r.id && !S[k].some((x) => x.id === r.id)) { S[k].push(r); DB.tx(k, (s) => s.put(r)); got++; } });
         });
@@ -204,7 +205,7 @@ const Cloud = {
     if (!this.ok) return;
     const strip = (o) => { const c = { ...o }; delete c.photo; delete c.fabricPhotos; delete c.designPhotos; return c; };
     try {
-      for (const k of ["customers", "measurements", "orders"]) {
+      for (const k of ["customers", "measurements", "orders", "txns"]) {
         const rows = S[k].filter((x) => !x.sample).map(strip);
         await this.doc(k).set({ rows, at: Date.now() });
       }

@@ -15,6 +15,6 @@ body() { cat <<'B'
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 B
 }
-{ head; printf '<style>\n'; cat src/style.css; printf '</style>\n'; body; printf '<script>\n'; cat src/1-core.js src/2-views.js src/3-studio.js src/4-app.js src/5-extras.js; printf '</script>\n'; } > dist/index.html
-{ printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">\n'; head; printf '<style>\n'; cat src/style.css; printf '</style></head><body>\n'; body; printf '<script>\n'; cat src/1-core.js src/2-views.js src/3-studio.js src/4-app.js src/5-extras.js; printf '</script></body></html>\n'; } > index.html
+{ head; printf '<style>\n'; cat src/style.css; printf '</style>\n'; body; printf '<script>\n'; cat src/1-core.js src/2-views.js src/3-studio.js src/4-app.js src/5-extras.js src/6-money.js; printf '</script>\n'; } > dist/index.html
+{ printf '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">\n'; head; printf '<style>\n'; cat src/style.css; printf '</style></head><body>\n'; body; printf '<script>\n'; cat src/1-core.js src/2-views.js src/3-studio.js src/4-app.js src/5-extras.js src/6-money.js; printf '</script></body></html>\n'; } > index.html
 echo built

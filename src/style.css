@@ -383,3 +383,36 @@ body.ml .tile .lbl { font-size: 11.5px; }
 :root { --f-num: "DM Serif Display", "Bodoni Moda", Georgia, serif; }
 .tile .big, .tile.hero .cd b { font-family: var(--f-num); font-weight: 400; }
 .money b, .mtable b, .mf input, .stlist b { font-family: var(--f-num); font-weight: 400; }
+
+/* ---------- money ---------- */
+.bars2 { display: flex; align-items: flex-end; gap: 8px; flex: 1; min-height: 120px; padding-top: 10px; }
+.bars2 > div { flex: 1; min-width: 0; height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; column-gap: 3px; align-items: end; }
+.bars2 span { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 3px 3px; transform-origin: bottom; animation: grow .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.bars2 span.i { background: linear-gradient(180deg, var(--ok), color-mix(in srgb, var(--ok) 30%, transparent)); }
+.bars2 span.e { background: linear-gradient(180deg, var(--warn), color-mix(in srgb, var(--warn) 30%, transparent)); animation-delay: .08s; }
+.bars2 em { grid-column: 1 / -1; font-style: normal; font-size: 10px; color: var(--muted); text-align: center; margin-top: 4px; white-space: nowrap; overflow: hidden; }
+.legend { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); font-weight: 700; margin-top: 8px; }
+.legend span { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend span.e { margin-left: 10px; background: var(--warn); } .legend span.i { background: var(--ok); }
+.catlist { display: flex; flex-direction: column; gap: 12px; }
+.catlist > div { display: grid; grid-template-columns: 34px 1fr auto; grid-template-rows: auto 6px; column-gap: 10px; row-gap: 6px; align-items: center; }
+.catlist .ci { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--field); border: 1px solid var(--line); }
+.catlist .ci svg { width: 18px; height: 18px; }
+.catlist .cn { font-weight: 700; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catlist b { font-family: var(--f-num); font-weight: 400; font-size: 17px; font-variant-numeric: tabular-nums; }
+.catlist i { grid-column: 2 / 4; height: 6px; border-radius: 99px; display: block; opacity: .85; transform-origin: left; animation: growx .9s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes growx { from { transform: scaleX(0); } }
+.catpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.catpick button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; transition: transform .15s, background .2s; }
+.catpick button svg { width: 20px; height: 20px; }
+.catpick button span { line-height: 1.2; }
+.catpick button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); transform: scale(1.03); }
+.catpick button:active { transform: scale(.96); }
+.input.amt-input { font-family: var(--f-num); font-size: 30px; height: 62px; letter-spacing: .5px; font-variant-numeric: tabular-nums; }
+.row .amt { font-family: var(--f-num); font-weight: 400; font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.amt.up, .ms b.up { color: var(--ok); } .amt.down, .ms b.down { color: var(--warn); }
+.moneystrip { gap: 8px; }
+.moneystrip .ms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.moneystrip .ms > div { min-width: 0; padding: 10px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
+.moneystrip .ms small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.moneystrip .ms b { display: block; font-family: var(--f-num); font-weight: 400; font-size: 19px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
