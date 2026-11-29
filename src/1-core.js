@@ -9,7 +9,8 @@ const dayDiff = (iso) => { if (!iso) return null; const d = new Date(iso + "T00:
 const isoDate = (d = new Date()) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
 const addDays = (n) => { const d = today0(); d.setDate(d.getDate() + n); return isoDate(d); };
 const num = (v) => { const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isNaN(n) ? 0 : n; };
-const rupee = (n) => "₹" + Math.round(n || 0).toLocaleString("en-IN");
+/* Omani Rial: 1 OMR = 1000 baisa, shown with 3 decimals when there are baisa */
+const rupee = (n) => { const v = Math.round((+n || 0) * 1000) / 1000; return "OMR " + v.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(v) ? 0 : 3, maximumFractionDigits: 3 }); };
 const vibe = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 const fmtDate = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString(S.settings.lang === "ml" ? "ml-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
 const cssUrl = (u) => `url("${String(u).replace(/["\\\n\r]/g, "")}")`;
@@ -127,7 +128,7 @@ const DESIGN_CATS = ["churidar", "top", "gown", "frock", "other"];
 const STORES = ["customers", "measurements", "orders", "designs", "meta"];
 const S = {
   customers: [], measurements: [], orders: [], designs: [],
-  settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "Libi Designs", seeded: false,
+  settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "Libi Designs", seeded: false, currency: "OMR",
     readyEn: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
     readyMl: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
 };
@@ -265,7 +266,9 @@ function confetti() {
 }
 
 /* ---------- WhatsApp & calendar ---------- */
-const waNumber = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10) d = "91" + d; if (d.length === 11 && d[0] === "0") d = "91" + d.slice(1); return d; };
+// 8 digits = Oman (968), 10 digits = India (91); numbers typed with + or 00 country code are kept
+const waNumber = (p) => { const raw = String(p || "").trim(); let d = raw.replace(/\D/g, ""); if (d.startsWith("00")) d = d.slice(2); else if (raw.startsWith("+")) return d;
+  if (d.length === 8) d = "968" + d; else if (d.length === 10) d = "91" + d; else if (d.length === 11 && d[0] === "0") d = "91" + d.slice(1); return d; };
 const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
 function calLink(o, c) {
   const d = (o.due || isoDate()).replace(/-/g, ""); const n = new Date(o.due + "T00:00:00"); n.setDate(n.getDate() + 1);

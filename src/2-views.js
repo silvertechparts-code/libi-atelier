@@ -28,7 +28,7 @@ const ICON = {
   eraser: I('<path d="M7 20h13M4.5 15.5 14 6l5 5-7.5 7.5H8.5z"/>'),
   x: I('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
   lock: I('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
-  rupee: I('<path d="M7 4.5h10M7 9h10M7 4.5c6 0 6 9 0 9h-.5L15 20"/>'),
+  rupee: I('<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/>'),
   hanger: I('<path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5v1.5L3 16.5h18L12 9"/>'),
 };
 const stIcon = { new: ICON.sparkle, cutting: ICON.scissors, stitching: ICON.needle, ready: ICON.check, delivered: ICON.gift };
@@ -97,10 +97,10 @@ function vHome() {
         <span class="cd">${nd > 0 ? `<b>${nd}</b><span>${esc(t("inDays"))}</span>` : nd === 0 ? `<b style="font-size:26px">${esc(t("dueToday"))}</b>` : `<b>${Math.abs(nd)}</b><span>d ${esc(t("overdue"))}</span>`}</span>`
       : `<span class="who">${esc(t("noUpcoming"))}</span><span class="cd" style="font-size:13px">+ ${esc(t("newOrder"))}</span>`}
     </button>
-    <div class="tile glass w2"><span class="lbl">${esc(t("thisMonth"))}</span><span class="big">${esc(rupee(thisMonth))}</span></div>
+    <div class="tile glass w2"><span class="lbl">${esc(t("thisMonth"))}</span><span class="big">${esc(rupee(thisMonth).slice(4))}<small>OMR</small></span></div>
     <button class="tile glass" data-act="go" data-v="orders" style="text-align:left"><span class="lbl">${esc(t("active"))}</span><span class="big">${act.length}</span></button>
     <button class="tile glass" data-act="go" data-v="customers" style="text-align:left"><span class="lbl">${esc(t("custCount"))}</span><span class="big">${S.customers.length}</span></button>
-    <div class="tile glass w2"><span class="lbl">${esc(t("toCollect"))}</span><span class="big" style="color:var(--gold)">${esc(rupee(toCollect))}</span></div>
+    <div class="tile glass w2"><span class="lbl">${esc(t("toCollect"))}</span><span class="big" style="color:var(--gold)">${esc(rupee(toCollect).slice(4))}<small>OMR</small></span></div>
     <div class="tile glass w4 quicktile"><div class="quick">
         <button data-act="go" data-v="orderForm">${ICON.bag}<span>${esc(t("newOrder"))}</span></button>
         <button data-act="go" data-v="custForm">${ICON.users}<span>${esc(t("newCustomer"))}</span></button>
@@ -173,7 +173,7 @@ function vCustForm(p) {
   <form id="custForm" class="glass card stagger" autocomplete="off">
     <div style="display:flex;justify-content:center;margin-bottom:14px"><button type="button" data-act="custPhoto" class="ava lg" style="${photo ? `background-image:${esc(cssUrl(photo))}` : ""}" aria-label="${esc(t("photo"))}">${photo ? "" : ICON.camera}</button></div>
     <div class="field"><label for="cName">${esc(t("name"))}</label><input class="input" id="cName" name="name" required value="${esc(c ? c.name : p.prefill || "")}"></div>
-    <div class="field"><label for="cPhone">${esc(t("phone"))}</label><input class="input" id="cPhone" name="phone" type="tel" inputmode="tel" value="${esc(c ? c.phone : "")}" placeholder="98XXXXXXXX"></div>
+    <div class="field"><label for="cPhone">${esc(t("phone"))}</label><input class="input" id="cPhone" name="phone" type="tel" inputmode="tel" value="${esc(c ? c.phone : "")}" placeholder="9XXXXXXX"></div>
     <div class="field"><span class="flabel">${esc(t("isKid"))}?</span><div class="toggle" id="kidT"><button type="button" data-kid="0" class="${c && c.kid ? "" : "on"}">No</button><button type="button" data-kid="1" class="${c && c.kid ? "on" : ""}">${esc(t("isKid"))}</button></div></div>
     <div class="field"><label for="cNotes">${esc(t("notes"))}</label><textarea class="input" id="cNotes" name="notes">${esc(c ? c.notes : "")}</textarea></div>
     <button class="btn block" type="submit">${ICON.check}${esc(t("save"))}</button>
@@ -278,8 +278,8 @@ function vOrderForm(p) {
     <div class="field"><span class="flabel">${esc(t("garment"))}</span><div class="chips">${Object.keys(GARMENTS).map((k) => `<button type="button" data-act="oGarment" data-g="${k}" class="${k === d.garment ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div></div>
     <div class="field"><label for="oTitle">${esc(t("title"))}</label><input class="input" id="oTitle" value="${esc(d.title)}" placeholder="${esc(S.settings.lang === "ml" ? "ഉദാ: അനാർക്കലി, മുൻവശം എംബ്രോയ്ഡറി" : "e.g. Anarkali, front embroidery")}"></div>
     <div class="field"><label for="oDue">${esc(t("dueDate"))}</label><input class="input" type="date" id="oDue" value="${esc(d.due)}"></div>
-    <div class="grid2"><div class="field"><label for="oPrice">${esc(t("price"))} ₹</label><input class="input" id="oPrice" inputmode="numeric" value="${esc(d.price)}"></div>
-      <div class="field"><label for="oAdv">${esc(t("advance"))} ₹</label><input class="input" id="oAdv" inputmode="numeric" value="${esc(d.advance)}"></div></div>
+    <div class="grid2"><div class="field"><label for="oPrice">${esc(t("price"))} (OMR)</label><input class="input" id="oPrice" inputmode="decimal" placeholder="0.000" value="${esc(d.price)}"></div>
+      <div class="field"><label for="oAdv">${esc(t("advance"))} (OMR)</label><input class="input" id="oAdv" inputmode="decimal" placeholder="0.000" value="${esc(d.advance)}"></div></div>
     <div class="field"><span class="flabel">${esc(t("designPh"))}</span><div class="photos">${d.designPhotos.map((u, i) => `<div class="ph" style="background-image:${esc(cssUrl(u))}"><button type="button" class="x" data-act="oDelPh" data-kind="designPhotos" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`).join("")}
       <button type="button" class="ph add" data-act="oAddPh" data-kind="designPhotos" aria-label="${esc(t("addPhoto"))}">${ICON.camera}</button>
       ${S.designs.length ? `<button type="button" class="ph add" data-act="oFromGallery" aria-label="${esc(t("gallery"))}">${ICON.image}</button>` : ""}</div></div>

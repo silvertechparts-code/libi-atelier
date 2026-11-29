@@ -167,10 +167,10 @@ function sampleDesign(c1, c2, c3, flare) {
 async function seed() {
   const now = new Date(); const ago = (mo, d = 3) => new Date(now.getFullYear(), now.getMonth() - mo, d).getTime();
   const C = [
-    { id: "s_c1", name: "Anjali Thomas", phone: "9846012345", notes: "Prefers cotton, likes boat neck.", kid: false },
-    { id: "s_c2", name: "Meera Nair", phone: "9447098765", notes: "", kid: false },
-    { id: "s_c3", name: "Fathima Rasheed", phone: "9995512340", notes: "Wedding in December.", kid: false },
-    { id: "s_c4", name: "Diya (Anjali's daughter)", phone: "9846012345", notes: "Age 6", kid: true },
+    { id: "s_c1", name: "Anjali Thomas", phone: "92345678", notes: "Prefers cotton, likes boat neck.", kid: false },
+    { id: "s_c2", name: "Meera Nair", phone: "99876543", notes: "", kid: false },
+    { id: "s_c3", name: "Fathima Rasheed", phone: "95512340", notes: "Wedding in December.", kid: false },
+    { id: "s_c4", name: "Diya (Anjali's daughter)", phone: "92345678", notes: "Age 6", kid: true },
   ].map((c) => ({ ...c, sample: true, photo: "", createdAt: ago(5) }));
   const M = [
     { id: "s_m1", customerId: "s_c1", garment: "churidar", unit: "in", date: isoDate(new Date(ago(2))), values: { topLength: "40", shoulder: "14", chest: "36", waist: "32", hip: "38", armhole: "16", sleeveLen: "18", sleeveRound: "11", neckFront: "7", neckBack: "4", slit: "10", bottomLength: "38", thigh: "22", knee: "15", ankle: "10" }, notes: "Slightly loose at waist" },
@@ -185,14 +185,14 @@ async function seed() {
     { id: "s_d3", image: await rasterize(sampleDesign("#ffe1a8", "#e8a33d", "#c94d76", true)), title: "Sunflower party frock", category: "frock" },
   ].map((d) => ({ ...d, sample: true, source: "sample", createdAt: Date.now() }));
   const O = [
-    { id: "s_o1", customerId: "s_c3", garment: "gown", title: "Blush Anarkali, zardosi yoke", status: "stitching", due: addDays(2), price: 4800, advance: 2000, createdAt: ago(0, 2), designPhotos: [D[0].image] },
-    { id: "s_o2", customerId: "s_c1", garment: "churidar", title: "Cotton churidar, boat neck", status: "cutting", due: addDays(5), price: 1200, advance: 500, createdAt: ago(0, 4), designPhotos: [D[1].image] },
-    { id: "s_o3", customerId: "s_c4", garment: "frock", title: "Birthday frock, layered", status: "ready", due: addDays(1), price: 950, advance: 400, createdAt: ago(0, 6), designPhotos: [D[2].image] },
-    { id: "s_o4", customerId: "s_c2", garment: "top", title: "Short kurti, printed rayon", status: "new", due: addDays(9), price: 750, advance: 300, createdAt: ago(0, 7) },
-    { id: "s_o5", customerId: "s_c2", garment: "top", title: "Onam kurti", status: "delivered", due: addDays(-20), price: 1500, advance: 1500, createdAt: ago(1, 10) },
-    { id: "s_o6", customerId: "s_c1", garment: "churidar", title: "Silk churidar", status: "delivered", due: addDays(-50), price: 2200, advance: 2200, createdAt: ago(2, 8) },
-    { id: "s_o7", customerId: "s_c3", garment: "top", title: "Party top", status: "delivered", due: addDays(-80), price: 1800, advance: 1800, createdAt: ago(3, 8) },
-    { id: "s_o8", customerId: "s_c4", garment: "frock", title: "School day frock", status: "delivered", due: addDays(-110), price: 900, advance: 900, createdAt: ago(4, 8) },
+    { id: "s_o1", customerId: "s_c3", garment: "gown", title: "Blush Anarkali, zardosi yoke", status: "stitching", due: addDays(2), price: 22, advance: 10, createdAt: ago(0, 2), designPhotos: [D[0].image] },
+    { id: "s_o2", customerId: "s_c1", garment: "churidar", title: "Cotton churidar, boat neck", status: "cutting", due: addDays(5), price: 6.5, advance: 2.5, createdAt: ago(0, 4), designPhotos: [D[1].image] },
+    { id: "s_o3", customerId: "s_c4", garment: "frock", title: "Birthday frock, layered", status: "ready", due: addDays(1), price: 5, advance: 2, createdAt: ago(0, 6), designPhotos: [D[2].image] },
+    { id: "s_o4", customerId: "s_c2", garment: "top", title: "Short kurti, printed rayon", status: "new", due: addDays(9), price: 4, advance: 1.5, createdAt: ago(0, 7) },
+    { id: "s_o5", customerId: "s_c2", garment: "top", title: "Onam kurti", status: "delivered", due: addDays(-20), price: 7, advance: 7, createdAt: ago(1, 10) },
+    { id: "s_o6", customerId: "s_c1", garment: "churidar", title: "Silk churidar", status: "delivered", due: addDays(-50), price: 10, advance: 10, createdAt: ago(2, 8) },
+    { id: "s_o7", customerId: "s_c3", garment: "top", title: "Party top", status: "delivered", due: addDays(-80), price: 8.5, advance: 8.5, createdAt: ago(3, 8) },
+    { id: "s_o8", customerId: "s_c4", garment: "frock", title: "School day frock", status: "delivered", due: addDays(-110), price: 4.5, advance: 4.5, createdAt: ago(4, 8) },
   ].map((o) => ({ fabricPhotos: [], designPhotos: [], notes: "", paid: 0, ...o, sample: true }));
   C.forEach((x) => DB.put("customers", x)); M.forEach((x) => DB.put("measurements", x)); D.forEach((x) => DB.put("designs", x)); O.forEach((x) => DB.put("orders", x));
   S.settings.seeded = true; DB.saveSettings();
@@ -203,6 +203,12 @@ async function seed() {
   await DB.load(); applyTheme();
   if (S.settings.pinHash) showLock("unlock");
   if (!S.settings.seeded && !S.customers.length) await seed();
+  if (S.settings.currency !== "OMR") { // switched from rupees: refresh the sample entries in rials
+    const hadSample = S.orders.some((o) => o.sample);
+    ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id)));
+    if (hadSample) await seed();
+    S.settings.currency = "OMR"; DB.saveSettings();
+  }
   render();
   initCaps();
   setTimeout(() => Supa.load().catch((e) => console.warn("supabase load", e)), 0);
