@@ -1878,7 +1878,7 @@ function aiSettingsHtml() {
   if (!HOSTED()) return "";
   return `<section class="glass card"><label class="flabel" for="sAiKey">${esc(t("aiKey"))}</label>
     <p class="sub">${esc(t("aiKeyHelp"))} <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
-    <input class="input" id="sAiKey" type="password" autocomplete="off" value="${esc(S.settings.geminiKey || "")}" placeholder="AIza…">
+    <input class="input" id="sAiKey" type="password" autocomplete="off" value="${esc(S.settings.geminiKey || "")}" placeholder="AQ.… or AIza…">
     <div class="btnrow mt"><button class="btn ghost" data-act="saveAiKey">${ICON.check}${esc(t("save"))}</button><button class="btn ghost" data-act="testAiKey">${ICON.sparkle}${esc(t("aiTest"))}</button></div></section>`;
 }
 
@@ -3313,20 +3313,26 @@ VIEWS.customers = (p) => _vCustomersS(p)
   .replace(`<button class="iconbtn" data-act="go" data-v="custForm"`, `<button class="iconbtn" data-act="go" data-v="scan" aria-label="${esc(t("scanBook"))}">${ICON.scan}</button><button class="iconbtn" data-act="go" data-v="custForm"`)
   .replace(`<div class="list stagger" id="custList">`, `<button class="scanbar glass" data-act="go" data-v="scan">${ICON.scan}<span><b>${esc(t("scanBook"))}</b><small>${esc(S.settings.lang === "ml" ? "പഴയ ബുക്കിലെ കസ്റ്റമർമാരെ ഫോട്ടോ എടുത്ത് ചേർക്കാം" : "Add customers from your old book with a photo")}</small></span><i>›</i></button><div class="list stagger" id="custList">`);
 /* ============ Gemini: tidy the pasted key, find a model that works for this key, explain errors plainly ============ */
-Object.assign(T.en, { aiChecking: "Checking the key…", aiWorksWith: "Works. Using", aiWhy: "Why:", aiE_key: "The key is wrong or incomplete. Copy it again from AI Studio (it starts with AIza) and paste it.",
+Object.assign(T.en, { aiChecking: "Checking the key…", aiWorksWith: "Works. Using", aiWhy: "Why:", aiE_key: "The key is wrong or incomplete. Copy it again from AI Studio (it starts with AQ. or AIza) and paste it.",
   aiE_perm: "The key is blocked for this use. In AI Studio, create a new key with “Create API key” and use that one (no restrictions).", aiE_quota: "Free limit reached for now. Wait a minute (or until tomorrow) and try again.",
   aiE_region: "Google does not allow the free Gemini API from this country/network. Try with mobile data or a different network.", aiE_net: "Could not reach Google. Check the internet and try again.",
   aiE_model: "No Gemini model is available for this key. Create a new key in AI Studio.", aiE_other: "Google returned an error." });
-Object.assign(T.ml, { aiChecking: "കീ പരിശോധിക്കുന്നു…", aiWorksWith: "ശരിയായി പ്രവർത്തിക്കുന്നു. ഉപയോഗിക്കുന്നത്", aiWhy: "കാരണം:", aiE_key: "കീ തെറ്റാണ് അല്ലെങ്കിൽ മുഴുവൻ copy ആയിട്ടില്ല. AI Studio-യിൽ നിന്ന് വീണ്ടും copy ചെയ്ത് paste ചെയ്യുക (AIza എന്ന് തുടങ്ങും).",
+Object.assign(T.ml, { aiChecking: "കീ പരിശോധിക്കുന്നു…", aiWorksWith: "ശരിയായി പ്രവർത്തിക്കുന്നു. ഉപയോഗിക്കുന്നത്", aiWhy: "കാരണം:", aiE_key: "കീ തെറ്റാണ് അല്ലെങ്കിൽ മുഴുവൻ copy ആയിട്ടില്ല. AI Studio-യിൽ നിന്ന് വീണ്ടും copy ചെയ്ത് paste ചെയ്യുക (AQ. അല്ലെങ്കിൽ AIza എന്ന് തുടങ്ങും).",
   aiE_perm: "ഈ കീ ഇതിന് അനുവദിച്ചിട്ടില്ല. AI Studio-യിൽ “Create API key” അമർത്തി പുതിയ കീ ഉണ്ടാക്കി അത് ഉപയോഗിക്കുക.", aiE_quota: "ഇപ്പോഴത്തെ free limit കഴിഞ്ഞു. ഒരു മിനിറ്റ് (അല്ലെങ്കിൽ നാളെ വരെ) കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
   aiE_region: "ഈ രാജ്യത്ത്/നെറ്റ്‌വർക്കിൽ നിന്ന് Google free Gemini അനുവദിക്കുന്നില്ല. Mobile data അല്ലെങ്കിൽ മറ്റൊരു WiFi-യിൽ ശ്രമിക്കുക.", aiE_net: "Google-ലേക്ക് എത്താനായില്ല. Internet ഉണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കുക.",
   aiE_model: "ഈ കീക്ക് Gemini model ഒന്നും കിട്ടുന്നില്ല. AI Studio-യിൽ പുതിയ കീ ഉണ്ടാക്കുക.", aiE_other: "Google ഒരു error തന്നു." });
 const cleanKey = (k) => String(k || "").replace(/[\s"'`]/g, "");
 const GBASE = "https://generativelanguage.googleapis.com/v1beta";
+/* new AI Studio keys start with "AQ." instead of "AIza"; send the key in the header, and if Google refuses, once more as ?key= (never both) */
+async function gfetch(url, key, opts = {}) {
+  const h = { ...(opts.headers || {}) }; let r = await fetch(url, { ...opts, headers: { ...h, "x-goog-api-key": key } });
+  if (r.status === 401 || r.status === 403) { const r2 = await fetch(url + (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key), { ...opts, headers: h }); if (r2.ok || r2.status !== r.status) r = r2; }
+  return r;
+}
 function geminiErr(status, j, fallback) {
   const msg = (j && j.error && j.error.message) || fallback || ""; const st = (j && j.error && j.error.status) || "";
   const e = new Error(msg || "HTTP " + status); e.raw = msg;
-  e.code = /API key not valid|API_KEY_INVALID|invalid api key/i.test(msg) || status === 400 && /key/i.test(msg) ? "bad_key"
+  e.code = /API key not valid|API_KEY_INVALID|invalid api key|UNAUTHENTICATED|ACCESS_TOKEN_TYPE_UNSUPPORTED/i.test(msg + st) || status === 401 || status === 400 && /key/i.test(msg) ? "bad_key"
     : /location is not supported|not supported in your country|FAILED_PRECONDITION/i.test(msg + st) ? "region"
     : status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg + st) ? "rate_limited"
     : status === 403 || /PERMISSION_DENIED|SERVICE_DISABLED|has not been used|blocked/i.test(msg + st) ? "perm"
@@ -3337,7 +3343,7 @@ function geminiErr(status, j, fallback) {
 async function geminiModels(key, force) {
   const c = S.settings.gemModels;
   if (!force && c && c.key === key.slice(-6) && Date.now() - c.at < 864e5 && c.list.length) return c.list;
-  let r; try { r = await fetch(`${GBASE}/models?pageSize=200`, { headers: { "x-goog-api-key": key } }); } catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
+  let r; try { r = await gfetch(`${GBASE}/models?pageSize=200`, key); } catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
   const j = await r.json().catch(() => ({})); if (!r.ok) throw geminiErr(r.status, j);
   const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
   const list = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, ""))
@@ -3351,7 +3357,7 @@ gemini = async function (parts, { json = true, temperature = 0.9 } = {}) {
   let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code !== "http" && e.code !== "model") throw e; }
   const tryList = [...new Set([S.settings.geminiModel, ...models, ...GEMINI_MODELS].filter(Boolean))]; let lastErr;
   for (const m of tryList.slice(0, 6)) {
-    let r; try { r = await fetch(`${GBASE}/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    let r; try { r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) } }) }); }
     catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
     const j = await r.json().catch(() => ({}));
