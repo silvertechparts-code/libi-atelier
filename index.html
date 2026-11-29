@@ -3,12 +3,14 @@
 <title>liAnn</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#c94d76">
+<meta name="color-scheme" content="light only">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
 /* Layout concept: a phone-first atelier. Soft aurora silk behind frosted-glass panels,
    a bento dashboard, a floating glass dock at the bottom. Rose, lilac and gold thread accents. */
 :root {
+  color-scheme: light only;
   --bg: #f6eff3;
   --bg2: #efe5f2;
   --ink: #2a1c2c;
@@ -687,7 +689,7 @@ const DATA_STORES = ["customers", "measurements", "orders", "designs", "txns", "
 const STORES = [...DATA_STORES, "meta"];
 const S = {
   customers: [], measurements: [], orders: [], designs: [], txns: [], stock: [],
-  settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "liAnn", seeded: false, currency: "OMR",
+  settings: { lang: "en", theme: "light", unit: "in", pinHash: "", shop: "liAnn", seeded: false, currency: "OMR",
     readyEn: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
     readyMl: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
 };
@@ -2952,4 +2954,22 @@ const _drawLock2 = drawLock;
 drawLock = function (bad) { _drawLock2(bad); const b = $(".lock .brand"); if (b) b.innerHTML = logoTag(84); };
 const _afterLoad3 = afterLoad;
 afterLoad = async function () { await _afterLoad3(); if (!S.settings.shop || S.settings.shop === "Libi Designs") { S.settings.shop = "liAnn"; DB.saveSettings(); } };
+/* ---------- light theme by default; stop phone dark mode from turning the app black ---------- */
+S.settings.theme = S.settings.theme || "light";
+applyTheme = function () {
+  const th = S.settings.theme, r = document.documentElement;
+  if (th === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", th);
+  let m = document.querySelector('meta[name="color-scheme"]');
+  if (!m) { m = document.createElement("meta"); m.name = "color-scheme"; document.head.appendChild(m); }
+  // "light only" tells Chrome / Samsung Internet not to force-darken the page
+  m.content = th === "dark" ? "dark" : th === "light" ? "light only" : "light dark";
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = th === "dark" ? "#130d16" : "#c94d76";
+};
+const _afterLoad4 = afterLoad;
+afterLoad = async function () {
+  await _afterLoad4();
+  // One-time move from "Auto" (follows the phone's dark mode) to Light; she can still pick Dark in Settings
+  if (!S.settings.themeV) { if (!S.settings.theme || S.settings.theme === "auto") S.settings.theme = "light"; S.settings.themeV = 2; DB.saveSettings(); }
+  applyTheme();
+};
 </script></body></html>
