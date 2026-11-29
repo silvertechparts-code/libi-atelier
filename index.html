@@ -1345,23 +1345,26 @@ async function orderCard(o) {
   x.fillStyle = "rgba(255,255,255,.62)"; roundRect(x, 70, 70, W - 140, H - 140, 56); x.fill();
   x.strokeStyle = "rgba(201,77,118,.5)"; x.setLineDash([14, 12]); x.lineWidth = 3; roundRect(x, 96, 96, W - 192, H - 192, 40); x.stroke(); x.setLineDash([]);
   const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', sans-serif" : "Manrope, sans-serif";
-  x.fillStyle = "#2a1c2c"; x.font = "600 64px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop, 150, 220);
-  x.fillStyle = "#c94d76"; x.font = `700 30px ${sans}`; x.fillText(ml ? "ഓർഡർ കാർഡ്" : "ORDER CARD", 150, 275);
-  let y = 360;
-  if (o.designPhotos && o.designPhotos[0]) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(380 / im.width, 460 / im.height); const w = im.width * s, h = im.height * s; x.save(); roundRect(x, W - 150 - w, 330, w, h, 28); x.clip(); x.drawImage(im, W - 150 - w, 330, w, h); x.restore(); } }
+  if (typeof logoReady === "function") { await logoReady(); drawLogoPlain(x, 150, 130, 220, 150); } else { x.fillStyle = "#2a1c2c"; x.font = "600 64px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop, 150, 220); }
+  x.fillStyle = "#c94d76"; x.font = `800 26px ${sans}`; x.fillText(ml ? "ഓർഡർ കാർഡ്" : "ORDER CARD", 150, 335);
+  x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(150, 360, W - 300, 2);
+  const hasPh = o.designPhotos && o.designPhotos[0]; let y = 430;
+  if (hasPh) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(340 / im.width, 430 / im.height); const w = im.width * s, h = im.height * s; x.save(); roundRect(x, W - 150 - w, 400, w, h, 28); x.clip(); x.drawImage(im, W - 150 - w, 400, w, h); x.restore(); } }
   const rows = [[t("customer"), c ? c.name : "—"], [t("garment"), gName(o.garment)], [t("title"), o.title || "—"], [t("dueDate"), o.due ? new Date(o.due + "T00:00:00").toLocaleDateString(ml ? "ml-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—"], [t("status"), t("st_" + o.status)]];
-  rows.forEach(([k, v]) => { x.fillStyle = "#7a687c"; x.font = `700 26px ${sans}`; x.fillText(k, 150, y); x.fillStyle = "#2a1c2c"; x.font = `700 40px ${sans}`; wrapText(x, String(v), 150, y + 48, o.designPhotos && o.designPhotos[0] ? 420 : 780, 46); y += 120; });
-  y = Math.max(y, 860) + 20;
+  rows.forEach(([k, v]) => { x.fillStyle = "#7a687c"; x.font = `700 21px ${sans}`; x.fillText(k.toUpperCase(), 150, y); x.fillStyle = "#2a1c2c"; x.font = `700 32px ${sans}`; const ny = wrapText(x, String(v), 150, y + 40, hasPh ? 400 : 780, 40); y = (ny || y + 40) + 62; });
+  y = Math.max(y, 880);
+  const bw = (W - 300 - 2 * 20) / 3;
   [[t("price"), rupee(o.price)], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
-    const bx = 150 + i * 265; x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, 245, 150, 28); x.fill();
-    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "400 46px 'DM Serif Display', Georgia, serif"; x.fillText(v, bx + 26, y + 112);
+    const bx = 150 + i * (bw + 20); x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, bw, 130, 26); x.fill();
+    x.fillStyle = "#7a687c"; x.font = `700 21px ${sans}`; x.fillText(k.toUpperCase(), bx + 24, y + 46);
+    x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; let fs = 38; do { x.font = `400 ${fs}px 'DM Serif Display', Georgia, serif`; fs -= 2; } while (x.measureText(v).width > bw - 48 && fs > 20); x.fillText(v, bx + 24, y + 100);
   });
   x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
   await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
 }
 function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
-function wrapText(x, s, X, Y, maxW, lh) { const words = s.split(" "); let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (x.measureText(tl).width > maxW && line) { x.fillText(line, X, Y); line = w; Y += lh; } else line = tl; } x.fillText(line, X, Y); }
+function wrapText(x, s, X, Y, maxW, lh) { const words = s.split(" "); let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (x.measureText(tl).width > maxW && line) { x.fillText(line, X, Y); line = w; Y += lh; } else line = tl; } x.fillText(line, X, Y); return Y; }
 const loadImg = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 
 /* ============ voice entry for measurements ============ */
@@ -2526,9 +2529,9 @@ async function billPdf(o) {
   const W = 1240, H = 1754; const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
   x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
   const band = x.createLinearGradient(0, 0, W, 0); band.addColorStop(0, "#fbe3ec"); band.addColorStop(1, "#ece5fc"); x.fillStyle = band; x.fillRect(0, 0, W, 300);
-  drawLogo(x, 90, 80, 140);
-  x.fillStyle = "#2a1c2c"; x.font = "600 60px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop || "liAnn", 260, 150);
-  x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText([S.settings.shopPhone, S.settings.shopAddr].filter(Boolean).join("  ·  ") || "liAnn", 262, 196);
+  await logoReady(); const lw = drawLogoPlain(x, 90, 55, 240, 190);
+  const contact = [S.settings.shopPhone, S.settings.shopAddr].filter(Boolean); x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`;
+  contact.forEach((l, i) => x.fillText(l, 90 + lw + 40, 150 - (contact.length - 1) * 20 + i * 40));
   x.textAlign = "right"; x.fillStyle = "#c94d76"; x.font = `800 34px ${sans}`; x.fillText(t("bill").toUpperCase(), W - 90, 120);
   x.fillStyle = "#2a1c2c"; x.font = `700 26px ${sans}`; x.fillText(`${t("billNo")} ${o.billNo}`, W - 90, 165); x.fillStyle = "#7a687c"; x.fillText(fmtDate(isoDate()), W - 90, 205); x.textAlign = "left";
   let y = 390;
@@ -2948,6 +2951,9 @@ drawLogo = function (x, X, Y, s) {
   const pad = s * 0.12, k = Math.min((s - pad * 2) / im.naturalWidth, (s - pad * 2) / im.naturalHeight); const w = im.naturalWidth * k, h = im.naturalHeight * k;
   x.drawImage(im, X + (s - w) / 2, Y + (s - h) / 2, w, h);
 };
+/* canvas: just the logo (it already holds the name), fitted into a w x h box, left-aligned */
+const logoReady = () => LOGO_IMG.complete && LOGO_IMG.naturalWidth ? Promise.resolve() : (LOGO_IMG.decode ? LOGO_IMG.decode().catch(() => {}) : Promise.resolve());
+function drawLogoPlain(x, X, Y, w, h) { const im = LOGO_IMG; if (!im.complete || !im.naturalWidth) return 0; const k = Math.min(w / im.naturalWidth, h / im.naturalHeight); const dw = im.naturalWidth * k; x.drawImage(im, X, Y + (h - im.naturalHeight * k) / 2, dw, im.naturalHeight * k); return dw; }
 const _vHome5 = VIEWS.home;
 VIEWS.home = (p) => _vHome5(p).replace('<div class="brand">Libi <em>Atelier</em></div>', `<div class="brand">${logoTag(46)}</div>`);
 const _drawLock2 = drawLock;
