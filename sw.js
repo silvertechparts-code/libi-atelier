@@ -1,5 +1,5 @@
 // Offline cache for Libi Atelier: app shell is cached, network first so updates arrive.
-const C = "libi-v6";
+const C = "libi-v8";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"]))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", (e) => {
@@ -8,8 +8,8 @@ self.addEventListener("fetch", (e) => {
 });
 
 /* Daily reminder in the background (Chrome, installed app): reads today's orders straight from IndexedDB */
-const idb = (store) => new Promise((res) => { const r = indexedDB.open("libi-atelier"); r.onerror = () => res([]);
-  r.onsuccess = () => { try { const q = r.result.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } }; });
+const idb = (store) => new Promise((res) => { const r = indexedDB.open("libi-atelier"); r.onerror = () => res([]); r.onupgradeneeded = () => r.transaction.abort();
+  r.onsuccess = () => { const db = r.result; try { const q = db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => { res(q.result || []); db.close(); }; q.onerror = () => { res([]); db.close(); }; } catch (e) { db.close(); res([]); } }; });
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 async function dailyNote() {
   const [orders, customers, meta] = await Promise.all([idb("orders"), idb("customers"), idb("meta")]);
@@ -24,7 +24,7 @@ async function dailyNote() {
   });
   if (!lines.length) return;
   await self.registration.showNotification(ml ? "Libi Atelier · ഇന്നത്തെ ലിസ്റ്റ്" : "Libi Atelier · today’s list", { body: lines.join("\n"), icon: "icon-192.png", badge: "icon-192.png", tag: "libi-daily", data: { open: "calendar" } });
-  const r = indexedDB.open("libi-atelier"); r.onsuccess = () => { try { r.result.transaction("meta", "readwrite").objectStore("meta").put({ id: "remind", date: td }); } catch (e) {} };
+  const r = indexedDB.open("libi-atelier"); r.onsuccess = () => { const db = r.result; try { const tx = db.transaction("meta", "readwrite"); tx.objectStore("meta").put({ id: "remind", date: td }); tx.oncomplete = tx.onerror = () => db.close(); } catch (e) { db.close(); } };
 }
 self.addEventListener("periodicsync", (e) => { if (e.tag === "libi-daily") e.waitUntil(dailyNote()); });
 self.addEventListener("notificationclick", (e) => {

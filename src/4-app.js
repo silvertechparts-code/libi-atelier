@@ -131,7 +131,7 @@ const A = {
   setTheme: (el) => { S.settings.theme = el.dataset.th; DB.saveSettings(); applyTheme(); R.dir = "none"; render(); },
   setUnit: (el) => { S.settings.unit = el.dataset.u; DB.saveSettings(); R.dir = "none"; render(); },
   pinSet: () => showLock("set"), pinRemove: () => { S.settings.pinHash = ""; DB.saveSettings(); R.dir = "none"; render(); toast(t("saved")); },
-  exportB: () => saveFile(`libi-backup-${isoDate()}.json`, JSON.stringify({ app: "libi-atelier", v: 1, at: Date.now(), customers: S.customers, measurements: S.measurements, orders: S.orders, designs: S.designs, txns: S.txns, settings: { ...S.settings, pinHash: "", geminiKey: "", supaKey: "" } }), "application/json"),
+  exportB: () => saveFile(`libi-backup-${isoDate()}.json`, JSON.stringify({ app: "libi-atelier", v: 1, at: Date.now(), customers: S.customers, measurements: S.measurements, orders: S.orders, designs: S.designs, txns: S.txns, stock: S.stock, settings: { ...S.settings, pinHash: "", geminiKey: "", supaKey: "" } }), "application/json"),
   importB: () => {
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json"; inp.className = "hidden-input";
     inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (j.app !== "libi-atelier") throw 0; DATA_STORES.forEach((k) => (j[k] || []).forEach((r) => r && r.id && DB.put(k, r))); toast(t("restoreDone")); render(); } catch (e) { toast("Not a Libi backup file"); } inp.remove(); };

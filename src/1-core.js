@@ -125,10 +125,10 @@ const STATUSES = ["new", "cutting", "stitching", "ready", "delivered"];
 const DESIGN_CATS = ["churidar", "top", "gown", "frock", "other"];
 
 /* ---------- store: IndexedDB, local-first ---------- */
-const DATA_STORES = ["customers", "measurements", "orders", "designs", "txns"];
+const DATA_STORES = ["customers", "measurements", "orders", "designs", "txns", "stock"];
 const STORES = [...DATA_STORES, "meta"];
 const S = {
-  customers: [], measurements: [], orders: [], designs: [], txns: [],
+  customers: [], measurements: [], orders: [], designs: [], txns: [], stock: [],
   settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "Libi Designs", seeded: false, currency: "OMR",
     readyEn: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
     readyMl: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
@@ -138,9 +138,9 @@ const DB = {
   async open() {
     try {
       this.db = await new Promise((res, rej) => {
-        const r = indexedDB.open("libi-atelier", 2);
+        const r = indexedDB.open("libi-atelier", 3);
         r.onupgradeneeded = () => { const d = r.result; STORES.forEach((s) => d.objectStoreNames.contains(s) || d.createObjectStore(s, { keyPath: "id" })); };
-        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+        r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); res(r.result); }; r.onerror = () => rej(r.error);
       });
     } catch (e) { this.db = null; }
   },
@@ -189,10 +189,10 @@ const Cloud = {
     const empty = !S.customers.some((c) => !c.sample) && !S.orders.some((o) => !o.sample);
     if (empty) { // fresh device: pull records back from the cloud
       try {
-        const snaps = await Promise.all(["customers", "measurements", "orders", "txns"].map((k) => this.doc(k).get()));
+        const snaps = await Promise.all(["customers", "measurements", "orders", "txns", "stock"].map((k) => this.doc(k).get()));
         let got = 0;
         snaps.forEach((sn, i) => {
-          const k = ["customers", "measurements", "orders", "txns"][i]; const d = sn && (sn.data ? sn.data() : sn);
+          const k = ["customers", "measurements", "orders", "txns", "stock"][i]; const d = sn && (sn.data ? sn.data() : sn);
           const rows = d && Array.isArray(d.rows) ? d.rows : [];
           rows.forEach((r) => { if (r && r.id && !S[k].some((x) => x.id === r.id)) { S[k].push(r); DB.tx(k, (s) => s.put(r)); got++; } });
         });
@@ -205,7 +205,7 @@ const Cloud = {
     if (!this.ok) return;
     const strip = (o) => { const c = { ...o }; delete c.photo; delete c.fabricPhotos; delete c.designPhotos; return c; };
     try {
-      for (const k of ["customers", "measurements", "orders", "txns"]) {
+      for (const k of ["customers", "measurements", "orders", "txns", "stock"]) {
         const rows = S[k].filter((x) => !x.sample).map(strip);
         await this.doc(k).set({ rows, at: Date.now() });
       }
