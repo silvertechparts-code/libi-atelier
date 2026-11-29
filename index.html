@@ -612,6 +612,15 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .scanm label { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); min-width: 0; }
 .scanm small { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scanm input { border: 0; background: transparent; font-family: var(--f-num); font-size: 19px; color: var(--ink); width: 100%; padding: 0; outline: none; }
+.tile[role="button"] { cursor: pointer; }
+.colrow { border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.colmain { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-align: left; width: 100%; }
+.colmain .cn { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.colmain b { font-weight: 800; font-size: 15px; }
+.colmain small { color: var(--muted); font-size: 12.5px; }
+.colmain em { font-style: normal; font-family: var(--f-num); font-size: 24px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.colact { display: flex; gap: 8px; flex-wrap: wrap; }
+.colact { flex-wrap: nowrap; } .colact .btn { flex: 1; min-width: 0; text-decoration: none; font-size: 13px; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -3104,6 +3113,33 @@ VIEWS.money = (p) => {
   });
   return h.replace(`<span class="lbl">${esc(t("toCollect"))}</span>`, `<span class="lbl">${esc(t("toCollect"))}<span class="chev">›</span></span>`);
 };
+
+/* ---------- "To collect": who still owes how much ---------- */
+Object.assign(T.en, { collectSub: "Orders with money still to collect", collectNone: "Nothing to collect. All paid!", sendPayMsg: "Ask on WhatsApp", delivered2: "Delivered, not fully paid", inProgress: "Still in work" });
+Object.assign(T.ml, { collectSub: "പണം കിട്ടാനുള്ള ഓർഡറുകൾ", collectNone: "കിട്ടാനുള്ളതൊന്നുമില്ല. എല്ലാം കിട്ടി!", sendPayMsg: "WhatsApp-ൽ ചോദിക്കുക", delivered2: "ഡെലിവർ ചെയ്തു, മുഴുവൻ കിട്ടിയില്ല", inProgress: "പണി നടക്കുന്നവ" });
+function vCollect() {
+  const list = S.orders.filter((o) => balance(o) > 0.0005).sort((a, b) => balance(b) - balance(a));
+  const tot = list.reduce((s, o) => s + balance(o), 0);
+  const del = list.filter((o) => o.status === "delivered"), work = list.filter((o) => o.status !== "delivered");
+  const row = (o) => { const c = custById(o.customerId); const wa = c && c.phone ? waLink(c.phone, waText("pay", o)) : "";
+    return `<div class="glass colrow"><button class="colmain" data-act="openOrder" data-id="${esc(o.id)}"><span class="cn"><b>${esc(c ? c.name : "—")}</b><small>${esc(gName(o.garment))} · ${esc(t("st_" + o.status))}${o.due ? " · " + esc(fmtDate(o.due)) : ""}</small>
+      <small>${esc(t("total"))} ${amt(orderTotal(o))} · ${esc(t("paidSoFar"))} ${amt(num(o.advance) + num(o.paid))}</small></span><em>${amt(balance(o))}</em></button>
+      <div class="colact"><button class="btn sm" data-act="receivePay" data-id="${esc(o.id)}">${ICON.rupee || ICON.check}${esc(t("receivePay"))}</button>${wa ? `<a class="btn sm ghost" href="${esc(wa)}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(o.id)}" data-k="pay">${ICON.wa}${esc(t("sendPayMsg"))}</a>` : ""}</div></div>`; };
+  return `${topbar(esc(t("toCollect")))}
+  <section class="glass card mdhero"><span class="flabel">${esc(t("collectSub"))} · ${list.length}</span>${big(tot, "--gold")}</section>
+  ${!list.length ? `<div class="empty glass">${ICON.check}<p>${esc(t("collectNone"))}</p></div>` : ""}
+  ${del.length ? `<div class="section-h"><h2>${esc(t("delivered2"))}</h2></div><div class="list">${del.map(row).join("")}</div>` : ""}
+  ${work.length ? `<div class="section-h"><h2>${esc(t("inProgress"))}</h2></div><div class="list">${work.map(row).join("")}</div>` : ""}`;
+}
+Object.assign(VIEWS, { collect: vCollect });
+Object.assign(TABS, { collect: "money" });
+const _vMoneyC = VIEWS.money;
+VIEWS.money = (p) => _vMoneyC(p).replace(`<button class="tile glass w2" data-act="go" data-v="orders"`, `<button class="tile glass w2" data-act="go" data-v="collect"`);
+/* home: "This month" and "To collect" tiles open their details too */
+const _vHomeC = VIEWS.home;
+VIEWS.home = (p) => _vHomeC(p)
+  .replace(`<div class="tile glass w2"><span class="lbl">${esc(t("thisMonth"))}</span>`, `<div class="tile glass w2" data-act="mDet" data-k="income" role="button"><span class="lbl">${esc(t("thisMonth"))}<span class="chev">›</span></span>`)
+  .replace(`<div class="tile glass w2"><span class="lbl">${esc(t("toCollect"))}</span>`, `<div class="tile glass w2" data-act="go" data-v="collect" role="button"><span class="lbl">${esc(t("toCollect"))}<span class="chev">›</span></span>`);
 /* ============ expenses for a single order (fabric, lace, travel...) and that order's profit ============ */
 Object.assign(T.en, { orderExp: "Expenses for this order", addedToBill: "Added to the customer's bill", stitchCharge: "Stitching charge", orderExpShort: "Expenses", total: "Total", billTotal: "Total bill", orderProfit: "Profit on this order", forOrder: "For order", noOrderExp: "No expenses added for this order yet.", spent: "Spent" });
 Object.assign(T.ml, { orderExp: "ഈ ഓർഡറിന്റെ ചെലവുകൾ", addedToBill: "കസ്റ്റമറുടെ ബില്ലിൽ ചേരും", stitchCharge: "സ്റ്റിച്ചിങ് ചാർജ്", orderExpShort: "ചെലവുകൾ", total: "ആകെ", billTotal: "ആകെ ബിൽ", orderProfit: "ഈ ഓർഡറിലെ ലാഭം", forOrder: "ഓർഡർ", noOrderExp: "ഈ ഓർഡറിന് ചെലവുകൾ ഒന്നും ചേർത്തിട്ടില്ല.", spent: "ചെലവ്" });
