@@ -1,3 +1,20 @@
-{ "name": "Libi Atelier", "short_name": "Libi", "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#f6eff3", "theme_color": "#c94d76", "orientation": "portrait",
-  "icons": [ { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" } ] }
+{
+  "id": "/libi-atelier/",
+  "name": "Libi Atelier",
+  "short_name": "Libi Atelier",
+  "description": "Customers, measurements, orders, designs and money for Libi's stitching studio.",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#f6eff3",
+  "theme_color": "#c94d76",
+  "categories": ["business", "productivity", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

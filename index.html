@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Libi Atelier"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Libi Atelier</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#c94d76">
@@ -424,6 +424,21 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .moneystrip .ms > div { min-width: 0; padding: 10px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
 .moneystrip .ms small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .moneystrip .ms b { display: block; font-family: var(--f-num); font-weight: 400; font-size: 19px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+
+/* ---------- install banner ---------- */
+.instbar { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top, 0px));
+  width: min(520px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 22px;
+  background: var(--glass-strong); box-shadow: var(--shadow); animation: instIn .5s cubic-bezier(.2,.9,.3,1.2) both; }
+.instbar.out { animation: instOut .3s ease both; }
+.instbar img { width: 48px; height: 48px; border-radius: 13px; flex: none; box-shadow: 0 6px 16px -6px rgba(125, 98, 204, .6); }
+.instbar .it { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.instbar .it b { font-size: 14.5px; }
+.instbar .it span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.instbar .btn { flex: none; height: 40px; padding-inline: 16px; }
+.instbar .ix { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
+.instbar .ix svg { width: 16px; height: 16px; }
+@keyframes instIn { from { opacity: 0; transform: translate(-50%, -24px) scale(.96); } }
+@keyframes instOut { to { opacity: 0; transform: translate(-50%, -24px) scale(.96); } }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -1991,4 +2006,43 @@ function seedMoney() {
 async function afterLoad() {
   if (S.orders.some((o) => o.sample) && !S.txns.length && !S.settings.moneySeeded) { seedMoney(); S.settings.moneySeeded = true; DB.saveSettings(); }
 }
+/* ---------- install as an app (hosted site only) ---------- */
+Object.assign(T.en, { instTitle: "Install Libi Atelier", instSub: "Opens like a real app, full screen, works offline.", instBtn: "Install",
+  instHintAndroid: "Tap the ⋮ menu at the top right, then “Install app” or “Add to Home screen”.", instHintIos: "Tap Share, then “Add to Home Screen”.", instDone: "Installed. Open Libi from your home screen." });
+Object.assign(T.ml, { instTitle: "Libi Atelier ഇൻസ്റ്റാൾ ചെയ്യൂ", instSub: "ഒരു സാധാരണ app പോലെ full screen-ൽ തുറക്കും, net ഇല്ലാതെയും പ്രവർത്തിക്കും.", instBtn: "ഇൻസ്റ്റാൾ",
+  instHintAndroid: "മുകളിൽ വലതുവശത്തെ ⋮ menu തൊട്ട്, “Install app” അല്ലെങ്കിൽ “Add to Home screen” അമർത്തുക.", instHintIos: "Share അമർത്തി “Add to Home Screen” തിരഞ്ഞെടുക്കുക.", instDone: "ഇൻസ്റ്റാൾ ആയി. Home screen-ലെ Libi icon തൊട്ട് തുറക്കൂ." });
+
+const Install = {
+  evt: null,
+  standalone: () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true,
+  snoozed() { try { return Date.now() < +(localStorage.getItem("libi-inst-snooze") || 0); } catch { return false; } },
+  snooze() { try { localStorage.setItem("libi-inst-snooze", String(Date.now() + 2 * 864e5)); } catch {} },
+  hide() { const el = document.getElementById("instBar"); if (el) { el.classList.add("out"); setTimeout(() => el.remove(), 350); } },
+  show(mode) {
+    if (this.standalone() || this.snoozed() || document.getElementById("instBar")) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const hint = mode === "prompt" ? t("instSub") : ios ? t("instHintIos") : t("instHintAndroid");
+    const d = document.createElement("div"); d.id = "instBar"; d.className = "instbar glass"; d.setAttribute("role", "dialog");
+    d.innerHTML = `<img src="icon-192.png" alt="" width="48" height="48"><div class="it"><b>${esc(t("instTitle"))}</b><span>${esc(hint)}</span></div>
+      ${mode === "prompt" ? `<button class="btn" data-inst="go">${esc(t("instBtn"))}</button>` : ""}<button class="ix" data-inst="x" aria-label="Close">${ICON.x || "×"}</button>`;
+    d.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-inst]"); if (!b) return;
+      if (b.dataset.inst === "x") { this.snooze(); this.hide(); return; }
+      if (!this.evt) return; this.evt.prompt(); const r = await this.evt.userChoice.catch(() => ({})); this.evt = null;
+      if (r.outcome !== "accepted") this.snooze(); this.hide();
+    });
+    document.body.appendChild(d);
+  },
+  mark() { try { localStorage.setItem("libi-installed", "1"); } catch {} },
+  known() { try { return localStorage.getItem("libi-installed") === "1"; } catch { return false; } },
+  init() {
+    if (this.standalone()) { this.mark(); return; }
+    if (window.claude || location.protocol !== "https:" && location.hostname !== "localhost") return;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); this.evt = e; try { localStorage.removeItem("libi-installed"); } catch {} this.hide(); setTimeout(() => this.show("prompt"), 400); });
+    window.addEventListener("appinstalled", () => { this.evt = null; this.mark(); this.hide(); toast(t("instDone")); });
+    // If Chrome does not offer its prompt (already installed elsewhere, other browser, iPhone), show how to do it by hand
+    setTimeout(() => { if (!this.evt && !this.standalone() && !this.known()) this.show("hint"); }, 6000);
+  },
+};
+Install.init();
 </script></body></html>
