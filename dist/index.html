@@ -1,0 +1,1709 @@
+<title>Libi Atelier</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#c94d76">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Manrope:wght@400;600;700;800&display=swap">
+<style>
+/* Layout concept: a phone-first atelier. Soft aurora silk behind frosted-glass panels,
+   a bento dashboard, a floating glass dock at the bottom. Rose, lilac and gold thread accents. */
+:root {
+  --bg: #f6eff3;
+  --bg2: #efe5f2;
+  --ink: #2a1c2c;
+  --muted: #7a687c;
+  --rose: #c94d76;
+  --lilac: #7d62cc;
+  --gold: #b98a34;
+  --ok: #2b8a62;
+  --warn: #c0632a;
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-strong: rgba(255, 255, 255, 0.8);
+  --glass-brd: rgba(255, 255, 255, 0.85);
+  --line: rgba(42, 28, 44, 0.09);
+  --shadow: 0 10px 30px -12px rgba(90, 40, 80, 0.28);
+  --blob1: #f6b6cb;
+  --blob2: #c9b6f6;
+  --blob3: #f4d9a3;
+  --field: rgba(255, 255, 255, 0.7);
+  --on-accent: #ffffff;
+  --f-display: "Bodoni Moda", "Didot", Georgia, serif;
+  --f-body: "Manrope", "Baloo Chettan 2", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-ml: "Baloo Chettan 2", "Manrope", "Noto Sans Malayalam", system-ui, sans-serif;
+  --r-lg: 26px;
+  --r-md: 18px;
+  --r-sm: 12px;
+  --dock-h: 74px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #130d16; --bg2: #1b1220; --ink: #f6ecf4; --muted: #b5a3b8;
+    --rose: #ff7ea6; --lilac: #ad92ff; --gold: #e8b95e; --ok: #4fd39b; --warn: #ff9a5c;
+    --glass: rgba(42, 28, 50, 0.55); --glass-strong: rgba(48, 32, 58, 0.85);
+    --glass-brd: rgba(255, 255, 255, 0.1); --line: rgba(255, 255, 255, 0.08);
+    --shadow: 0 12px 34px -14px rgba(0, 0, 0, 0.7);
+    --blob1: #7a2350; --blob2: #3e2a85; --blob3: #6b4a14; --field: rgba(255, 255, 255, 0.06);
+    --on-accent: #1a0f1c; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #130d16; --bg2: #1b1220; --ink: #f6ecf4; --muted: #b5a3b8;
+  --rose: #ff7ea6; --lilac: #ad92ff; --gold: #e8b95e; --ok: #4fd39b; --warn: #ff9a5c;
+  --glass: rgba(42, 28, 50, 0.55); --glass-strong: rgba(48, 32, 58, 0.85);
+  --glass-brd: rgba(255, 255, 255, 0.1); --line: rgba(255, 255, 255, 0.08);
+  --shadow: 0 12px 34px -14px rgba(0, 0, 0, 0.7);
+  --blob1: #7a2350; --blob2: #3e2a85; --blob3: #6b4a14; --field: rgba(255, 255, 255, 0.06);
+  --on-accent: #1a0f1c; color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.45;
+  overflow-x: hidden;
+}
+body.ml { font-family: var(--f-ml); }
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 30; background: var(--bg);
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; border-radius: 8px; }
+
+/* ---------- aurora silk background ---------- */
+.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: linear-gradient(160deg, var(--bg), var(--bg2)); }
+.aurora i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .7; animation: drift 22s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { width: 70vw; height: 70vw; max-width: 520px; max-height: 520px; background: var(--blob1); top: -18%; left: -20%; }
+.aurora i:nth-child(2) { width: 60vw; height: 60vw; max-width: 460px; max-height: 460px; background: var(--blob2); top: 30%; right: -25%; animation-duration: 28s; }
+.aurora i:nth-child(3) { width: 50vw; height: 50vw; max-width: 380px; max-height: 380px; background: var(--blob3); bottom: -12%; left: 10%; animation-duration: 34s; opacity: .5; }
+.aurora::after { /* faint stitch grid, like pattern paper */
+  content: ""; position: absolute; inset: 0; opacity: .35;
+  background-image: radial-gradient(var(--line) 1px, transparent 1.2px); background-size: 22px 22px;
+}
+@keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(8%, 6%) scale(1.15); } }
+
+/* ---------- shell ---------- */
+#app { position: relative; z-index: 1; min-height: 100%; max-width: 560px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 calc(var(--dock-h) + 34px + env(safe-area-inset-bottom, 0px)); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; align-items: center; gap: 10px;
+  padding-block: 12px 10px; margin-inline: -4px; }
+.topbar .ttl { flex: 1; min-width: 0; }
+.brand { font-family: var(--f-display); font-size: 26px; font-weight: 600; letter-spacing: -.01em; line-height: 1; }
+.brand em { font-style: italic; color: var(--rose); font-weight: 500; }
+.sub { color: var(--muted); font-size: 12.5px; letter-spacing: .04em; }
+.h1 { font-family: var(--f-display); font-size: 28px; font-weight: 600; line-height: 1.1; margin: 0; text-wrap: balance; }
+body.ml .h1, body.ml .brand-ml { font-family: var(--f-ml); font-weight: 700; }
+.iconbtn { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex: none;
+  background: var(--glass); border: 1px solid var(--glass-brd); backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%); box-shadow: var(--shadow); transition: transform .15s; }
+.iconbtn:active { transform: scale(.92); }
+.iconbtn svg { width: 20px; height: 20px; }
+
+.glass { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: var(--r-lg);
+  backdrop-filter: blur(18px) saturate(170%); -webkit-backdrop-filter: blur(18px) saturate(170%); box-shadow: var(--shadow); }
+
+/* ---------- dock ---------- */
+.dock { position: fixed; z-index: 25; left: 50%; transform: translateX(-50%);
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(520px, calc(100% - 24px));
+  height: var(--dock-h); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center;
+  padding-inline: 6px; border-radius: 26px; }
+.dock button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600;
+  color: var(--muted); padding-block: 8px; border-radius: 18px; position: relative; transition: color .2s; }
+.dock button svg { width: 23px; height: 23px; transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+.dock button.on { color: var(--rose); }
+.dock button.on svg { transform: translateY(-2px) scale(1.08); }
+.dock button.on::after { content: ""; position: absolute; bottom: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--rose); }
+.dock .fab { width: 58px; height: 58px; margin: -26px auto 0; border-radius: 20px; color: var(--on-accent);
+  background: linear-gradient(135deg, var(--rose), var(--lilac)); box-shadow: 0 12px 26px -8px var(--rose);
+  display: grid; place-items: center; padding: 0; }
+.dock .fab svg { width: 28px; height: 28px; }
+.dock .fab:active { transform: scale(.92); }
+.dock .badge { position: absolute; top: 3px; right: calc(50% - 20px); min-width: 17px; height: 17px; border-radius: 9px; padding-inline: 4px;
+  background: var(--warn); color: #fff; font-size: 10px; display: grid; place-items: center; }
+
+/* ---------- bento ---------- */
+.bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 78px; gap: 12px; }
+.tile { padding: 14px; min-width: 0; overflow: hidden; position: relative; display: flex; flex-direction: column; }
+.tile.w2 { grid-column: span 2; } .tile.w4 { grid-column: span 4; }
+.tile.h2 { grid-row: span 2; } .tile.h3 { grid-row: span 3; }
+.tile .lbl { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+body.ml .tile .lbl { text-transform: none; letter-spacing: 0; font-size: 12.5px; }
+.tile .big { font-family: var(--f-display); font-size: 34px; font-weight: 600; line-height: 1; margin-top: auto; font-variant-numeric: tabular-nums; }
+.tile .big small { font-family: var(--f-body); font-size: 13px; color: var(--muted); font-weight: 600; margin-left: 4px; }
+.tile.hero { background: linear-gradient(140deg, color-mix(in srgb, var(--rose) 88%, transparent), color-mix(in srgb, var(--lilac) 85%, transparent)); color: #fff; border-color: rgba(255,255,255,.35); }
+.tile.hero .lbl { color: rgba(255,255,255,.85); }
+.tile.hero .who { font-family: var(--f-display); font-size: 24px; font-weight: 600; line-height: 1.1; margin-top: 8px; }
+body.ml .tile.hero .who { font-family: var(--f-ml); }
+.tile.hero .cd { margin-top: auto; display: flex; align-items: baseline; gap: 6px; }
+.tile.hero .cd b { font-family: var(--f-display); font-size: 46px; line-height: .9; }
+.tape { position: absolute; right: -30px; top: 18px; width: 150px; height: 22px; transform: rotate(-28deg); opacity: .5;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.9) 0 1px, transparent 1px 8px), rgba(255,240,200,.35); border-radius: 3px; }
+.tile.hero .tape { opacity: .6; }
+.quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 100%; }
+.quick button { border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  font-size: 11.5px; font-weight: 700; background: var(--field); border: 1px solid var(--line); transition: transform .15s; }
+.quick button:active { transform: scale(.93); }
+.quick svg { width: 22px; height: 22px; color: var(--rose); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 100%; padding-top: 8px; }
+.bars div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.bars span { width: 100%; border-radius: 8px 8px 4px 4px; background: linear-gradient(180deg, var(--gold), color-mix(in srgb, var(--gold) 35%, transparent)); min-height: 4px; transform-origin: bottom; animation: grow .9s cubic-bezier(.2,.9,.3,1.2) both; }
+.bars div:last-child span { background: linear-gradient(180deg, var(--rose), color-mix(in srgb, var(--rose) 35%, transparent)); }
+.bars em { font-style: normal; font-size: 10px; color: var(--muted); }
+@keyframes grow { from { transform: scaleY(0); } }
+.pipe { display: flex; gap: 4px; margin-top: auto; }
+.pipe span { height: 8px; border-radius: 4px; background: var(--line); flex: 1; }
+.mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; flex: 1; min-height: 0; }
+.mosaic div { border-radius: 12px; background: var(--field) center/cover no-repeat; border: 1px solid var(--line); }
+
+/* ---------- lists & cards ---------- */
+.section-h { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 2px 10px; }
+.section-h h2 { margin: 0; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+body.ml .section-h h2 { text-transform: none; letter-spacing: 0; font-size: 15px; }
+.link { color: var(--rose); font-weight: 700; font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-md); text-align: left; width: 100%;
+  transition: transform .15s; }
+.row:active { transform: scale(.98); }
+.row .meta { flex: 1; min-width: 0; }
+.row .nm { font-weight: 700; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .ds { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ava { width: 46px; height: 46px; border-radius: 15px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 17px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--rose) 30%, transparent), color-mix(in srgb, var(--lilac) 30%, transparent)) center/cover;
+  color: var(--rose); border: 1px solid var(--glass-brd); }
+.ava.lg { width: 88px; height: 88px; border-radius: 28px; font-size: 32px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  background: var(--field); border: 1px solid var(--line); white-space: nowrap; }
+.chip.dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.st-new { color: var(--lilac); } .st-cutting { color: var(--gold); } .st-stitching { color: var(--rose); }
+.st-ready { color: var(--ok); } .st-delivered { color: var(--muted); }
+.due-late { color: var(--warn); } .due-soon { color: var(--gold); }
+.sample-tag { font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); margin-left: 6px; vertical-align: 2px; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; margin-inline: -2px; padding-inline: 2px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips button { flex: none; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  background: var(--glass); border: 1px solid var(--glass-brd); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.chips button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.search { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 50px; border-radius: 16px; margin-bottom: 12px; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; font-size: 16px; }
+.search svg { width: 20px; height: 20px; color: var(--muted); }
+
+.empty { text-align: center; padding: 34px 18px; color: var(--muted); }
+.empty svg { width: 54px; height: 54px; color: var(--rose); opacity: .7; }
+.empty p { margin: 8px 0 14px; }
+
+.banner { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); margin-bottom: 12px; font-size: 13px; }
+.banner b { color: var(--gold); }
+.banner .grow { flex: 1; min-width: 0; }
+
+/* ---------- forms ---------- */
+.card { padding: 16px; margin-bottom: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label, .flabel { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.input { width: 100%; height: 50px; border-radius: 14px; border: 1px solid var(--line); background: var(--field); padding: 0 14px; font-size: 16px; outline: none; transition: border-color .2s, box-shadow .2s; }
+textarea.input { height: auto; min-height: 84px; padding: 12px 14px; resize: vertical; }
+.input:focus { border-color: var(--lilac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lilac) 18%, transparent); }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.grid2 > * { min-width: 0; }
+.btn { height: 50px; padding: 0 20px; border-radius: 16px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, var(--rose), var(--lilac)); color: #fff; box-shadow: 0 10px 22px -10px var(--rose); transition: transform .15s; }
+.btn:active { transform: scale(.96); }
+.btn.ghost { background: var(--glass); color: var(--ink); border: 1px solid var(--glass-brd); box-shadow: none; }
+.btn.wa { background: #1faa59; box-shadow: 0 10px 22px -10px #1faa59; }
+.btn.danger { background: none; color: var(--warn); box-shadow: none; border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.btn.block { width: 100%; }
+.btn.sm { height: 38px; padding: 0 14px; border-radius: 12px; font-size: 13px; }
+.btn svg { width: 19px; height: 19px; }
+.btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.btnrow > .btn { flex: 1 1 140px; }
+.toggle { display: flex; padding: 4px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); gap: 4px; }
+.toggle button { flex: 1; height: 38px; border-radius: 10px; font-weight: 700; font-size: 13px; color: var(--muted); }
+.toggle button.on { background: var(--glass-strong); color: var(--ink); box-shadow: var(--shadow); }
+
+/* ---------- measurement studio ---------- */
+.mstudio { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: start; }
+.figure { position: sticky; top: calc(70px + env(safe-area-inset-top, 0px)); padding: 8px; }
+.figure svg { width: 100%; height: auto; display: block; }
+.figure .body { fill: color-mix(in srgb, var(--lilac) 14%, transparent); stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 1.2; }
+.figure .mk { stroke: var(--line); stroke-width: 2; fill: none; stroke-dasharray: 3 3; transition: stroke .25s; }
+.figure .mk.on { stroke: var(--rose); stroke-width: 3.2; stroke-dasharray: none; animation: pulse 1.2s ease-in-out infinite; }
+.figure .mk.done { stroke: color-mix(in srgb, var(--ok) 70%, transparent); stroke-dasharray: none; }
+@keyframes pulse { 50% { stroke-opacity: .45; } }
+.figure .cap { text-align: center; font-size: 12px; font-weight: 700; color: var(--rose); min-height: 34px; margin-top: 4px; }
+.mfields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.mf { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.mf.on { border-color: var(--rose); transform: translateX(2px); }
+.mf label { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; line-height: 1.2; }
+.mf label small { display: block; color: var(--muted); font-weight: 600; font-size: 11px; }
+.mf input { width: 76px; height: 42px; border-radius: 10px; border: 0; background: var(--glass-strong); text-align: center; font-size: 18px; font-weight: 800; outline: none; font-variant-numeric: tabular-nums; }
+.mf .prev { font-size: 10.5px; color: var(--muted); width: 30px; text-align: center; }
+.mic { position: relative; }
+.mic.live { background: var(--rose); color: #fff; }
+.mic.live::after { content: ""; position: absolute; inset: -6px; border-radius: 20px; border: 2px solid var(--rose); animation: ring 1.2s ease-out infinite; }
+@keyframes ring { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.3); } }
+.heard { font-size: 13px; color: var(--muted); min-height: 20px; margin: 6px 2px 0; font-style: italic; }
+.mtable { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.mtable div { padding: 8px 10px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); min-width: 0; }
+.mtable small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mtable b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.mtable i { font-style: normal; font-size: 11px; margin-left: 4px; font-weight: 700; }
+.up { color: var(--ok); } .down { color: var(--warn); }
+
+/* ---------- order detail ---------- */
+.stepper { display: flex; align-items: flex-start; justify-content: space-between; position: relative; margin: 8px 0 4px; }
+.stepper::before { content: ""; position: absolute; left: 18px; right: 18px; top: 17px; height: 3px; background: var(--line); border-radius: 2px; }
+.stepper .fill { position: absolute; left: 18px; top: 17px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--lilac), var(--rose)); transition: width .6s cubic-bezier(.2,.9,.3,1); }
+.stepper button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 20%; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.stepper button i { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--glass-strong); border: 2px solid var(--line); font-style: normal; transition: all .3s; }
+.stepper button.done i { background: var(--lilac); border-color: var(--lilac); color: #fff; }
+.stepper button.cur i { background: var(--rose); border-color: var(--rose); color: #fff; transform: scale(1.12); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rose) 20%, transparent); }
+.stepper button.cur { color: var(--ink); }
+.stepper svg { width: 17px; height: 17px; }
+.money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.money div { padding: 10px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); min-width: 0; }
+.money small { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+.money b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.photos .ph { aspect-ratio: 1; border-radius: 14px; background: var(--field) center/cover no-repeat; border: 1px solid var(--line); position: relative; max-width: 100%; }
+.photos .ph button.x { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; display: grid; place-items: center; }
+.photos .add { display: grid; place-items: center; color: var(--muted); border: 1.5px dashed color-mix(in srgb, var(--muted) 50%, transparent); background: transparent; }
+.photos .add svg { width: 26px; height: 26px; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.kv:last-child { border-bottom: 0; }
+.kv span { color: var(--muted); }
+.kv b { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- sketch studio ---------- */
+.canvas-wrap { position: relative; border-radius: var(--r-lg); overflow: hidden; aspect-ratio: 3 / 4; max-width: 100%; background: #fffdfb; border: 1px solid var(--glass-brd); box-shadow: var(--shadow); touch-action: none; }
+.canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.canvas-wrap .guide { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .16; pointer-events: none; }
+.tools { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.swatch { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--glass-strong); box-shadow: 0 0 0 1px var(--line); transition: transform .15s; }
+.swatch.on { transform: scale(1.18); box-shadow: 0 0 0 2px var(--ink); }
+.tools .sep { flex: 1; }
+.ai-out { overflow: hidden; }
+.ai-out .art { aspect-ratio: 3/4; max-width: 100%; border-radius: var(--r-md); background: #fff center/contain no-repeat; border: 1px solid var(--line); }
+.palette { display: flex; gap: 6px; margin: 10px 0; }
+.palette span { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); }
+.shimmer { position: relative; overflow: hidden; }
+.shimmer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); animation: sh 1.4s infinite; }
+@keyframes sh { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.needle { width: 54px; height: 54px; margin: 0 auto; animation: sew .6s ease-in-out infinite alternate; color: var(--rose); }
+@keyframes sew { to { transform: translateY(8px); } }
+
+/* ---------- gallery ---------- */
+.masonry { columns: 2; column-gap: 10px; }
+.masonry button { display: block; width: 100%; margin-bottom: 10px; break-inside: avoid; border-radius: var(--r-md); overflow: hidden; position: relative; border: 1px solid var(--glass-brd); background: var(--field); }
+.masonry img { display: block; width: 100%; height: auto; }
+.masonry .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 8px; font-size: 12px; font-weight: 700; color: #fff; text-align: left;
+  background: linear-gradient(transparent, rgba(20,10,20,.7)); }
+
+/* ---------- sheet / modal / toast ---------- */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(20, 10, 22, .4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fade .25s both; }
+.sheet { position: fixed; z-index: 41; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+  border-radius: 28px 28px 0 0; padding: 10px max(18px, env(safe-area-inset-left, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-right, 0px));
+  background: var(--glass-strong); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); border: 1px solid var(--glass-brd); animation: up .38s cubic-bezier(.2,.9,.3,1.05) both; }
+.sheet .grab { width: 42px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.sheet h3 { margin: 0 0 12px; font-family: var(--f-display); font-size: 22px; }
+body.ml .sheet h3 { font-family: var(--f-ml); }
+@keyframes up { from { transform: translate(-50%, 100%); } }
+@keyframes fade { from { opacity: 0; } }
+.viewer { position: fixed; inset: 0; z-index: 45; background: rgba(10,5,12,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; animation: fade .2s both; }
+.viewer img { max-height: 76vh; border-radius: 16px; }
+.viewer .btnrow { margin-top: 16px; width: min(420px, 100%); }
+.toast { position: fixed; z-index: 50; left: 50%; bottom: calc(var(--dock-h) + 30px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  padding: 12px 18px; border-radius: 16px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14px; box-shadow: var(--shadow);
+  animation: toast 2.6s ease both; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, 16px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 8px); } }
+#confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+
+/* ---------- lock ---------- */
+.lock { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; }
+.lock .brand { font-size: 40px; }
+.dots { display: flex; gap: 14px; height: 18px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rose); transition: background .15s, transform .15s; }
+.dots i.f { background: var(--rose); transform: scale(1.15); }
+.dots.bad { animation: shake .4s; }
+@keyframes shake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+.pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px; }
+.pad button { width: 72px; height: 72px; border-radius: 50%; font-size: 26px; font-weight: 700; }
+.pad button:active { transform: scale(.9); }
+
+/* ---------- view transitions ---------- */
+.view-in { animation: vin .42s cubic-bezier(.2,.9,.3,1) both; }
+.view-back { animation: vback .42s cubic-bezier(.2,.9,.3,1) both; }
+@keyframes vin { from { opacity: 0; transform: translateX(24px) scale(.99); } }
+@keyframes vback { from { opacity: 0; transform: translateX(-24px) scale(.99); } }
+.stagger > * { animation: rise .55s cubic-bezier(.2,.9,.3,1.1) both; }
+.stagger > *:nth-child(2) { animation-delay: .04s; } .stagger > *:nth-child(3) { animation-delay: .08s; }
+.stagger > *:nth-child(4) { animation-delay: .12s; } .stagger > *:nth-child(5) { animation-delay: .16s; }
+.stagger > *:nth-child(6) { animation-delay: .2s; } .stagger > *:nth-child(7) { animation-delay: .24s; }
+.stagger > *:nth-child(8) { animation-delay: .28s; } .stagger > *:nth-child(n+9) { animation-delay: .32s; }
+@keyframes rise { from { opacity: .001; transform: translateY(14px) scale(.98); } }
+
+.muted { color: var(--muted); }
+.mt { margin-top: 12px; } .mb0 { margin-bottom: 0; }
+.center { text-align: center; }
+.hidden-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+@media (max-width: 380px) {
+  .bento { gap: 10px; grid-auto-rows: 72px; }
+  .mstudio { grid-template-columns: 96px 1fr; }
+  .tile .big { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* v1.1 bento refinements */
+.tile.hero .who { font-size: 22px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile.hero .hsub { opacity: .9; font-size: 13px; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.h2 .lbl { white-space: normal; }
+.quicktile { padding: 10px; }
+.quicktile .quick button { flex-direction: row; gap: 8px; font-size: 13px; }
+.quicktile .quick button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.stlist { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+.stlist div { position: relative; display: flex; align-items: center; gap: 8px; height: 24px; padding-inline: 8px; border-radius: 8px; background: var(--field); overflow: hidden; font-size: 12px; font-weight: 700; color: var(--ink); }
+.stlist i { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; opacity: .18; }
+.stlist div.st-new { color: var(--lilac); } .stlist div.st-cutting { color: var(--gold); } .stlist div.st-stitching { color: var(--rose); } .stlist div.st-ready { color: var(--ok); }
+.stlist span { flex: 1; color: var(--ink); position: relative; } .stlist b { position: relative; color: currentColor; font-variant-numeric: tabular-nums; }
+body.ml .dock button { font-size: 9.5px; }
+body.ml .tile .lbl { font-size: 11.5px; }
+.bento > .tile:not(.w2):not(.w4) .lbl { font-size: 10px; letter-spacing: .03em; }
+.bars div { min-width: 0; } .bars em { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 9.5px; }
+
+/* v1.1 WhatsApp grid */
+.wa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wa-btn { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: var(--ink); font-weight: 700; font-size: 13px;
+  background: var(--field); border: 1px solid var(--line); position: relative; min-width: 0; transition: transform .15s; }
+.wa-btn:active { transform: scale(.96); }
+.wa-btn svg { width: 20px; height: 20px; color: #1faa59; flex: none; }
+.wa-btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-btn.hot { background: #1faa59; color: #fff; border-color: #1faa59; box-shadow: 0 10px 22px -12px #1faa59; }
+.wa-btn.hot svg { color: #fff; }
+.wa-btn small { position: absolute; top: -7px; right: 8px; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--ok); color: #fff; }
+</style>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app"></div>
+<nav id="dock" class="dock glass" aria-label="Main"></nav>
+<script>
+"use strict";
+/* ============ Libi Atelier — core: helpers, i18n, data ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const dayDiff = (iso) => { if (!iso) return null; const d = new Date(iso + "T00:00:00"); return Math.round((d - today0()) / 86400000); };
+const isoDate = (d = new Date()) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+const addDays = (n) => { const d = today0(); d.setDate(d.getDate() + n); return isoDate(d); };
+const num = (v) => { const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isNaN(n) ? 0 : n; };
+const rupee = (n) => "₹" + Math.round(n || 0).toLocaleString("en-IN");
+const vibe = (ms = 12) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+const fmtDate = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString(S.settings.lang === "ml" ? "ml-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+const cssUrl = (u) => `url("${String(u).replace(/["\\\n\r]/g, "")}")`;
+
+/* ---------- i18n (English default, Malayalam toggle) ---------- */
+const T = {
+  en: {
+    home: "Home", customers: "Customers", orders: "Orders", studio: "Studio", add: "Add",
+    hello: "Good day", nextDelivery: "Next delivery", inDays: "days left", dueToday: "Due today", overdue: "overdue",
+    noUpcoming: "No deliveries pending", thisMonth: "This month", toCollect: "To collect", active: "Active orders",
+    quick: "Quick add", newOrder: "Order", newCustomer: "Customer", sketch: "Sketch", upcoming: "Coming up",
+    designs: "Designs", seeAll: "See all", income6: "Income, last 6 months", custCount: "Customers",
+    search: "Search name or phone", noCustomers: "No customers yet", addFirstCustomer: "Add your first customer",
+    name: "Name", phone: "Phone (WhatsApp)", notes: "Notes", isKid: "Child", photo: "Photo", save: "Save", cancel: "Cancel",
+    delete: "Delete", edit: "Edit", back: "Back", measurements: "Measurements", addMeasure: "New measurements",
+    noMeasure: "No measurements yet", garment: "Garment", unit: "Unit", copyPrev: "Copy previous", voice: "Speak",
+    listening: "Listening… say “chest 34, waist 30”", voiceOff: "Voice entry needs the Chrome or installed version",
+    date: "Date", history: "History", orderList: "Orders", noOrders: "No orders here", all: "All",
+    st_new: "New", st_cutting: "Cutting", st_stitching: "Stitching", st_ready: "Ready", st_delivered: "Delivered",
+    dueDate: "Delivery date", price: "Price", advance: "Advance", balance: "Balance", title: "Title / style",
+    fabric: "Fabric photos", designPh: "Design photos", customer: "Customer", pickCustomer: "Choose customer",
+    whatsapp: "WhatsApp", sendReady: "Tell customer it’s ready", shareCard: "Order card image", calendar: "Add reminder",
+    status: "Status", markPaid: "Mark fully paid", payment: "Payment", measureUsed: "Measurements",
+    sketchPad: "Sketch pad", gallery: "Gallery", brush: "Brush", eraser: "Eraser", undo: "Undo", clear: "Clear",
+    guide: "Figure guide", aiDesign: "Make AI design", styleNotes: "Style notes (fabric, colour, occasion)",
+    aiWorking: "Designing from your sketch…", aiNeeds: "AI design needs the Claude-hosted or online version",
+    saveGallery: "Save to gallery", uploadSketch: "Upload paper sketch", addPhoto: "Add photo", category: "Category",
+    noDesigns: "Your gallery is empty", settings: "Settings", language: "Language", theme: "Theme", auto: "Auto",
+    light: "Light", dark: "Dark", pin: "PIN lock", setPin: "Set PIN", removePin: "Remove PIN", enterPin: "Enter PIN",
+    newPin: "Choose a 4-digit PIN", confirmPin: "Enter it again", wrongPin: "Wrong PIN", shopName: "Shop name",
+    backup: "Backup", exportB: "Save backup file", importB: "Restore from file", cloud: "Cloud backup",
+    cloudOn: "Records sync to your Claude account", cloudOff: "Cloud backup not available here, save a backup file",
+    sampleData: "Sample entries", sampleTag: "Sample", sampleNote: "These are sample entries to show how it works.", clearSample: "Clear samples",
+    saved: "Saved", deleted: "Deleted", sure: "Tap again to confirm", required: "Name is required",
+    kidsGrowth: "Growth since last time", ready: "Ready!", statusChanged: "Status updated",
+    defaultUnit: "Default unit", inch: "inch", cm: "cm", readyMsg: "WhatsApp message when ready",
+    copied: "Copied", downloaded: "File ready", restoreDone: "Backup restored", from: "from",
+    customGarment: "Other", lastMeasured: "Last measured", call: "Call", newDesign: "New design",
+    aiResult: "AI design", tryAgain: "Try again", useInOrder: "Use in new order", installTip: "Install on phone",
+  },
+  ml: {
+    home: "ഹോം", customers: "കസ്റ്റമേഴ്സ്", orders: "ഓർഡറുകൾ", studio: "സ്റ്റുഡിയോ", add: "ചേർക്കുക",
+    hello: "നമസ്കാരം", nextDelivery: "അടുത്ത ഡെലിവറി", inDays: "ദിവസം ബാക്കി", dueToday: "ഇന്ന് കൊടുക്കണം", overdue: "വൈകി",
+    noUpcoming: "ഡെലിവറി ഒന്നും ബാക്കിയില്ല", thisMonth: "ഈ മാസം", toCollect: "കിട്ടാനുള്ളത്", active: "നടക്കുന്നവ",
+    quick: "പെട്ടെന്ന് ചേർക്കാം", newOrder: "ഓർഡർ", newCustomer: "കസ്റ്റമർ", sketch: "സ്കെച്ച്", upcoming: "വരാനിരിക്കുന്നത്",
+    designs: "ഡിസൈനുകൾ", seeAll: "എല്ലാം", income6: "വരുമാനം, കഴിഞ്ഞ 6 മാസം", custCount: "കസ്റ്റമേഴ്സ്",
+    search: "പേര് അല്ലെങ്കിൽ ഫോൺ തിരയുക", noCustomers: "ഇതുവരെ കസ്റ്റമേഴ്സ് ഇല്ല", addFirstCustomer: "ആദ്യത്തെ കസ്റ്റമറെ ചേർക്കൂ",
+    name: "പേര്", phone: "ഫോൺ (WhatsApp)", notes: "കുറിപ്പ്", isKid: "കുട്ടി", photo: "ഫോട്ടോ", save: "സേവ് ചെയ്യുക", cancel: "വേണ്ട",
+    delete: "ഡിലീറ്റ്", edit: "മാറ്റുക", back: "തിരികെ", measurements: "അളവുകൾ", addMeasure: "പുതിയ അളവ്",
+    noMeasure: "ഇതുവരെ അളവുകൾ ഇല്ല", garment: "ഡ്രസ്സ്", unit: "യൂണിറ്റ്", copyPrev: "പഴയത് കോപ്പി", voice: "പറയൂ",
+    listening: "കേൾക്കുന്നു… “ചെസ്റ്റ് 34, വെയ്സ്റ്റ് 30” എന്ന് പറയൂ", voiceOff: "ശബ്ദം കൊണ്ട് ചേർക്കാൻ Chrome വേർഷൻ വേണം",
+    date: "തീയതി", history: "പഴയ അളവുകൾ", orderList: "ഓർഡറുകൾ", noOrders: "ഇവിടെ ഓർഡറുകൾ ഇല്ല", all: "എല്ലാം",
+    st_new: "പുതിയത്", st_cutting: "കട്ടിങ്", st_stitching: "തയ്യൽ", st_ready: "റെഡി", st_delivered: "കൊടുത്തു",
+    dueDate: "ഡെലിവറി തീയതി", price: "വില", advance: "അഡ്വാൻസ്", balance: "ബാക്കി", title: "പേര് / സ്റ്റൈൽ",
+    fabric: "തുണിയുടെ ഫോട്ടോ", designPh: "ഡിസൈൻ ഫോട്ടോ", customer: "കസ്റ്റമർ", pickCustomer: "കസ്റ്റമറെ തിരഞ്ഞെടുക്കൂ",
+    whatsapp: "WhatsApp", sendReady: "റെഡിയായെന്ന് അറിയിക്കുക", shareCard: "ഓർഡർ കാർഡ് ചിത്രം", calendar: "റിമൈൻഡർ വെക്കുക",
+    status: "സ്റ്റാറ്റസ്", markPaid: "മുഴുവൻ കിട്ടി", payment: "പണം", measureUsed: "അളവുകൾ",
+    sketchPad: "സ്കെച്ച് പാഡ്", gallery: "ഗാലറി", brush: "ബ്രഷ്", eraser: "മായ്ക്കുക", undo: "പിന്നോട്ട്", clear: "എല്ലാം മായ്ക്കുക",
+    guide: "ഫിഗർ ഗൈഡ്", aiDesign: "AI ഡിസൈൻ ഉണ്ടാക്കുക", styleNotes: "സ്റ്റൈൽ കുറിപ്പ് (തുണി, നിറം, അവസരം)",
+    aiWorking: "സ്കെച്ചിൽ നിന്ന് ഡിസൈൻ ഉണ്ടാക്കുന്നു…", aiNeeds: "AI ഡിസൈന് ഓൺലൈൻ വേർഷൻ വേണം",
+    saveGallery: "ഗാലറിയിൽ സേവ്", uploadSketch: "പേപ്പർ സ്കെച്ച് ചേർക്കുക", addPhoto: "ഫോട്ടോ ചേർക്കുക", category: "വിഭാഗം",
+    noDesigns: "ഗാലറി കാലിയാണ്", settings: "സെറ്റിങ്സ്", language: "ഭാഷ", theme: "തീം", auto: "ഓട്ടോ",
+    light: "ലൈറ്റ്", dark: "ഡാർക്ക്", pin: "PIN ലോക്ക്", setPin: "PIN വെക്കുക", removePin: "PIN മാറ്റുക", enterPin: "PIN അടിക്കൂ",
+    newPin: "4 അക്ക PIN തിരഞ്ഞെടുക്കൂ", confirmPin: "ഒന്നുകൂടി അടിക്കൂ", wrongPin: "PIN തെറ്റാണ്", shopName: "ഷോപ്പിന്റെ പേര്",
+    backup: "ബാക്കപ്പ്", exportB: "ബാക്കപ്പ് ഫയൽ സേവ്", importB: "ഫയലിൽ നിന്ന് തിരികെ", cloud: "ക്ലൗഡ് ബാക്കപ്പ്",
+    cloudOn: "വിവരങ്ങൾ നിങ്ങളുടെ Claude അക്കൗണ്ടിൽ സേഫ്", cloudOff: "ഇവിടെ ക്ലൗഡ് ബാക്കപ്പ് ഇല്ല, ബാക്കപ്പ് ഫയൽ സേവ് ചെയ്യൂ",
+    sampleData: "സാമ്പിൾ", sampleTag: "സാമ്പിൾ", sampleNote: "ഇവ ആപ്പ് കാണിക്കാനുള്ള സാമ്പിൾ വിവരങ്ങളാണ്.", clearSample: "സാമ്പിൾ കളയുക",
+    saved: "സേവ് ചെയ്തു", deleted: "ഡിലീറ്റ് ചെയ്തു", sure: "ഉറപ്പാണെങ്കിൽ ഒന്നുകൂടി തൊടൂ", required: "പേര് വേണം",
+    kidsGrowth: "കഴിഞ്ഞ തവണയേക്കാൾ വളർച്ച", ready: "റെഡി!", statusChanged: "സ്റ്റാറ്റസ് മാറ്റി",
+    defaultUnit: "സാധാരണ യൂണിറ്റ്", inch: "ഇഞ്ച്", cm: "സെ.മീ", readyMsg: "റെഡിയാകുമ്പോൾ അയക്കുന്ന WhatsApp മെസ്സേജ്",
+    copied: "കോപ്പി ചെയ്തു", downloaded: "ഫയൽ റെഡി", restoreDone: "ബാക്കപ്പ് തിരികെ കിട്ടി", from: "മുതൽ",
+    customGarment: "മറ്റുള്ളവ", lastMeasured: "അവസാനം അളന്നത്", call: "വിളിക്കുക", newDesign: "പുതിയ ഡിസൈൻ",
+    aiResult: "AI ഡിസൈൻ", tryAgain: "വീണ്ടും ശ്രമിക്കൂ", useInOrder: "പുതിയ ഓർഡറിൽ ചേർക്കുക", installTip: "ഫോണിൽ ഇൻസ്റ്റാൾ",
+  },
+};
+const t = (k) => (T[S.settings.lang] || T.en)[k] ?? T.en[k] ?? k;
+
+/* ---------- garments & measurement points ----------
+   Marker geometry is drawn on a 200x340 figure: h = horizontal line, v = vertical line, c = circle. */
+const MK = {
+  shoulder: { t: "h", y: 60, x1: 52, x2: 148 }, upperChest: { t: "h", y: 80, x1: 57, x2: 143 },
+  chest: { t: "h", y: 96, x1: 56, x2: 144 }, underBust: { t: "h", y: 114, x1: 60, x2: 140 },
+  waist: { t: "h", y: 138, x1: 67, x2: 133 }, hip: { t: "h", y: 182, x1: 58, x2: 142 },
+  armhole: { t: "c", cx: 58, cy: 74, r: 13 }, sleeveLen: { t: "v", x: 34, y1: 62, y2: 154 },
+  sleeveRound: { t: "h", y: 104, x1: 30, x2: 50 }, neckFront: { t: "c", cx: 100, cy: 50, r: 10 },
+  neckBack: { t: "v", x: 100, y1: 40, y2: 64 }, topLength: { t: "v", x: 160, y1: 60, y2: 232 },
+  fullLength: { t: "v", x: 172, y1: 60, y2: 324 }, slit: { t: "v", x: 146, y1: 186, y2: 232 },
+  yoke: { t: "v", x: 100, y1: 60, y2: 112 }, bottomLength: { t: "v", x: 182, y1: 138, y2: 324 },
+  thigh: { t: "h", y: 208, x1: 62, x2: 99 }, knee: { t: "h", y: 262, x1: 70, x2: 97 },
+  ankle: { t: "h", y: 318, x1: 72, x2: 92 }, flare: { t: "h", y: 330, x1: 36, x2: 164 },
+  neckRound: { t: "c", cx: 100, cy: 43, r: 8 },
+};
+const MLABEL = {
+  topLength: ["Top length", "ടോപ്പ് നീളം"], fullLength: ["Full length", "മുഴുവൻ നീളം"], shoulder: ["Shoulder", "ഷോൾഡർ"],
+  upperChest: ["Upper chest", "മേൽ ചെസ്റ്റ്"], chest: ["Chest", "ചെസ്റ്റ്"], underBust: ["Under bust", "അണ്ടർ ബസ്റ്റ്"],
+  waist: ["Waist", "വെയ്സ്റ്റ്"], hip: ["Hip / seat", "ഹിപ്പ്"], armhole: ["Armhole", "ആംഹോൾ"],
+  sleeveLen: ["Sleeve length", "കൈ നീളം"], sleeveRound: ["Sleeve round", "കൈ വണ്ണം"], neckFront: ["Front neck", "മുൻ കഴുത്ത്"],
+  neckBack: ["Back neck", "പിൻ കഴുത്ത്"], slit: ["Slit", "സ്ലിറ്റ്"], yoke: ["Yoke length", "യോക്ക് നീളം"],
+  bottomLength: ["Bottom length", "പാന്റ് നീളം"], thigh: ["Thigh", "തുട"], knee: ["Knee", "മുട്ട്"], ankle: ["Ankle", "കണങ്കാൽ"],
+  flare: ["Flare", "ഫ്ലെയർ"], neckRound: ["Neck round", "കഴുത്ത് വണ്ണം"],
+};
+const GARMENTS = {
+  churidar: { en: "Churidar", ml: "ചുരിദാർ", keys: ["topLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack", "slit", "bottomLength", "thigh", "knee", "ankle"] },
+  top: { en: "Top / Kurti", ml: "ടോപ്പ് / കുർത്തി", keys: ["topLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack"] },
+  gown: { en: "Gown", ml: "ഗൗൺ", keys: ["fullLength", "shoulder", "upperChest", "chest", "underBust", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack", "yoke", "flare"] },
+  frock: { en: "Kids’ frock", ml: "കുട്ടികളുടെ ഫ്രോക്ക്", keys: ["fullLength", "shoulder", "chest", "waist", "armhole", "sleeveLen", "sleeveRound", "neckRound", "yoke", "flare"] },
+  other: { en: "Other", ml: "മറ്റുള്ളവ", keys: ["fullLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack"] },
+};
+const gName = (g) => (GARMENTS[g] || GARMENTS.other)[S.settings.lang === "ml" ? "ml" : "en"];
+const mLabel = (k) => (MLABEL[k] || [k, k])[S.settings.lang === "ml" ? 1 : 0];
+const STATUSES = ["new", "cutting", "stitching", "ready", "delivered"];
+const DESIGN_CATS = ["churidar", "top", "gown", "frock", "other"];
+
+/* ---------- store: IndexedDB, local-first ---------- */
+const STORES = ["customers", "measurements", "orders", "designs", "meta"];
+const S = {
+  customers: [], measurements: [], orders: [], designs: [],
+  settings: { lang: "en", theme: "auto", unit: "in", pinHash: "", shop: "Libi Designs", seeded: false,
+    readyEn: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
+    readyMl: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
+};
+const DB = {
+  db: null,
+  async open() {
+    try {
+      this.db = await new Promise((res, rej) => {
+        const r = indexedDB.open("libi-atelier", 1);
+        r.onupgradeneeded = () => { const d = r.result; STORES.forEach((s) => d.objectStoreNames.contains(s) || d.createObjectStore(s, { keyPath: "id" })); };
+        r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+      });
+    } catch (e) { this.db = null; }
+  },
+  async all(store) {
+    if (!this.db) return [];
+    try { return await new Promise((res, rej) => { const q = this.db.transaction(store).objectStore(store).getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => rej(q.error); }); }
+    catch (e) { return []; }
+  },
+  tx(store, fn) { if (!this.db) return; try { const s = this.db.transaction(store, "readwrite").objectStore(store); fn(s); } catch (e) { console.warn(e); } },
+  async load() {
+    await this.open();
+    for (const s of ["customers", "measurements", "orders", "designs"]) S[s] = await this.all(s);
+    const meta = await this.all("meta"); const st = meta.find((m) => m.id === "settings");
+    if (st) Object.assign(S.settings, st.value);
+  },
+  put(store, obj) {
+    const arr = S[store]; const i = arr.findIndex((x) => x.id === obj.id);
+    obj.updatedAt = Date.now(); if (i >= 0) arr[i] = obj; else arr.push(obj);
+    this.tx(store, (s) => s.put(obj)); Cloud.schedule(); return obj;
+  },
+  del(store, id) { S[store] = S[store].filter((x) => x.id !== id); this.tx(store, (s) => s.delete(id)); Cloud.schedule(); },
+  saveSettings() { this.tx("meta", (s) => s.put({ id: "settings", value: S.settings })); },
+  clearAll() { for (const s of ["customers", "measurements", "orders", "designs"]) { S[s] = []; this.tx(s, (st) => st.clear()); } },
+};
+
+/* ---------- runtime capabilities (present when opened as a Claude artifact) ---------- */
+const Cap = { sample: null, dictation: null, downloads: null, db: null, user: null, uid: null, imgOk: false };
+async function initCaps() {
+  const c = window.claude; if (!c || !c.use) return;
+  const get = (n) => c.use(n).catch(() => null);
+  const [sample, dictation, downloads, db, user] = await Promise.all([get("sample"), get("dictation"), get("downloads"), get("db"), get("user")]);
+  Object.assign(Cap, { sample, dictation, downloads, db, user });
+  try { if (sample) { const lim = await sample.limits(); Cap.imgOk = !!(lim && lim.images); } } catch (e) {}
+  try { if (user && db) Cap.uid = await user.id(); } catch (e) {}
+  Cloud.ready();
+  render();
+}
+
+/* ---------- cloud backup: records (no photos) into the owner's private store ---------- */
+const Cloud = {
+  timer: null, ok: false,
+  doc(k) { return Cap.db.collection("data/users/" + Cap.uid).doc(k); },
+  async ready() {
+    if (!Cap.db || !Cap.uid) return;
+    this.ok = true;
+    const empty = !S.customers.some((c) => !c.sample) && !S.orders.some((o) => !o.sample);
+    if (empty) { // fresh device: pull records back from the cloud
+      try {
+        const snaps = await Promise.all(["customers", "measurements", "orders"].map((k) => this.doc(k).get()));
+        let got = 0;
+        snaps.forEach((sn, i) => {
+          const k = ["customers", "measurements", "orders"][i]; const d = sn && (sn.data ? sn.data() : sn);
+          const rows = d && Array.isArray(d.rows) ? d.rows : [];
+          rows.forEach((r) => { if (r && r.id && !S[k].some((x) => x.id === r.id)) { S[k].push(r); DB.tx(k, (s) => s.put(r)); got++; } });
+        });
+        if (got) { toast(t("restoreDone")); render(); }
+      } catch (e) { console.warn("cloud pull", e); }
+    }
+  },
+  schedule() { if (!this.ok) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.push(), 2500); },
+  async push() {
+    if (!this.ok) return;
+    const strip = (o) => { const c = { ...o }; delete c.photo; delete c.fabricPhotos; delete c.designPhotos; return c; };
+    try {
+      for (const k of ["customers", "measurements", "orders"]) {
+        const rows = S[k].filter((x) => !x.sample).map(strip);
+        await this.doc(k).set({ rows, at: Date.now() });
+      }
+    } catch (e) { console.warn("cloud push", e); }
+  },
+};
+
+/* ---------- images: compress on the phone before storing ---------- */
+function readImage(file, max = 1080, q = 0.78) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const s = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", q));
+      };
+      img.onerror = rej; img.src = fr.result;
+    };
+    fr.onerror = rej; fr.readAsDataURL(file);
+  });
+}
+function pickImages({ multiple = false, capture = false } = {}) {
+  return new Promise((res) => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = multiple; inp.className = "hidden-input";
+    if (capture) inp.setAttribute("capture", "environment");
+    inp.onchange = async () => { const out = []; for (const f of inp.files) { try { out.push(await readImage(f)); } catch (e) {} } inp.remove(); res(out); };
+    document.body.appendChild(inp); inp.click();
+  });
+}
+async function saveFile(filename, data, mime) {
+  if (Cap.downloads) {
+    try { await Cap.downloads.save({ filename, data }); toast(t("downloaded")); return; }
+    catch (e) { if (e && e.code === "declined") return; }
+  }
+  try {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: mime || "application/octet-stream" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  } catch (e) { toast("Download not available here"); }
+}
+
+/* ---------- toast & confetti ---------- */
+function toast(msg) { $$(".toast").forEach((x) => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 2700); }
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas"); c.id = "confetti"; document.body.appendChild(c);
+  const dpr = devicePixelRatio || 1; c.width = innerWidth * dpr; c.height = innerHeight * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement); const cols = ["--rose", "--lilac", "--gold", "--ok"].map((v) => cs.getPropertyValue(v).trim());
+  const P = Array.from({ length: 120 }, () => ({ x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4, r: Math.random() * 6 + 3, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, c: cols[(Math.random() * 4) | 0], sq: Math.random() > 0.5 }));
+  let f = 0;
+  (function step() {
+    x.clearRect(0, 0, innerWidth, innerHeight);
+    P.forEach((p) => { p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.globalAlpha = Math.max(0, 1 - f / 110); if (p.sq) x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); else { x.beginPath(); x.arc(0, 0, p.r / 2, 0, 7); x.fill(); } x.restore(); });
+    if (++f < 110) requestAnimationFrame(step); else c.remove();
+  })();
+}
+
+/* ---------- WhatsApp & calendar ---------- */
+const waNumber = (p) => { let d = String(p || "").replace(/\D/g, ""); if (d.length === 10) d = "91" + d; if (d.length === 11 && d[0] === "0") d = "91" + d.slice(1); return d; };
+const waLink = (phone, text) => `https://wa.me/${waNumber(phone)}?text=${encodeURIComponent(text)}`;
+function calLink(o, c) {
+  const d = (o.due || isoDate()).replace(/-/g, ""); const n = new Date(o.due + "T00:00:00"); n.setDate(n.getDate() + 1);
+  const d2 = isoDate(n).replace(/-/g, "");
+  const text = `Deliver: ${c ? c.name : ""} · ${gName(o.garment)}${o.title ? " · " + o.title : ""}`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(text)}&dates=${d}/${d2}&details=${encodeURIComponent("Libi Atelier order. Balance " + rupee(num(o.price) - num(o.advance)))}`;
+}
+async function hashPin(p) {
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("libi:" + p)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""); }
+  catch (e) { let h = 0; for (const ch of "libi:" + p) h = (h * 31 + ch.charCodeAt(0)) | 0; return "w" + h; }
+}
+/* ============ icons ============ */
+const I = (p, sw = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  home: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>'),
+  users: I('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3 2.4 3.5 5.2"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>', 2.4),
+  bag: I('<path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
+  pen: I('<path d="M4 20l4.2-1 11-11a2.1 2.1 0 0 0-3-3l-11 11z"/><path d="M14.5 6.5l3 3"/>'),
+  gear: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', 1.5),
+  back: I('<path d="M15 5l-7 7 7 7"/>', 2.2),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+  tape: I('<circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="1.6"/><path d="M15 12h6v4h-12"/><path d="M17 12v2M19 12v2"/>'),
+  scissors: I('<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.6 20 18M8.2 16.4 20 6"/>'),
+  needle: I('<path d="M5 19 18.5 5.5"/><ellipse cx="18.8" cy="5.2" rx="1.3" ry="2.6" transform="rotate(45 18.8 5.2)"/><path d="M4 20c4-1 2-5 6-6"/>'),
+  check: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.4),
+  gift: I('<rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M12 8v12M3.5 12.5h17M12 8C9 8 7.5 4 10 4s2 4 2 4 0-4 2-4 1 4-2 4"/>'),
+  sparkle: I('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>'),
+  camera: I('<path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>'),
+  image: I('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5-9 8.5"/>'),
+  mic: I('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
+  wa: I('<path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2z"/><path d="M9 9.2c.3 2.3 2.4 4.6 5 5.3l1.2-1.2 1.8.8c-.3 1.2-1.3 1.9-2.6 1.7C11 15.3 8.7 13 8.2 10.4 8 9.2 8.8 8.3 9.8 8z"/>', 1.5),
+  phone: I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+  cal: I('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
+  share: I('<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v7.5h14V12"/>'),
+  copy: I('<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>'),
+  trash: I('<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>'),
+  undo: I('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
+  eraser: I('<path d="M7 20h13M4.5 15.5 14 6l5 5-7.5 7.5H8.5z"/>'),
+  x: I('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
+  lock: I('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+  rupee: I('<path d="M7 4.5h10M7 9h10M7 4.5c6 0 6 9 0 9h-.5L15 20"/>'),
+  hanger: I('<path d="M12 7.5a2 2 0 1 1 2-2"/><path d="M12 7.5v1.5L3 16.5h18L12 9"/>'),
+};
+const stIcon = { new: ICON.sparkle, cutting: ICON.scissors, stitching: ICON.needle, ready: ICON.check, delivered: ICON.gift };
+
+/* ============ router ============ */
+const R = { stack: [{ v: "home", p: {} }], dir: "in" };
+const cur = () => R.stack[R.stack.length - 1];
+function go(v, p = {}, { root = false } = {}) { if (root) R.stack = [{ v, p }]; else R.stack.push({ v, p }); R.dir = "in"; render(); scrollTo(0, 0); }
+function back() { if (R.stack.length > 1) R.stack.pop(); R.dir = "back"; render(); }
+const TABS = { home: "home", customers: "customers", customer: "customers", custForm: "customers", measure: "customers",
+  orders: "orders", order: "orders", orderForm: "orders", studio: "studio", settings: "home" };
+
+/* ============ shared bits ============ */
+const custById = (id) => S.customers.find((c) => c.id === id);
+const initials = (n) => String(n || "?").trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase() || "?";
+const ava = (c, cls = "") => c && c.photo ? `<div class="ava ${cls}" style="background-image:${esc(cssUrl(c.photo))}"></div>` : `<div class="ava ${cls}">${esc(initials(c && c.name))}</div>`;
+const balance = (o) => Math.max(0, num(o.price) - num(o.advance) - num(o.paid));
+const activeOrders = () => S.orders.filter((o) => o.status !== "delivered");
+const sampleTag = (x) => (x && x.sample ? `<span class="sample-tag">${esc(t("sampleTag"))}</span>` : "");
+function dueChip(o) {
+  if (o.status === "delivered") return `<span class="chip">${esc(t("st_delivered"))}</span>`;
+  const d = dayDiff(o.due); if (d === null) return "";
+  if (d < 0) return `<span class="chip due-late">${Math.abs(d)}d ${esc(t("overdue"))}</span>`;
+  if (d === 0) return `<span class="chip due-soon">${esc(t("dueToday"))}</span>`;
+  const lbl = new Date(o.due + "T00:00:00").toLocaleDateString(S.settings.lang === "ml" ? "ml-IN" : "en-IN", { day: "numeric", month: "short" });
+  return `<span class="chip ${d <= 2 ? "due-soon" : ""}">${esc(lbl)}</span>`;
+}
+const stChip = (s) => `<span class="chip dot st-${s}">${esc(t("st_" + s))}</span>`;
+function topbar(title, { backBtn = true, right = "" } = {}) {
+  return `<header class="topbar">${backBtn ? `<button class="iconbtn" data-act="back" aria-label="${esc(t("back"))}">${ICON.back}</button>` : ""}
+    <div class="ttl"><h1 class="h1">${title}</h1></div>${right}</header>`;
+}
+function orderRow(o) {
+  const c = custById(o.customerId);
+  return `<button class="row glass" data-act="openOrder" data-id="${esc(o.id)}">
+    ${o.designPhotos && o.designPhotos[0] ? `<div class="ava" style="background-image:${esc(cssUrl(o.designPhotos[0]))}"></div>` : `<div class="ava st-${o.status}" style="color:currentColor">${stIcon[o.status]}</div>`}
+    <div class="meta"><div class="nm">${esc(c ? c.name : "—")}${sampleTag(o)}</div>
+    <div class="ds">${esc(gName(o.garment))}${o.title ? " · " + esc(o.title) : ""}</div></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px">${dueChip(o)}${stChip(o.status)}</div></button>`;
+}
+
+/* ============ HOME: bento dashboard ============ */
+function vHome() {
+  const act = activeOrders().sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+  const next = act.find((o) => o.status !== "ready") || act[0];
+  const now = new Date(); const ym = (d) => d.getFullYear() * 12 + d.getMonth();
+  const incomeOf = (o) => num(o.advance) + num(o.paid);
+  const months = Array.from({ length: 6 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { d, v: 0 }; });
+  S.orders.forEach((o) => { const d = new Date(o.createdAt || Date.now()); const idx = ym(d) - ym(months[0].d); if (idx >= 0 && idx < 6) months[idx].v += incomeOf(o); });
+  const maxV = Math.max(1, ...months.map((m) => m.v));
+  const thisMonth = months[5].v; const toCollect = act.reduce((s, o) => s + balance(o), 0);
+  const counts = Object.fromEntries(STATUSES.map((s) => [s, S.orders.filter((o) => o.status === s).length]));
+  const loc = S.settings.lang === "ml" ? "ml-IN" : "en-IN";
+  const dateStr = now.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" });
+  const nd = next ? dayDiff(next.due) : null; const nc = next && custById(next.customerId);
+  const designs = S.designs.slice(-3).reverse();
+  const hasSample = S.customers.some((c) => c.sample) || S.orders.some((o) => o.sample);
+
+  return `<header class="topbar"><div class="ttl"><div class="brand">Libi <em>Atelier</em></div><div class="sub">${esc(t("hello"))} · ${esc(dateStr)}</div></div>
+    <button class="iconbtn" data-act="go" data-v="settings" aria-label="${esc(t("settings"))}">${ICON.gear}</button></header>
+  ${hasSample ? `<div class="banner glass"><div class="grow"><b>${esc(t("sampleData"))}.</b> ${esc(t("sampleNote"))}</div><button class="btn sm ghost" data-act="clearSample">${esc(t("clearSample"))}</button></div>` : ""}
+  <section class="bento stagger">
+    <button class="tile glass hero w2 h3" data-act="${next ? "openOrder" : "go"}" data-id="${esc(next ? next.id : "")}" data-v="orderForm" style="text-align:left">
+      <span class="tape"></span><span class="lbl">${esc(t("nextDelivery"))}</span>
+      ${next ? `<span class="who">${esc(nc ? nc.name : "—")}</span><span class="hsub">${esc(gName(next.garment))}${next.title ? " · " + esc(next.title) : ""}</span>
+        <span class="cd">${nd > 0 ? `<b>${nd}</b><span>${esc(t("inDays"))}</span>` : nd === 0 ? `<b style="font-size:26px">${esc(t("dueToday"))}</b>` : `<b>${Math.abs(nd)}</b><span>d ${esc(t("overdue"))}</span>`}</span>`
+      : `<span class="who">${esc(t("noUpcoming"))}</span><span class="cd" style="font-size:13px">+ ${esc(t("newOrder"))}</span>`}
+    </button>
+    <div class="tile glass w2"><span class="lbl">${esc(t("thisMonth"))}</span><span class="big">${esc(rupee(thisMonth))}</span></div>
+    <button class="tile glass" data-act="go" data-v="orders" style="text-align:left"><span class="lbl">${esc(t("active"))}</span><span class="big">${act.length}</span></button>
+    <button class="tile glass" data-act="go" data-v="customers" style="text-align:left"><span class="lbl">${esc(t("custCount"))}</span><span class="big">${S.customers.length}</span></button>
+    <div class="tile glass w2"><span class="lbl">${esc(t("toCollect"))}</span><span class="big" style="color:var(--gold)">${esc(rupee(toCollect))}</span></div>
+    <div class="tile glass w4 quicktile"><div class="quick">
+        <button data-act="go" data-v="orderForm">${ICON.bag}<span>${esc(t("newOrder"))}</span></button>
+        <button data-act="go" data-v="custForm">${ICON.users}<span>${esc(t("newCustomer"))}</span></button>
+        <button data-act="go" data-v="studio">${ICON.pen}<span>${esc(t("sketch"))}</span></button>
+      </div></div>
+    <div class="tile glass w2 h2"><span class="lbl">${esc(t("income6"))}</span>
+      <div class="bars">${months.map((m) => `<div><span style="height:${Math.max(4, (m.v / maxV) * 100)}%" title="${esc(rupee(m.v))}"></span><em>${esc(m.d.toLocaleDateString(loc, { month: "short" }))}</em></div>`).join("")}</div></div>
+    <button class="tile glass w2 h2" data-act="go" data-v="orders" style="text-align:left"><span class="lbl">${esc(t("status"))}</span>
+      <div class="stlist">${STATUSES.slice(0, 4).map((s) => `<div class="st-${s}"><i style="width:${Math.max(6, (counts[s] / Math.max(1, act.length)) * 100)}%"></i><span>${esc(t("st_" + s))}</span><b>${counts[s]}</b></div>`).join("")}</div></button>
+    <button class="tile glass w4 ${designs.length ? "h2" : ""}" data-act="go" data-v="studio" data-tab="gallery" style="text-align:left">
+      <span class="lbl">${esc(t("designs"))} · ${S.designs.length}</span>
+      ${designs.length ? `<div class="mosaic">${designs.map((d) => `<div style="background-image:${esc(cssUrl(d.image))}"></div>`).join("")}</div>` : `<span class="sub" style="margin-top:auto">${esc(t("noDesigns"))}</span>`}
+    </button>
+  </section>
+  ${waQueueHtml()}
+  <div class="section-h"><h2>${esc(t("upcoming"))}</h2><button class="link" data-act="go" data-v="orders">${esc(t("seeAll"))}</button></div>
+  <div class="list stagger">${act.slice(0, 5).map(orderRow).join("") || `<div class="empty glass">${esc(t("noUpcoming"))}</div>`}</div>`;
+}
+
+/* ============ CUSTOMERS ============ */
+function vCustomers(p) {
+  const q = (p.q || "").toLowerCase().trim();
+  const list = S.customers.filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.phone || "").includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  return `${topbar(esc(t("customers")), { backBtn: false, right: `<button class="iconbtn" data-act="go" data-v="custForm" aria-label="${esc(t("newCustomer"))}">${ICON.plus}</button>` })}
+  <label class="search glass">${ICON.search}<input id="q" type="search" placeholder="${esc(t("search"))}" value="${esc(p.q || "")}" autocomplete="off"></label>
+  <div class="list stagger" id="custList">${list.map((c) => {
+    const ms = S.measurements.filter((m) => m.customerId === c.id); const os = S.orders.filter((o) => o.customerId === c.id && o.status !== "delivered");
+    return `<button class="row glass" data-act="openCustomer" data-id="${esc(c.id)}">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}${c.kid ? ` <span class="chip" style="padding:1px 7px">${esc(t("isKid"))}</span>` : ""}${sampleTag(c)}</div>
+      <div class="ds">${esc(c.phone || "")}${ms.length ? " · " + ms.length + " " + esc(t("measurements")) : ""}</div></div>${os.length ? `<span class="chip dot st-stitching">${os.length}</span>` : ""}</button>`;
+  }).join("") || `<div class="empty glass">${ICON.users}<p>${esc(q ? "—" : t("noCustomers"))}</p>${q ? "" : `<button class="btn" data-act="go" data-v="custForm">${esc(t("addFirstCustomer"))}</button>`}</div>`}</div>`;
+}
+
+function vCustomer(p) {
+  const c = custById(p.id); if (!c) return vCustomers({});
+  const ms = S.measurements.filter((m) => m.customerId === c.id).sort((a, b) => b.date.localeCompare(a.date));
+  const os = S.orders.filter((o) => o.customerId === c.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const byG = {}; ms.forEach((m) => (byG[m.garment] = byG[m.garment] || []).push(m));
+  const spent = os.reduce((s, o) => s + num(o.price), 0);
+  return `${topbar("", { right: `<button class="iconbtn" data-act="go" data-v="custForm" data-id="${esc(c.id)}" aria-label="${esc(t("edit"))}">${ICON.pen}</button>` })}
+  <section class="glass card stagger" style="display:flex;gap:14px;align-items:center">${ava(c, "lg")}
+    <div style="min-width:0;flex:1"><div class="h1" style="font-size:26px">${esc(c.name)}${sampleTag(c)}</div>
+    <div class="muted">${esc(c.phone || "")}${c.kid ? " · " + esc(t("isKid")) : ""}</div>
+    <div class="sub">${os.length} ${esc(t("orders"))} · ${esc(rupee(spent))}</div></div></section>
+  ${c.phone ? `<div class="btnrow"><a class="btn wa" href="${esc(waLink(c.phone, (S.settings.lang === "ml" ? "നമസ്കാരം " : "Hi ") + c.name + ","))}" target="_blank" rel="noopener">${ICON.wa}${esc(t("whatsapp"))}</a>
+    <button class="btn ghost" data-act="copy" data-text="${esc(c.phone)}">${ICON.phone}${esc(c.phone)}</button></div>` : ""}
+  ${c.notes ? `<p class="glass card muted">${esc(c.notes)}</p>` : ""}
+  <div class="section-h"><h2>${esc(t("measurements"))}</h2><button class="link" data-act="go" data-v="measure" data-cid="${esc(c.id)}">+ ${esc(t("addMeasure"))}</button></div>
+  ${Object.keys(byG).length ? Object.entries(byG).map(([g, list]) => {
+    const m = list[0], prev = list[1];
+    return `<div class="glass card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
+      <b>${esc(gName(g))}</b><span class="sub">${esc(fmtDate(m.date))} · ${esc(m.unit === "cm" ? t("cm") : t("inch"))}</span></div>
+      ${c.kid && prev ? `<div class="sub" style="margin-bottom:8px">${esc(t("kidsGrowth"))} (${esc(fmtDate(prev.date))})</div>` : ""}
+      <div class="mtable">${(GARMENTS[g] || GARMENTS.other).keys.filter((k) => m.values[k]).map((k) => {
+        const dv = prev && prev.values[k] ? +(num(m.values[k]) - num(prev.values[k])).toFixed(1) : 0;
+        return `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b>${dv ? `<i class="${dv > 0 ? "up" : "down"}">${dv > 0 ? "+" : ""}${dv}</i>` : ""}</div>`;
+      }).join("")}</div>
+      ${m.notes ? `<p class="muted mb0" style="margin-top:10px">${esc(m.notes)}</p>` : ""}
+      <div class="btnrow mt"><button class="btn sm ghost" data-act="go" data-v="measure" data-cid="${esc(c.id)}" data-mid="${esc(m.id)}">${ICON.pen}${esc(t("edit"))}</button>
+      <button class="btn sm ghost" data-act="go" data-v="orderForm" data-cid="${esc(c.id)}" data-g="${esc(g)}">${ICON.bag}${esc(t("newOrder"))}</button></div>
+      ${list.length > 1 ? `<div class="sub mt">${esc(t("history"))}: ${list.slice(1).map((x) => esc(fmtDate(x.date))).join(", ")}</div>` : ""}
+    </div>`;
+  }).join("") : `<div class="empty glass">${ICON.tape}<p>${esc(t("noMeasure"))}</p><button class="btn" data-act="go" data-v="measure" data-cid="${esc(c.id)}">${esc(t("addMeasure"))}</button></div>`}
+  <div class="section-h"><h2>${esc(t("orders"))}</h2><button class="link" data-act="go" data-v="orderForm" data-cid="${esc(c.id)}">+ ${esc(t("newOrder"))}</button></div>
+  <div class="list">${os.map(orderRow).join("") || `<div class="empty glass">${esc(t("noOrders"))}</div>`}</div>`;
+}
+
+function vCustForm(p) {
+  const c = p.id ? custById(p.id) : null; const photo = p._photo !== undefined ? p._photo : c ? c.photo : "";
+  return `${topbar(esc(c ? t("edit") : t("newCustomer")))}
+  <form id="custForm" class="glass card stagger" autocomplete="off">
+    <div style="display:flex;justify-content:center;margin-bottom:14px"><button type="button" data-act="custPhoto" class="ava lg" style="${photo ? `background-image:${esc(cssUrl(photo))}` : ""}" aria-label="${esc(t("photo"))}">${photo ? "" : ICON.camera}</button></div>
+    <div class="field"><label for="cName">${esc(t("name"))}</label><input class="input" id="cName" name="name" required value="${esc(c ? c.name : p.prefill || "")}"></div>
+    <div class="field"><label for="cPhone">${esc(t("phone"))}</label><input class="input" id="cPhone" name="phone" type="tel" inputmode="tel" value="${esc(c ? c.phone : "")}" placeholder="98XXXXXXXX"></div>
+    <div class="field"><span class="flabel">${esc(t("isKid"))}?</span><div class="toggle" id="kidT"><button type="button" data-kid="0" class="${c && c.kid ? "" : "on"}">No</button><button type="button" data-kid="1" class="${c && c.kid ? "on" : ""}">${esc(t("isKid"))}</button></div></div>
+    <div class="field"><label for="cNotes">${esc(t("notes"))}</label><textarea class="input" id="cNotes" name="notes">${esc(c ? c.notes : "")}</textarea></div>
+    <button class="btn block" type="submit">${ICON.check}${esc(t("save"))}</button>
+    ${c ? `<button class="btn danger block mt" type="button" data-act="delCustomer" data-id="${esc(c.id)}">${ICON.trash}${esc(t("delete"))}</button>` : ""}
+  </form>`;
+}
+
+/* ============ MEASUREMENTS ============ */
+const FIG_BODY = `<circle class="body" cx="100" cy="24" r="13"/><path class="body" d="M94 36h12v12H94z"/>
+<path class="body" d="M94,47 L106,47 C112,54 132,54 146,60 C150,64 147,76 143,86 C145,100 142,118 132,138 C140,155 145,170 142,186 C140,230 132,280 128,322 L112,322 C112,280 106,230 102,200 L98,200 C94,230 88,280 88,322 L72,322 C68,280 60,230 58,186 C55,170 60,155 68,138 C58,118 55,100 57,86 C53,76 50,64 54,60 C68,54 88,54 94,47 Z"/>
+<path class="body" d="M54,60 C44,66 40,80 38,100 C36,120 34,140 33,155 L41,156 C43,140 46,120 48,104 C50,94 53,90 57,86 Z"/>
+<path class="body" d="M146,60 C156,66 160,80 162,100 C164,120 166,140 167,155 L159,156 C157,140 154,120 152,104 C150,94 147,90 143,86 Z"/>`;
+function mkSvg(k) {
+  const m = MK[k]; if (!m) return "";
+  if (m.t === "h") return `<line class="mk" data-k="${k}" x1="${m.x1}" y1="${m.y}" x2="${m.x2}" y2="${m.y}"/>`;
+  if (m.t === "v") return `<line class="mk" data-k="${k}" x1="${m.x}" y1="${m.y1}" x2="${m.x}" y2="${m.y2}"/>`;
+  return `<circle class="mk" data-k="${k}" cx="${m.cx}" cy="${m.cy}" r="${m.r}"/>`;
+}
+function vMeasure(p) {
+  const c = custById(p.cid); if (!c) return vCustomers({});
+  const existing = p.mid ? S.measurements.find((m) => m.id === p.mid) : null;
+  const g = p.g || (existing && existing.garment) || (c.kid ? "frock" : "churidar");
+  const unit = p.unit || (existing && existing.unit) || S.settings.unit;
+  const prev = S.measurements.filter((m) => m.customerId === c.id && m.garment === g && (!existing || m.id !== existing.id)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const vals = p._vals || (existing ? existing.values : {});
+  const keys = GARMENTS[g].keys;
+  return `${topbar(esc(t("measurements")))}
+  <div class="sub" style="margin:-4px 2px 10px">${esc(c.name)}</div>
+  <div class="chips" style="margin-bottom:12px">${Object.keys(GARMENTS).map((k) => `<button data-act="mGarment" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
+  <div class="btnrow" style="margin-bottom:12px">
+    <div class="toggle" style="flex:1 1 140px"><button data-act="mUnit" data-u="in" class="${unit === "in" ? "on" : ""}">${esc(t("inch"))}</button><button data-act="mUnit" data-u="cm" class="${unit === "cm" ? "on" : ""}">${esc(t("cm"))}</button></div>
+    ${prev ? `<button class="btn sm ghost" data-act="mCopy" style="flex:1 1 120px">${ICON.copy}${esc(t("copyPrev"))}</button>` : ""}
+    <button class="btn sm ghost mic" id="micBtn" data-act="mVoice" style="flex:0 0 auto">${ICON.mic}${esc(t("voice"))}</button>
+  </div>
+  <div class="heard" id="heard"></div>
+  <div class="mstudio">
+    <div class="figure glass"><svg viewBox="0 0 200 340" role="img" aria-label="Body guide">${FIG_BODY}${keys.map(mkSvg).join("")}</svg><div class="cap" id="figCap">${esc(mLabel(keys[0]))}</div></div>
+    <form class="mfields" id="mForm" autocomplete="off">
+      ${keys.map((k) => `<div class="mf" data-k="${k}"><label for="m_${k}">${esc(mLabel(k))}${prev && prev.values[k] ? `<small>${esc(t("lastMeasured"))}: ${esc(prev.values[k])}</small>` : ""}</label>
+        <input id="m_${k}" name="${k}" inputmode="decimal" enterkeyhint="next" value="${esc(vals[k] || "")}" placeholder="—"></div>`).join("")}
+      <div class="field" style="margin-top:6px"><label for="mDate">${esc(t("date"))}</label><input class="input" type="date" id="mDate" value="${esc((existing && existing.date) || isoDate())}"></div>
+      <div class="field"><label for="mNotes">${esc(t("notes"))}</label><textarea class="input" id="mNotes" placeholder="${esc(S.settings.lang === "ml" ? "ഉദാ: ലൂസ് ഫിറ്റ്, ലൈനിങ് വേണം" : "e.g. loose fit, needs lining")}">${esc((existing && existing.notes) || "")}</textarea></div>
+      <button class="btn block" type="submit">${ICON.check}${esc(t("save"))}</button>
+      ${existing ? `<button class="btn danger block" type="button" data-act="delMeasure" data-id="${esc(existing.id)}">${ICON.trash}${esc(t("delete"))}</button>` : ""}
+    </form>
+  </div>`;
+}
+
+/* ============ ORDERS ============ */
+function vOrders(p) {
+  const f = p.f || "active";
+  let list = S.orders.slice();
+  if (f === "active") list = list.filter((o) => o.status !== "delivered"); else if (f !== "all") list = list.filter((o) => o.status === f);
+  list.sort((a, b) => (f === "delivered" ? (b.due || "").localeCompare(a.due || "") : (a.due || "9").localeCompare(b.due || "9")));
+  const filters = ["active", ...STATUSES, "all"];
+  return `${topbar(esc(t("orders")), { backBtn: false, right: `<button class="iconbtn" data-act="go" data-v="orderForm" aria-label="${esc(t("newOrder"))}">${ICON.plus}</button>` })}
+  <div class="chips" style="margin-bottom:12px">${filters.map((k) => `<button data-act="oFilter" data-f="${k}" class="${k === f ? "on" : ""}">${esc(k === "active" ? t("active") : k === "all" ? t("all") : t("st_" + k))}</button>`).join("")}</div>
+  <div class="list stagger">${list.map(orderRow).join("") || `<div class="empty glass">${ICON.bag}<p>${esc(t("noOrders"))}</p><button class="btn" data-act="go" data-v="orderForm">${esc(t("newOrder"))}</button></div>`}</div>`;
+}
+
+function vOrder(p) {
+  const o = S.orders.find((x) => x.id === p.id); if (!o) return vOrders({});
+  const c = custById(o.customerId); const si = STATUSES.indexOf(o.status);
+  const m = o.measurementId ? S.measurements.find((x) => x.id === o.measurementId) : S.measurements.filter((x) => x.customerId === o.customerId && x.garment === o.garment).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const tpl = S.settings.lang === "ml" ? S.settings.readyMl : S.settings.readyEn;
+  const msg = tpl.replace(/\{name\}/g, c ? c.name : "").replace(/\{garment\}/g, gName(o.garment)).replace(/\{balance\}/g, rupee(balance(o))).replace(/\{shop\}/g, S.settings.shop);
+  return `${topbar(esc(c ? c.name : "—"), { right: `<button class="iconbtn" data-act="go" data-v="orderForm" data-id="${esc(o.id)}" aria-label="${esc(t("edit"))}">${ICON.pen}</button>` })}
+  <div class="sub" style="margin:-4px 2px 12px">${esc(gName(o.garment))}${o.title ? " · " + esc(o.title) : ""} ${dueChip(o)}${sampleTag(o)}</div>
+  <section class="glass card"><span class="flabel">${esc(t("status"))}</span>
+    <div class="stepper"><span class="fill" style="width:calc(${(si / 4) * 100}% - ${(si / 4) * 36}px)"></span>
+    ${STATUSES.map((s, i) => `<button data-act="setStatus" data-id="${esc(o.id)}" data-s="${s}" class="${i < si ? "done" : i === si ? "cur" : ""}"><i>${stIcon[s]}</i>${esc(t("st_" + s))}</button>`).join("")}</div>
+  </section>
+  <section class="glass card"><span class="flabel">WhatsApp</span><div class="mt">${waButtons(o)}</div></section>
+  <section class="glass card"><span class="flabel">${esc(t("payment"))}</span>
+    <div class="money mt"><div><small>${esc(t("price"))}</small><b>${esc(rupee(o.price))}</b></div><div><small>${esc(t("advance"))}</small><b>${esc(rupee(num(o.advance) + num(o.paid)))}</b></div>
+    <div><small>${esc(t("balance"))}</small><b style="color:${balance(o) ? "var(--gold)" : "var(--ok)"}">${esc(rupee(balance(o)))}</b></div></div>
+    ${balance(o) ? `<button class="btn sm ghost mt" data-act="markPaid" data-id="${esc(o.id)}">${ICON.rupee}${esc(t("markPaid"))}</button>` : ""}
+  </section>
+  ${(o.designPhotos || []).length || (o.fabricPhotos || []).length ? `<section class="glass card">
+    ${(o.designPhotos || []).length ? `<span class="flabel">${esc(t("designPh"))}</span><div class="photos mt" style="margin-bottom:12px">${o.designPhotos.map((u) => `<button class="ph" data-act="viewImg" data-src="${esc(u)}" style="background-image:${esc(cssUrl(u))}"></button>`).join("")}</div>` : ""}
+    ${(o.fabricPhotos || []).length ? `<span class="flabel">${esc(t("fabric"))}</span><div class="photos mt">${o.fabricPhotos.map((u) => `<button class="ph" data-act="viewImg" data-src="${esc(u)}" style="background-image:${esc(cssUrl(u))}"></button>`).join("")}</div>` : ""}
+  </section>` : ""}
+  ${m ? `<section class="glass card"><div style="display:flex;justify-content:space-between;gap:8px"><span class="flabel">${esc(t("measureUsed"))} · ${esc(m.unit === "cm" ? t("cm") : t("inch"))}</span><button class="link" data-act="go" data-v="measure" data-cid="${esc(o.customerId)}" data-mid="${esc(m.id)}">${esc(t("edit"))}</button></div>
+    <div class="mtable mt">${GARMENTS[m.garment].keys.filter((k) => m.values[k]).map((k) => `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b></div>`).join("")}</div></section>` : ""}
+  ${o.notes ? `<section class="glass card"><span class="flabel">${esc(t("notes"))}</span><p class="mb0">${esc(o.notes)}</p></section>` : ""}
+  <div class="btnrow">
+    <button class="btn ghost" data-act="shareCard" data-id="${esc(o.id)}">${ICON.share}${esc(t("shareCard"))}</button>
+    ${o.due ? `<a class="btn ghost" href="${esc(calLink(o, c))}" target="_blank" rel="noopener">${ICON.cal}${esc(t("calendar"))}</a>` : ""}
+  </div>`;
+}
+
+function vOrderForm(p) {
+  const o = p.id ? S.orders.find((x) => x.id === p.id) : null;
+  const d = p._draft || (o ? { ...o, fabricPhotos: [...(o.fabricPhotos || [])], designPhotos: [...(o.designPhotos || [])] }
+    : { customerId: p.cid || "", garment: p.g || "churidar", title: "", due: addDays(7), price: "", advance: "", notes: "", fabricPhotos: [], designPhotos: p.designImg ? [p.designImg] : [] });
+  p._draft = d;
+  const c = custById(d.customerId);
+  return `${topbar(esc(o ? t("edit") : t("newOrder")))}
+  <form id="orderForm" class="glass card" autocomplete="off">
+    <div class="field"><span class="flabel">${esc(t("customer"))}</span>
+      <button type="button" class="row" style="background:var(--field);border:1px solid var(--line)" data-act="pickCustomer">${c ? ava(c) : `<div class="ava">${ICON.users}</div>`}<div class="meta"><div class="nm">${esc(c ? c.name : t("pickCustomer"))}</div><div class="ds">${esc(c ? c.phone || "" : "")}</div></div></button></div>
+    <div class="field"><span class="flabel">${esc(t("garment"))}</span><div class="chips">${Object.keys(GARMENTS).map((k) => `<button type="button" data-act="oGarment" data-g="${k}" class="${k === d.garment ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div></div>
+    <div class="field"><label for="oTitle">${esc(t("title"))}</label><input class="input" id="oTitle" value="${esc(d.title)}" placeholder="${esc(S.settings.lang === "ml" ? "ഉദാ: അനാർക്കലി, മുൻവശം എംബ്രോയ്ഡറി" : "e.g. Anarkali, front embroidery")}"></div>
+    <div class="field"><label for="oDue">${esc(t("dueDate"))}</label><input class="input" type="date" id="oDue" value="${esc(d.due)}"></div>
+    <div class="grid2"><div class="field"><label for="oPrice">${esc(t("price"))} ₹</label><input class="input" id="oPrice" inputmode="numeric" value="${esc(d.price)}"></div>
+      <div class="field"><label for="oAdv">${esc(t("advance"))} ₹</label><input class="input" id="oAdv" inputmode="numeric" value="${esc(d.advance)}"></div></div>
+    <div class="field"><span class="flabel">${esc(t("designPh"))}</span><div class="photos">${d.designPhotos.map((u, i) => `<div class="ph" style="background-image:${esc(cssUrl(u))}"><button type="button" class="x" data-act="oDelPh" data-kind="designPhotos" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`).join("")}
+      <button type="button" class="ph add" data-act="oAddPh" data-kind="designPhotos" aria-label="${esc(t("addPhoto"))}">${ICON.camera}</button>
+      ${S.designs.length ? `<button type="button" class="ph add" data-act="oFromGallery" aria-label="${esc(t("gallery"))}">${ICON.image}</button>` : ""}</div></div>
+    <div class="field"><span class="flabel">${esc(t("fabric"))}</span><div class="photos">${d.fabricPhotos.map((u, i) => `<div class="ph" style="background-image:${esc(cssUrl(u))}"><button type="button" class="x" data-act="oDelPh" data-kind="fabricPhotos" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`).join("")}
+      <button type="button" class="ph add" data-act="oAddPh" data-kind="fabricPhotos" aria-label="${esc(t("addPhoto"))}">${ICON.camera}</button></div></div>
+    <div class="field"><label for="oNotes">${esc(t("notes"))}</label><textarea class="input" id="oNotes">${esc(d.notes)}</textarea></div>
+    <button class="btn block" type="submit">${ICON.check}${esc(t("save"))}</button>
+    ${o ? `<button class="btn danger block mt" type="button" data-act="delOrder" data-id="${esc(o.id)}">${ICON.trash}${esc(t("delete"))}</button>` : ""}
+  </form>`;
+}
+/* ============ STUDIO: sketch pad, AI design, gallery ============ */
+const Sketch = { strokes: [], color: "#2a1c2c", size: 4, erase: false, guide: true, notes: "", garment: "gown", result: null, busy: false, err: "" };
+const INKS = ["#2a1c2c", "#c94d76", "#7d62cc", "#b98a34", "#2b8a62", "#3a7bd5"];
+
+function vStudio(p) {
+  const tab = p.tab || "sketch";
+  return `${topbar(esc(t("studio")), { backBtn: false })}
+  <div class="toggle" style="margin-bottom:14px"><button data-act="sTab" data-tab="sketch" class="${tab === "sketch" ? "on" : ""}">${esc(t("sketchPad"))}</button><button data-act="sTab" data-tab="gallery" class="${tab === "gallery" ? "on" : ""}">${esc(t("gallery"))} · ${S.designs.length}</button></div>
+  ${tab === "sketch" ? vSketch() : vGallery(p)}`;
+}
+function vSketch() {
+  const r = Sketch.result;
+  return `<div class="chips" style="margin-bottom:10px">${Object.keys(GARMENTS).map((k) => `<button data-act="skGarment" data-g="${k}" class="${k === Sketch.garment ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
+  <div class="canvas-wrap" id="skWrap">${Sketch.guide ? `<svg class="guide" viewBox="-20 0 240 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${FIG_BODY.replace(/class="body"/g, 'fill="none" stroke="#7d62cc" stroke-width="1.4"')}</svg>` : ""}<canvas id="sk" width="900" height="1200" aria-label="${esc(t("sketchPad"))}"></canvas></div>
+  <div class="tools">
+    ${INKS.map((c) => `<button class="swatch ${!Sketch.erase && Sketch.color === c ? "on" : ""}" style="background:${c}" data-act="skColor" data-c="${c}" aria-label="ink ${c}"></button>`).join("")}
+    <span class="sep"></span>
+    <button class="iconbtn ${Sketch.erase ? "mic live" : ""}" data-act="skErase" aria-label="${esc(t("eraser"))}">${ICON.eraser}</button>
+    <button class="iconbtn" data-act="skUndo" aria-label="${esc(t("undo"))}">${ICON.undo}</button>
+    <button class="iconbtn" data-act="skClear" aria-label="${esc(t("clear"))}">${ICON.trash}</button>
+  </div>
+  <div class="tools" style="margin-top:0">
+    <div class="toggle" style="flex:1"><button data-act="skSize" data-s="2" class="${Sketch.size === 2 ? "on" : ""}">Fine</button><button data-act="skSize" data-s="4" class="${Sketch.size === 4 ? "on" : ""}">Medium</button><button data-act="skSize" data-s="9" class="${Sketch.size === 9 ? "on" : ""}">Bold</button></div>
+    <button class="btn sm ghost" data-act="skGuide">${esc(t("guide"))}</button>
+  </div>
+  <div class="field"><label for="skNotes">${esc(t("styleNotes"))}</label><input class="input" id="skNotes" value="${esc(Sketch.notes)}" placeholder="${esc(S.settings.lang === "ml" ? "ഉദാ: പീച്ച് ജോർജറ്റ്, കല്യാണം, പഫ് സ്ലീവ്" : "e.g. peach georgette, wedding guest, puff sleeves")}"></div>
+  <div class="btnrow"><button class="btn" data-act="skAI" ${Sketch.busy ? "disabled" : ""}>${ICON.sparkle}${esc(t("aiDesign"))}</button>
+    <button class="btn ghost" data-act="skSave">${ICON.image}${esc(t("saveGallery"))}</button></div>
+  <button class="btn ghost block mt" data-act="skUpload">${ICON.camera}${esc(t("uploadSketch"))}</button>
+  <div id="aiBox" class="mt">${Sketch.busy ? `<div class="glass card center shimmer"><div class="needle">${ICON.needle}</div><p class="muted">${esc(t("aiWorking"))}</p></div>` : ""}
+  ${Sketch.err ? `<div class="glass card"><p class="muted mb0">${esc(Sketch.err)}</p></div>` : ""}
+  ${r ? `<section class="glass card ai-out view-in"><span class="flabel">${esc(t("aiResult"))}</span>
+    <div class="art mt" style="background-image:${esc(cssUrl(r.image))}"></div>
+    <h3 style="font-family:var(--f-display);font-size:22px;margin:12px 0 4px">${esc(r.title)}</h3>
+    <p class="muted" style="margin:0 0 6px">${esc(r.description)}</p>
+    ${r.fabric ? `<div class="sub">${esc(S.settings.lang === "ml" ? "തുണി" : "Fabric")}: ${esc(r.fabric)}</div>` : ""}
+    ${r.colors && r.colors.length ? `<div class="palette">${r.colors.filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)).map((c) => `<span style="background:${c}" title="${c}"></span>`).join("")}</div>` : ""}
+    <div class="btnrow mt"><button class="btn" data-act="aiSave">${ICON.image}${esc(t("saveGallery"))}</button><button class="btn ghost" data-act="aiOrder">${ICON.bag}${esc(t("useInOrder"))}</button></div>
+    ${HOSTED() ? `<button class="btn ghost block mt" data-act="aiPhoto">${ICON.camera}${esc(t("photoStyle"))}</button>` : ""}
+  </section>` : ""}</div>`;
+}
+function vGallery(p) {
+  const cat = p.cat || "all";
+  const list = S.designs.filter((d) => cat === "all" || d.category === cat).slice().reverse();
+  return `<div class="chips" style="margin-bottom:12px"><button data-act="gCat" data-c="all" class="${cat === "all" ? "on" : ""}">${esc(t("all"))}</button>${DESIGN_CATS.map((k) => `<button data-act="gCat" data-c="${k}" class="${k === cat ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
+  <button class="btn block" style="margin-bottom:12px" data-act="gAdd">${ICON.camera}${esc(t("addPhoto"))}</button>
+  ${list.length ? `<div class="masonry stagger">${list.map((d) => `<button data-act="gView" data-id="${esc(d.id)}"><img src="${esc(d.image)}" alt="${esc(d.title || gName(d.category))}" loading="lazy"><span class="cap">${esc(d.title || gName(d.category))}${d.sample ? " · " + esc(t("sampleTag")) : ""}</span></button>`).join("")}</div>`
+    : `<div class="empty glass">${ICON.image}<p>${esc(t("noDesigns"))}</p></div>`}`;
+}
+
+function initSketch() {
+  const cv = $("#sk"); if (!cv) return;
+  const x = cv.getContext("2d"); x.lineCap = "round"; x.lineJoin = "round";
+  const redraw = () => { x.clearRect(0, 0, cv.width, cv.height); Sketch.strokes.forEach((s) => drawStroke(x, s)); };
+  redraw();
+  let curS = null;
+  const pt = (e) => { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * cv.width, ((e.clientY - r.top) / r.height) * cv.height, e.pressure || 0.5]; };
+  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); curS = { c: Sketch.color, s: Sketch.size * 2.2, er: Sketch.erase, pts: [pt(e)] }; Sketch.strokes.push(curS); drawStroke(x, curS); };
+  cv.onpointermove = (e) => { if (!curS) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach((ev) => curS.pts.push(pt(ev))); redrawTail(x, curS); };
+  cv.onpointerup = cv.onpointercancel = () => { curS = null; };
+}
+function drawStroke(x, s) {
+  if (!s.pts.length) return;
+  x.save(); x.globalCompositeOperation = s.er ? "destination-out" : "source-over"; x.strokeStyle = s.c; x.fillStyle = s.c;
+  if (s.img) { const im = new Image(); im.onload = () => { x.save(); x.globalCompositeOperation = "destination-over"; x.drawImage(im, 0, 0, x.canvas.width, x.canvas.height); x.restore(); }; im.src = s.img; x.restore(); return; }
+  x.lineWidth = s.er ? s.s * 3 : s.s; x.beginPath(); x.moveTo(s.pts[0][0], s.pts[0][1]);
+  if (s.pts.length === 1) { x.arc(s.pts[0][0], s.pts[0][1], x.lineWidth / 2, 0, 7); x.fill(); }
+  for (let i = 1; i < s.pts.length - 1; i++) { const [ax, ay] = s.pts[i], [bx, by] = s.pts[i + 1]; x.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); }
+  if (s.pts.length > 1) { const l = s.pts[s.pts.length - 1]; x.lineTo(l[0], l[1]); }
+  x.stroke(); x.restore();
+}
+function redrawTail(x, s) { // draw only the newest segment for smoothness
+  const n = s.pts.length; if (n < 2) return; const a = s.pts[n - 2], b = s.pts[n - 1];
+  x.save(); x.globalCompositeOperation = s.er ? "destination-out" : "source-over"; x.strokeStyle = s.c; x.lineWidth = s.er ? s.s * 3 : s.s; x.lineCap = "round";
+  x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); x.restore();
+}
+function sketchBlob(type = "image/png") {
+  return new Promise((res) => {
+    const src = $("#sk"); const c = document.createElement("canvas"); c.width = 600; c.height = 800; const x = c.getContext("2d");
+    x.fillStyle = "#ffffff"; x.fillRect(0, 0, 600, 800); if (src) x.drawImage(src, 0, 0, 600, 800);
+    c.toBlob((b) => res({ blob: b, url: c.toDataURL("image/jpeg", 0.85) }), type);
+  });
+}
+const svgToUrl = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+function rasterize(url, w = 600, h = 800) {
+  return new Promise((res) => {
+    const im = new Image();
+    im.onload = () => { try { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h); res(c.toDataURL("image/jpeg", 0.88)); } catch (e) { res(url); } };
+    im.onerror = () => res(url); im.src = url;
+  });
+}
+
+async function runAI() {
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  const lang = S.settings.lang === "ml" ? "Malayalam" : "English";
+  try {
+    if (Cap.sample) {
+      const { blob } = await sketchBlob();
+      const withImg = Cap.imgOk && Sketch.strokes.length;
+      const prompt = `You are a fashion illustrator for a boutique tailor in Kerala, India.${withImg ? ` The attached image is a rough finger sketch of a ${GARMENTS[Sketch.garment].en} drawn by the designer on her phone. Follow its silhouette, neckline, sleeves, length and details closely.` : ` Design a ${GARMENTS[Sketch.garment].en}.`}
+Style notes from the designer: ${notes || "none"}.
+Turn it into a polished fashion design illustration. Reply with ONLY one JSON object, no markdown:
+{"title": "short design name", "description": "two sentences in ${lang} the designer can read to her customer", "fabric": "suggested fabric in ${lang}", "colors": ["#hex","#hex","#hex","#hex"], "svg": "<svg ...>...</svg>"}
+SVG rules: xmlns="http://www.w3.org/2000/svg", viewBox="0 0 300 400", a soft off-white background rect, a graceful fashion croquis (simple faceless figure in a light skin tone) wearing the garment in front view, garment filled with the palette using linearGradient shading, visible construction details (seams, gathers, embroidery motifs, borders, dupatta if fitting). No text, no script, no external images, no foreignObject. Under 7000 characters.`;
+      const res = await Cap.sample(prompt, withImg ? { images: [blob], modelTier: "default" } : { modelTier: "default" });
+      const txt = res.text || ""; const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+      let svg = String(j.svg || ""); if (!/^\s*<svg/i.test(svg)) throw new Error("no svg");
+      if (!/xmlns=/.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+      const image = await rasterize(svgToUrl(svg));
+      Sketch.result = { title: String(j.title || gName(Sketch.garment)).slice(0, 80), description: String(j.description || "").slice(0, 400), fabric: String(j.fabric || "").slice(0, 120), colors: Array.isArray(j.colors) ? j.colors.slice(0, 6).map(String) : [], image };
+    } else if (!window.claude) {
+      // Hosted on a free static host: Pollinations offers free text-to-image with no key.
+      const prompt = `fashion design illustration, ${GARMENTS[Sketch.garment].en}, Indian boutique wear, ${notes}, full-length croquis, watercolor marker rendering, white background, elegant`;
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=1024&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`;
+      let image = url; try { const b = await (await fetch(url)).blob(); image = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } catch (e) {}
+      Sketch.result = { title: gName(Sketch.garment), description: notes, fabric: "", colors: [], image };
+    } else { Sketch.err = t("aiNeeds"); }
+  } catch (e) {
+    console.warn(e);
+    Sketch.err = e && e.code === "rate_limited" ? (S.settings.lang === "ml" ? "കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ" : "Busy right now, try again in a minute") : e && e.code === "not_granted" ? t("aiNeeds") : t("tryAgain");
+  }
+  Sketch.busy = false; render();
+  setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+}
+
+/* ============ SETTINGS ============ */
+function vSettings(p = {}) {
+  const st = S.settings;
+  return `${topbar(esc(t("settings")))}
+  <section class="glass card stagger">
+    <div class="field"><span class="flabel">${esc(t("language"))}</span><div class="toggle"><button data-act="setLang" data-l="en" class="${st.lang === "en" ? "on" : ""}">English</button><button data-act="setLang" data-l="ml" class="${st.lang === "ml" ? "on" : ""}">മലയാളം</button></div></div>
+    <div class="field"><span class="flabel">${esc(t("theme"))}</span><div class="toggle">${["auto", "light", "dark"].map((k) => `<button data-act="setTheme" data-th="${k}" class="${st.theme === k ? "on" : ""}">${esc(t(k))}</button>`).join("")}</div></div>
+    <div class="field"><span class="flabel">${esc(t("defaultUnit"))}</span><div class="toggle"><button data-act="setUnit" data-u="in" class="${st.unit === "in" ? "on" : ""}">${esc(t("inch"))}</button><button data-act="setUnit" data-u="cm" class="${st.unit === "cm" ? "on" : ""}">${esc(t("cm"))}</button></div></div>
+    <div class="field"><label for="sShop">${esc(t("shopName"))}</label><input class="input" id="sShop" value="${esc(st.shop)}"></div>
+  </section>
+  ${waSettingsHtml(p)}
+  ${aiSettingsHtml()}
+  ${supaSettingsHtml()}
+  <section class="glass card"><span class="flabel">${esc(t("pin"))}</span>
+    <div class="btnrow mt">${st.pinHash ? `<button class="btn ghost" data-act="pinSet">${ICON.lock}${esc(t("setPin"))}</button><button class="btn danger" data-act="pinRemove">${esc(t("removePin"))}</button>` : `<button class="btn ghost" data-act="pinSet">${ICON.lock}${esc(t("setPin"))}</button>`}</div></section>
+  <section class="glass card"><span class="flabel">${esc(t("backup"))}</span>
+    ${HOSTED() ? "" : `<p class="sub">${esc(Cloud.ok ? "☁ " + t("cloudOn") : t("cloudOff"))}</p>`}
+    <div class="btnrow"><button class="btn ghost" data-act="exportB">${ICON.share}${esc(t("exportB"))}</button><button class="btn ghost" data-act="importB">${ICON.undo}${esc(t("importB"))}</button></div></section>
+  <section class="glass card"><span class="flabel">${esc(t("installTip"))}</span>
+    <p class="sub mb0">${esc(st.lang === "ml" ? "Chrome-ൽ തുറന്ന് മെനുവിൽ (⋮) “Add to Home screen” തൊടൂ. ആപ്പ് പോലെ ഫോണിൽ വരും." : "Open in Chrome, tap the ⋮ menu, then “Add to Home screen”. It opens like a normal app.")}</p></section>
+  ${S.customers.some((c) => c.sample) || S.orders.some((o) => o.sample) || S.designs.some((d) => d.sample) ? `<button class="btn danger block" data-act="clearSample">${esc(t("clearSample"))}</button>` : ""}
+  <p class="sub center mt">Libi Atelier · v1 · ${esc(S.customers.length)} ${esc(t("customers"))} · ${esc(S.orders.length)} ${esc(t("orders"))}</p>`;
+}
+
+/* ============ lock screen ============ */
+let pinBuf = "", pinMode = null, pinFirst = "";
+function showLock(mode = "unlock") {
+  pinMode = mode; pinBuf = ""; pinFirst = "";
+  let el = $(".lock"); if (!el) { el = document.createElement("div"); el.className = "lock"; document.body.appendChild(el); }
+  el.style.background = mode === "unlock" ? "var(--bg)" : "color-mix(in srgb, var(--bg) 92%, transparent)";
+  drawLock();
+}
+function drawLock(bad) {
+  const el = $(".lock"); if (!el) return;
+  const msg = pinMode === "unlock" ? t("enterPin") : pinFirst ? t("confirmPin") : t("newPin");
+  el.innerHTML = `<div class="aurora" style="position:absolute"><i></i><i></i><i></i></div><div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:18px">
+    <div class="brand">Libi <em>Atelier</em></div><div class="muted">${esc(bad ? t("wrongPin") : msg)}</div>
+    <div class="dots ${bad ? "bad" : ""}">${[0, 1, 2, 3].map((i) => `<i class="${i < pinBuf.length ? "f" : ""}"></i>`).join("")}</div>
+    <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"].map((n) => n === "" ? (pinMode === "unlock" ? "<span></span>" : `<button class="glass" data-pin="x" style="font-size:14px">${esc(t("cancel"))}</button>`) : `<button class="glass" data-pin="${n}">${n}</button>`).join("")}</div></div>`;
+}
+async function pinKey(k) {
+  vibe(8);
+  if (k === "x") { $(".lock").remove(); return; }
+  if (k === "⌫") pinBuf = pinBuf.slice(0, -1); else if (pinBuf.length < 4) pinBuf += k;
+  drawLock();
+  if (pinBuf.length < 4) return;
+  const h = await hashPin(pinBuf);
+  if (pinMode === "unlock") { if (h === S.settings.pinHash) { $(".lock").animate([{ opacity: 1 }, { opacity: 0, transform: "scale(1.04)" }], { duration: 300 }).onfinish = () => $(".lock") && $(".lock").remove(); } else { pinBuf = ""; vibe(60); drawLock(true); } return; }
+  if (!pinFirst) { pinFirst = h; pinBuf = ""; drawLock(); return; }
+  if (pinFirst === h) { S.settings.pinHash = h; DB.saveSettings(); $(".lock").remove(); toast(t("saved")); render(); } else { pinFirst = ""; pinBuf = ""; drawLock(true); }
+}
+
+/* ============ sheets ============ */
+function sheet(html) {
+  closeSheet();
+  const s = document.createElement("div"); s.className = "scrim"; s.dataset.act = "closeSheet";
+  const b = document.createElement("div"); b.className = "sheet"; b.innerHTML = `<div class="grab"></div>${html}`;
+  document.body.append(s, b); return b;
+}
+function closeSheet() { $$(".scrim,.sheet").forEach((e) => e.remove()); }
+function customerSheet() {
+  const b = sheet(`<h3>${esc(t("pickCustomer"))}</h3><label class="search glass">${ICON.search}<input id="pq" type="search" placeholder="${esc(t("search"))}" autocomplete="off"></label><div class="list" id="pList"></div>
+    <div class="section-h"><h2>+ ${esc(t("newCustomer"))}</h2></div><div class="grid2"><input class="input" id="pName" placeholder="${esc(t("name"))}"><input class="input" id="pPhone" type="tel" inputmode="tel" placeholder="${esc(t("phone"))}"></div>
+    <button class="btn block mt" data-act="quickCust">${ICON.plus}${esc(t("add"))}</button>`);
+  const fill = (q = "") => { $("#pList", b).innerHTML = S.customers.filter((c) => !q || c.name.toLowerCase().includes(q.toLowerCase()) || String(c.phone).includes(q)).sort((a, b2) => a.name.localeCompare(b2.name)).slice(0, 30).map((c) => `<button class="row glass" data-act="pickCust" data-id="${esc(c.id)}">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.phone || "")}</div></div></button>`).join(""); };
+  fill(); $("#pq", b).oninput = (e) => fill(e.target.value);
+}
+function addSheet() {
+  sheet(`<h3>${esc(t("add"))}</h3><div class="quick" style="grid-template-columns:repeat(2,1fr)">
+    <button data-act="sheetGo" data-v="orderForm" style="height:96px">${ICON.bag}${esc(t("newOrder"))}</button>
+    <button data-act="sheetGo" data-v="custForm" style="height:96px">${ICON.users}${esc(t("newCustomer"))}</button>
+    <button data-act="sheetMeasure" style="height:96px">${ICON.tape}${esc(t("addMeasure"))}</button>
+    <button data-act="sheetGo" data-v="studio" style="height:96px">${ICON.pen}${esc(t("sketch"))}</button></div>`);
+}
+
+/* ============ order card image (to send on WhatsApp) ============ */
+async function orderCard(o) {
+  const c = custById(o.customerId); const W = 1080, H = 1350; const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.62)"; roundRect(x, 70, 70, W - 140, H - 140, 56); x.fill();
+  x.strokeStyle = "rgba(201,77,118,.5)"; x.setLineDash([14, 12]); x.lineWidth = 3; roundRect(x, 96, 96, W - 192, H - 192, 40); x.stroke(); x.setLineDash([]);
+  const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', sans-serif" : "Manrope, sans-serif";
+  x.fillStyle = "#2a1c2c"; x.font = "600 64px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop, 150, 220);
+  x.fillStyle = "#c94d76"; x.font = `700 30px ${sans}`; x.fillText(ml ? "ഓർഡർ കാർഡ്" : "ORDER CARD", 150, 275);
+  let y = 360;
+  if (o.designPhotos && o.designPhotos[0]) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(380 / im.width, 460 / im.height); const w = im.width * s, h = im.height * s; x.save(); roundRect(x, W - 150 - w, 330, w, h, 28); x.clip(); x.drawImage(im, W - 150 - w, 330, w, h); x.restore(); } }
+  const rows = [[t("customer"), c ? c.name : "—"], [t("garment"), gName(o.garment)], [t("title"), o.title || "—"], [t("dueDate"), o.due ? new Date(o.due + "T00:00:00").toLocaleDateString(ml ? "ml-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—"], [t("status"), t("st_" + o.status)]];
+  rows.forEach(([k, v]) => { x.fillStyle = "#7a687c"; x.font = `700 26px ${sans}`; x.fillText(k, 150, y); x.fillStyle = "#2a1c2c"; x.font = `700 40px ${sans}`; wrapText(x, String(v), 150, y + 48, o.designPhotos && o.designPhotos[0] ? 420 : 780, 46); y += 120; });
+  y = Math.max(y, 860) + 20;
+  [[t("price"), rupee(o.price)], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
+    const bx = 150 + i * 265; x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, 245, 150, 28); x.fill();
+    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "700 44px Manrope, sans-serif"; x.fillText(v, bx + 26, y + 112);
+  });
+  x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
+}
+function roundRect(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
+function wrapText(x, s, X, Y, maxW, lh) { const words = s.split(" "); let line = ""; for (const w of words) { const tl = line ? line + " " + w : w; if (x.measureText(tl).width > maxW && line) { x.fillText(line, X, Y); line = w; Y += lh; } else line = tl; } x.fillText(line, X, Y); }
+const loadImg = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+
+/* ============ voice entry for measurements ============ */
+const ALIAS = {
+  chest: ["chest", "bust", "ചെസ്റ്റ്", "നെഞ്ച്", "ബസ്റ്റ്"], upperChest: ["upper chest", "മേൽ ചെസ്റ്റ്"], underBust: ["under bust", "underbust", "അണ്ടർ ബസ്റ്റ്"],
+  waist: ["waist", "വെയ്സ്റ്റ്", "വേസ്റ്റ്", "അര"], hip: ["hip", "hips", "seat", "ഹിപ്പ്", "സീറ്റ്"], shoulder: ["shoulder", "ഷോൾഡർ", "തോൾ"],
+  topLength: ["top length", "ടോപ്പ് നീളം"], fullLength: ["full length", "മുഴുവൻ നീളം"], sleeveLen: ["sleeve length", "sleeve", "കൈ നീളം", "സ്ലീവ്"],
+  sleeveRound: ["sleeve round", "arm round", "കൈ വണ്ണം"], armhole: ["armhole", "arm hole", "ആംഹോൾ"], neckFront: ["front neck", "neck front", "മുൻ കഴുത്ത്"],
+  neckBack: ["back neck", "neck back", "പിൻ കഴുത്ത്"], slit: ["slit", "സ്ലിറ്റ്"], bottomLength: ["bottom length", "pant length", "പാന്റ് നീളം"],
+  thigh: ["thigh", "തുട"], knee: ["knee", "മുട്ട്"], ankle: ["ankle", "mohri", "കണങ്കാൽ"], yoke: ["yoke", "യോക്ക്"], flare: ["flare", "ഫ്ലെയർ"],
+  neckRound: ["neck round", "neck", "കഴുത്ത്"],
+};
+const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60 };
+function wordsToNums(s) {
+  s = s.replace(/\b(twenty|thirty|forty|fifty|sixty)[\s-](one|two|three|four|five|six|seven|eight|nine)\b/g, (_, a, b) => String(NUMW[a] + NUMW[b]));
+  s = s.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty)\b/g, (w) => String(NUMW[w]));
+  return s.replace(/(\d+)\s*(?:and a half|and half|point five|\.5|½|അര)\b/g, "$1.5").replace(/(\d+)\s*point\s*(\d)/g, "$1.$2");
+}
+function applySpeech(text) {
+  const g = cur().p.g || ($(".chips button.on[data-g]") || {}).dataset?.g || "churidar"; const keys = GARMENTS[g] ? GARMENTS[g].keys : GARMENTS.other.keys;
+  let s = wordsToNums(" " + text.toLowerCase() + " ");
+  const lenKey = keys.find((k) => k === "topLength" || k === "fullLength");
+  const pairs = []; keys.forEach((k) => (ALIAS[k] || []).forEach((a) => pairs.push([a, k])));
+  if (lenKey) pairs.push(["length", lenKey], ["നീളം", lenKey]);
+  pairs.sort((a, b) => b[0].length - a[0].length);
+  let filled = 0;
+  for (const [a, k] of pairs) {
+    const re = new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*(?:is|=|:|-)?\\s*(\\d+(?:\\.\\d+)?)", "g");
+    s = s.replace(re, (_, n) => { const inp = $("#m_" + k); if (inp) { inp.value = n; inp.dispatchEvent(new Event("input", { bubbles: true })); filled++; } return " "; });
+  }
+  const left = s.match(/\d+(?:\.\d+)?/g);
+  if (left && !filled) { // plain numbers: fill the focused field, then the next empty ones
+    let order = keys.map((k) => $("#m_" + k)).filter(Boolean); const a = document.activeElement; let i = Math.max(0, order.indexOf(a));
+    left.forEach((n) => { while (i < order.length && order[i].value && order[i] !== a) i++; if (order[i]) { order[i].value = n; order[i].dispatchEvent(new Event("input", { bubbles: true })); i++; } });
+  }
+}
+let recog = null;
+function toggleVoice(btn) {
+  const heard = $("#heard");
+  if (Cap.dictation) {
+    if (Cap.dictation.active()) { Cap.dictation.stop().catch(() => {}); return; }
+    Cap.dictation.onPartial(({ text }) => { if (heard) heard.textContent = text; });
+    Cap.dictation.onFinal(({ text }) => { if (heard) heard.textContent = text; applySpeech(text); });
+    Cap.dictation.onState(({ state }) => { const b = $("#micBtn"); if (b) b.classList.toggle("live", state === "listening" || state === "starting"); if (state === "listening" && heard) heard.textContent = t("listening"); });
+    Cap.dictation.start(S.settings.lang === "ml" ? { language: "ml" } : undefined).catch((e) => { if (heard) heard.textContent = e && e.code === "unavailable" ? t("voiceOff") : ""; });
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { if (heard) heard.textContent = t("voiceOff"); return; }
+  if (recog) { recog.stop(); return; }
+  recog = new SR(); recog.lang = S.settings.lang === "ml" ? "ml-IN" : "en-IN"; recog.interimResults = true; recog.continuous = true;
+  recog.onresult = (e) => { let fin = "", tmp = ""; for (let i = e.resultIndex; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (tmp += e.results[i][0].transcript)); if (heard) heard.textContent = fin || tmp; if (fin) applySpeech(fin); };
+  recog.onstart = () => { btn.classList.add("live"); if (heard) heard.textContent = t("listening"); };
+  recog.onend = () => { const b = $("#micBtn"); b && b.classList.remove("live"); recog = null; };
+  recog.onerror = () => { if (heard) heard.textContent = t("voiceOff"); };
+  try { recog.start(); } catch (e) { recog = null; }
+}
+/* ============ render ============ */
+const VIEWS = { home: vHome, customers: vCustomers, customer: vCustomer, custForm: vCustForm, measure: vMeasure, orders: vOrders, order: vOrder, orderForm: vOrderForm, studio: vStudio, settings: vSettings };
+function render() {
+  const { v, p } = cur(); const app = $("#app");
+  document.body.classList.toggle("ml", S.settings.lang === "ml"); document.documentElement.lang = S.settings.lang === "ml" ? "ml" : "en";
+  app.innerHTML = `<main class="${R.dir === "back" ? "view-back" : R.dir === "none" ? "" : "view-in"}">${(VIEWS[v] || vHome)(p)}</main>`;
+  R.dir = "in"; renderDock(); after(v, p);
+}
+function renderDock() {
+  const tab = TABS[cur().v] || "home";
+  const due = activeOrders().filter((o) => o.status !== "ready" && dayDiff(o.due) !== null && dayDiff(o.due) <= 2).length;
+  const b = (k, icon, lbl, extra = "") => `<button data-act="tab" data-v="${k}" class="${tab === k ? "on" : ""}" aria-label="${esc(lbl)}">${icon}<span>${esc(lbl)}</span>${extra}</button>`;
+  $("#dock").innerHTML = b("home", ICON.home, t("home")) + b("customers", ICON.users, t("customers")) +
+    `<button class="fab" data-act="addSheet" aria-label="${esc(t("add"))}">${ICON.plus}</button>` +
+    b("orders", ICON.bag, t("orders"), due ? `<span class="badge">${due}</span>` : "") + b("studio", ICON.pen, t("studio"));
+}
+function after(v, p) {
+  if (v === "customers") { const q = $("#q"); q.oninput = () => { p.q = q.value; R.dir = "none"; render(); const n = $("#q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }; if (p.q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  if (v === "custForm") {
+    $("#kidT").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; $$("#kidT button").forEach((x) => x.classList.toggle("on", x === b)); };
+    $("#custForm").onsubmit = (e) => { e.preventDefault(); saveCustomer(p); };
+  }
+  if (v === "measure") bindMeasure(p);
+  if (v === "orderForm") $("#orderForm").onsubmit = (e) => { e.preventDefault(); saveOrder(p); };
+  if (v === "studio" && (p.tab || "sketch") === "sketch") { initSketch(); const n = $("#skNotes"); n && (n.oninput = () => (Sketch.notes = n.value)); }
+  if (v === "settings") {
+    const sh = $("#sShop"); sh.onchange = () => { S.settings.shop = sh.value.trim() || "Libi Designs"; DB.saveSettings(); toast(t("saved")); };
+    const wa = $("#sWa"); wa.onchange = () => { const L = S.settings.lang === "ml" ? "ml" : "en"; S.settings.wa = S.settings.wa || {}; S.settings.wa[wa.dataset.k] = { ...(S.settings.wa[wa.dataset.k] || {}), [L]: wa.value }; DB.saveSettings(); toast(t("saved")); };
+  }
+}
+function bindMeasure(p) {
+  const keys = GARMENTS[p.g || ($(".chips button.on[data-g]") || {}).dataset.g].keys;
+  const cap = $("#figCap");
+  const mark = () => $$(".mf input").forEach((i) => { const mk = $(`.mk[data-k="${i.name}"]`); mk && mk.classList.toggle("done", !!i.value); });
+  const focusK = (k) => { $$(".mk").forEach((m) => m.classList.toggle("on", m.dataset.k === k)); $$(".mf").forEach((m) => m.classList.toggle("on", m.dataset.k === k)); cap.textContent = mLabel(k); };
+  $$(".mf input").forEach((inp, i) => {
+    inp.onfocus = () => focusK(inp.name);
+    inp.oninput = () => { inp.value = inp.value.replace(/[^0-9.]/g, ""); mark(); };
+    inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); const nx = $$(".mf input")[i + 1]; nx ? nx.focus() : $("#mDate").focus(); } };
+  });
+  $$(".mk").forEach((m) => m.addEventListener("click", () => { const i = $("#m_" + m.dataset.k); i && i.focus(); }));
+  focusK(keys[0]); mark();
+  $("#mForm").onsubmit = (e) => { e.preventDefault(); saveMeasure(p); };
+  p.g = p.g || ($(".chips button.on[data-g]") || {}).dataset.g;
+}
+const mValues = () => { const o = {}; $$(".mf input").forEach((i) => { if (i.value) o[i.name] = i.value; }); return o; };
+
+/* ============ saves ============ */
+function saveCustomer(p) {
+  const name = $("#cName").value.trim(); if (!name) { toast(t("required")); $("#cName").focus(); return; }
+  const old = p.id ? custById(p.id) : null;
+  const c = { ...(old || { id: uid(), createdAt: Date.now() }), name, phone: $("#cPhone").value.trim(), notes: $("#cNotes").value.trim(), kid: !!$("#kidT button.on[data-kid='1']"), photo: p._photo !== undefined ? p._photo : old ? old.photo : "" };
+  delete c.sample; DB.put("customers", c); vibe(); toast(t("saved"));
+  if (old) back(); else { R.stack.pop(); go("customer", { id: c.id }); }
+}
+function saveMeasure(p) {
+  const old = p.mid ? S.measurements.find((m) => m.id === p.mid) : null;
+  const m = { ...(old || { id: uid(), createdAt: Date.now() }), customerId: p.cid, garment: p.g, unit: p.unit || (old && old.unit) || S.settings.unit, values: mValues(), date: $("#mDate").value || isoDate(), notes: $("#mNotes").value.trim() };
+  delete m.sample; DB.put("measurements", m); vibe(); toast(t("saved")); back();
+}
+function syncDraft(p) {
+  const d = p._draft; if (!d || !$("#oTitle")) return d;
+  d.title = $("#oTitle").value; d.due = $("#oDue").value; d.price = $("#oPrice").value; d.advance = $("#oAdv").value; d.notes = $("#oNotes").value; return d;
+}
+function saveOrder(p) {
+  const d = syncDraft(p); if (!d.customerId) { toast(t("pickCustomer")); customerSheet(); return; }
+  const old = p.id ? S.orders.find((o) => o.id === p.id) : null;
+  const latestM = S.measurements.filter((m) => m.customerId === d.customerId && m.garment === d.garment).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const o = { ...(old || { id: uid(), createdAt: Date.now(), status: "new", paid: 0 }), ...d, price: num(d.price), advance: num(d.advance), measurementId: (old && old.garment === d.garment && old.measurementId) || (latestM ? latestM.id : "") };
+  delete o._draft; delete o.sample; DB.put("orders", o); vibe(); toast(t("saved"));
+  R.stack.pop(); if (old) { R.dir = "back"; render(); } else go("order", { id: o.id });
+}
+
+/* ============ actions (one delegated click handler) ============ */
+const confirmTap = {}; // two-tap confirm for deletes (no browser dialogs)
+function confirmTwice(el, key) { if (confirmTap[key] && Date.now() - confirmTap[key] < 3000) { delete confirmTap[key]; return true; } confirmTap[key] = Date.now(); toast(t("sure")); el.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 260 }); return false; }
+const A = {
+  back, go: (el) => { const d = el.dataset; closeSheet(); go(d.v, { id: d.id || undefined, cid: d.cid, mid: d.mid, g: d.g, tab: d.tab }); },
+  tab: (el) => { const v = el.dataset.v; if ((TABS[cur().v] || "home") === v && cur().v === v) return; go(v, {}, { root: true }); },
+  addSheet, closeSheet, sheetGo: (el) => { closeSheet(); go(el.dataset.v); },
+  sheetMeasure: () => { closeSheet(); go("customers", {}, { root: true }); toast(S.settings.lang === "ml" ? "കസ്റ്റമറെ തിരഞ്ഞെടുക്കൂ" : "Choose a customer"); },
+  openCustomer: (el) => go("customer", { id: el.dataset.id }), openOrder: (el) => go("order", { id: el.dataset.id }),
+  copy: async (el) => { try { await navigator.clipboard.writeText(el.dataset.text); toast(t("copied")); } catch (e) { toast(el.dataset.text); } },
+  custPhoto: async () => { const [u] = await pickImages({ capture: false }); if (u) { const p = cur().p; p._photo = u; const b = $("[data-act=custPhoto]"); b.style.backgroundImage = cssUrl(u); b.innerHTML = ""; } },
+  delCustomer: (el) => { if (!confirmTwice(el, "c" + el.dataset.id)) return; const id = el.dataset.id; DB.del("customers", id); S.measurements.filter((m) => m.customerId === id).forEach((m) => DB.del("measurements", m.id)); toast(t("deleted")); go("customers", {}, { root: true }); },
+  mGarment: (el) => { const p = cur().p; p._vals = { ...(p._vals || {}), ...mValues() }; p.g = el.dataset.g; R.dir = "none"; render(); },
+  mUnit: (el) => { const p = cur().p; p._vals = mValues(); p.unit = el.dataset.u; R.dir = "none"; render(); },
+  mCopy: () => { const p = cur().p; const prev = S.measurements.filter((m) => m.customerId === p.cid && m.garment === p.g && m.id !== p.mid).sort((a, b) => b.date.localeCompare(a.date))[0]; if (!prev) return; p._vals = { ...prev.values }; p.unit = prev.unit; R.dir = "none"; render(); toast(t("copied")); },
+  mVoice: (el) => toggleVoice(el),
+  delMeasure: (el) => { if (!confirmTwice(el, "m" + el.dataset.id)) return; DB.del("measurements", el.dataset.id); toast(t("deleted")); back(); },
+  oFilter: (el) => { cur().p.f = el.dataset.f; R.dir = "none"; render(); },
+  setStatus: (el) => {
+    const o = S.orders.find((x) => x.id === el.dataset.id); if (!o || o.status === el.dataset.s) return;
+    o.status = el.dataset.s; if (o.status === "delivered") o.deliveredAt = Date.now(); DB.put("orders", o); vibe(20);
+    R.dir = "none"; render(); if (o.status === "ready") { confetti(); toast(t("ready")); } else toast(t("statusChanged"));
+  },
+  markPaid: (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); o.paid = num(o.paid) + balance(o); DB.put("orders", o); vibe(); R.dir = "none"; render(); toast(t("saved")); },
+  shareCard: (el) => orderCard(S.orders.find((x) => x.id === el.dataset.id)),
+  pickCustomer: () => { syncDraft(cur().p); customerSheet(); },
+  pickCust: (el) => { const p = cur().p; syncDraft(p).customerId = el.dataset.id; closeSheet(); R.dir = "none"; render(); },
+  quickCust: () => { const n = $("#pName").value.trim(); if (!n) { toast(t("required")); return; } const c = DB.put("customers", { id: uid(), createdAt: Date.now(), name: n, phone: $("#pPhone").value.trim(), notes: "", kid: false, photo: "" }); A.pickCust({ dataset: { id: c.id } }); },
+  oGarment: (el) => { const p = cur().p; syncDraft(p).garment = el.dataset.g; R.dir = "none"; render(); },
+  oAddPh: async (el) => { const p = cur().p; syncDraft(p); const imgs = await pickImages({ multiple: true }); p._draft[el.dataset.kind].push(...imgs); R.dir = "none"; render(); },
+  oDelPh: (el) => { const p = cur().p; syncDraft(p); p._draft[el.dataset.kind].splice(+el.dataset.i, 1); R.dir = "none"; render(); },
+  oFromGallery: () => { syncDraft(cur().p); sheet(`<h3>${esc(t("gallery"))}</h3><div class="photos">${S.designs.slice().reverse().map((d) => `<button class="ph" data-act="oPickDesign" data-id="${esc(d.id)}" style="background-image:${esc(cssUrl(d.image))}" aria-label="${esc(d.title || "")}"></button>`).join("")}</div>`); },
+  oPickDesign: (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); cur().p._draft.designPhotos.push(d.image); closeSheet(); R.dir = "none"; render(); },
+  delOrder: (el) => { if (!confirmTwice(el, "o" + el.dataset.id)) return; DB.del("orders", el.dataset.id); toast(t("deleted")); go("orders", {}, { root: true }); },
+  viewImg: (el) => viewer(el.dataset.src),
+  // studio
+  sTab: (el) => { cur().p.tab = el.dataset.tab; R.dir = "none"; render(); },
+  skGarment: (el) => { Sketch.garment = el.dataset.g; R.dir = "none"; render(); },
+  skColor: (el) => { Sketch.color = el.dataset.c; Sketch.erase = false; R.dir = "none"; render(); },
+  skErase: () => { Sketch.erase = !Sketch.erase; R.dir = "none"; render(); },
+  skSize: (el) => { Sketch.size = +el.dataset.s; R.dir = "none"; render(); },
+  skUndo: () => { Sketch.strokes.pop(); initSketch(); },
+  skClear: (el) => { if (!Sketch.strokes.length || !confirmTwice(el, "sk")) return; Sketch.strokes = []; Sketch.result = null; R.dir = "none"; render(); },
+  skGuide: () => { Sketch.guide = !Sketch.guide; R.dir = "none"; render(); },
+  skUpload: async () => { const [u] = await pickImages({ capture: false }); if (!u) return; Sketch.strokes = [{ img: u, pts: [[0, 0]] }]; Sketch.guide = false; R.dir = "none"; render(); },
+  skAI: () => runAI(),
+  skSave: async () => { if (!Sketch.strokes.length) return; const { url } = await sketchBlob(); DB.put("designs", { id: uid(), createdAt: Date.now(), image: url, title: (Sketch.notes || gName(Sketch.garment)).slice(0, 60), category: Sketch.garment, source: "sketch" }); vibe(); toast(t("saved")); },
+  aiSave: () => { const r = Sketch.result; if (!r) return; DB.put("designs", { id: uid(), createdAt: Date.now(), image: r.image, title: r.title, notes: r.description, category: Sketch.garment, source: "ai" }); vibe(); toast(t("saved")); },
+  aiOrder: () => { const r = Sketch.result; if (!r) return; go("orderForm", { g: Sketch.garment, designImg: r.image }); },
+  gCat: (el) => { cur().p.cat = el.dataset.c; R.dir = "none"; render(); },
+  gAdd: async () => { const imgs = await pickImages({ multiple: true }); const cat = cur().p.cat && cur().p.cat !== "all" ? cur().p.cat : "other"; imgs.forEach((u) => DB.put("designs", { id: uid(), createdAt: Date.now(), image: u, title: "", category: cat, source: "photo" })); if (imgs.length) { toast(t("saved")); R.dir = "none"; render(); } },
+  gView: (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); viewer(d.image, d); },
+  gDel: (el) => { if (!confirmTwice(el, "g" + el.dataset.id)) return; DB.del("designs", el.dataset.id); $(".viewer") && $(".viewer").remove(); R.dir = "none"; render(); toast(t("deleted")); },
+  gOrder: (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); $(".viewer") && $(".viewer").remove(); go("orderForm", { g: d.category, designImg: d.image }); },
+  closeViewer: () => $(".viewer") && $(".viewer").remove(),
+  // settings
+  setLang: (el) => { S.settings.lang = el.dataset.l; DB.saveSettings(); R.dir = "none"; render(); },
+  setTheme: (el) => { S.settings.theme = el.dataset.th; DB.saveSettings(); applyTheme(); R.dir = "none"; render(); },
+  setUnit: (el) => { S.settings.unit = el.dataset.u; DB.saveSettings(); R.dir = "none"; render(); },
+  pinSet: () => showLock("set"), pinRemove: () => { S.settings.pinHash = ""; DB.saveSettings(); R.dir = "none"; render(); toast(t("saved")); },
+  exportB: () => saveFile(`libi-backup-${isoDate()}.json`, JSON.stringify({ app: "libi-atelier", v: 1, at: Date.now(), customers: S.customers, measurements: S.measurements, orders: S.orders, designs: S.designs, settings: { ...S.settings, pinHash: "", geminiKey: "", supaKey: "" } }), "application/json"),
+  importB: () => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json"; inp.className = "hidden-input";
+    inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); if (j.app !== "libi-atelier") throw 0; ["customers", "measurements", "orders", "designs"].forEach((k) => (j[k] || []).forEach((r) => r && r.id && DB.put(k, r))); toast(t("restoreDone")); render(); } catch (e) { toast("Not a Libi backup file"); } inp.remove(); };
+    document.body.appendChild(inp); inp.click();
+  },
+  clearSample: () => { ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].filter((x) => x.sample).forEach((x) => DB.del(k, x.id))); R.dir = "none"; render(); toast(t("deleted")); },
+};
+function viewer(src, d) {
+  const v = document.createElement("div"); v.className = "viewer"; v.dataset.act = "closeViewer";
+  v.innerHTML = `<img src="${esc(src)}" alt="">${d ? `<div class="btnrow"><button class="btn" data-act="gOrder" data-id="${esc(d.id)}">${ICON.bag}${esc(t("useInOrder"))}</button><button class="btn danger" style="color:#fff" data-act="gDel" data-id="${esc(d.id)}">${ICON.trash}${esc(t("delete"))}</button></div>` : ""}`;
+  document.body.appendChild(v);
+}
+document.addEventListener("click", (e) => {
+  const pin = e.target.closest("[data-pin]"); if (pin) { pinKey(pin.dataset.pin); return; }
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  if (el.dataset.act === "closeViewer" && e.target.closest(".viewer button")) return;
+  const fn = A[el.dataset.act]; if (!fn) return;
+  if (el.tagName === "BUTTON" || el.dataset.act === "closeSheet" || el.dataset.act === "closeViewer") e.preventDefault();
+  fn(el, e);
+});
+function applyTheme() { const th = S.settings.theme; if (th === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", th); }
+
+/* ============ sample data (marked, removable) ============ */
+function sampleDesign(c1, c2, c3, flare) {
+  return svgToUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+  <rect width="300" height="400" fill="#fbf6f2"/><circle cx="150" cy="52" r="20" fill="#e9c6a8"/><rect x="143" y="70" width="14" height="14" fill="#e9c6a8"/>
+  <path d="M118 88 Q150 80 182 88 L196 150 Q178 160 170 168 L176 ${flare ? 360 : 250} Q150 ${flare ? 372 : 258} 124 ${flare ? 360 : 250} L130 168 Q122 160 104 150 Z" fill="url(#g)"/>
+  <path d="M118 88 L96 170 L106 172 L124 110 M182 88 L204 170 L194 172 L176 110" fill="${c2}" opacity=".85"/>
+  <path d="M${flare ? "70 360 Q150 392 230 360 L176 170 L124 170 Z" : "126 250 L122 360 L140 360 L150 262 L160 360 L178 360 L174 250 Z"}" fill="${flare ? "url(#g)" : c3}" opacity="${flare ? 0.9 : 1}"/>
+  <path d="M132 92 Q150 112 168 92" fill="none" stroke="${c3}" stroke-width="3"/><g fill="${c3}">${[0, 1, 2, 3, 4].map((i) => `<circle cx="${130 + i * 10}" cy="${172}" r="2.5"/>`).join("")}</g>
+  <path d="M112 ${flare ? 330 : 236} Q150 ${flare ? 350 : 246} 188 ${flare ? 330 : 236}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-dasharray="4 4"/></svg>`);
+}
+async function seed() {
+  const now = new Date(); const ago = (mo, d = 3) => new Date(now.getFullYear(), now.getMonth() - mo, d).getTime();
+  const C = [
+    { id: "s_c1", name: "Anjali Thomas", phone: "9846012345", notes: "Prefers cotton, likes boat neck.", kid: false },
+    { id: "s_c2", name: "Meera Nair", phone: "9447098765", notes: "", kid: false },
+    { id: "s_c3", name: "Fathima Rasheed", phone: "9995512340", notes: "Wedding in December.", kid: false },
+    { id: "s_c4", name: "Diya (Anjali's daughter)", phone: "9846012345", notes: "Age 6", kid: true },
+  ].map((c) => ({ ...c, sample: true, photo: "", createdAt: ago(5) }));
+  const M = [
+    { id: "s_m1", customerId: "s_c1", garment: "churidar", unit: "in", date: isoDate(new Date(ago(2))), values: { topLength: "40", shoulder: "14", chest: "36", waist: "32", hip: "38", armhole: "16", sleeveLen: "18", sleeveRound: "11", neckFront: "7", neckBack: "4", slit: "10", bottomLength: "38", thigh: "22", knee: "15", ankle: "10" }, notes: "Slightly loose at waist" },
+    { id: "s_m2", customerId: "s_c2", garment: "top", unit: "in", date: isoDate(new Date(ago(1))), values: { topLength: "28", shoulder: "14.5", chest: "38", waist: "34", hip: "40", armhole: "17", sleeveLen: "8", sleeveRound: "12", neckFront: "6.5", neckBack: "3" }, notes: "" },
+    { id: "s_m3", customerId: "s_c3", garment: "gown", unit: "in", date: isoDate(new Date(ago(0, 1))), values: { fullLength: "56", shoulder: "14", upperChest: "33", chest: "35", underBust: "30", waist: "29", hip: "37", armhole: "15.5", sleeveLen: "22", sleeveRound: "10.5", neckFront: "6", neckBack: "5", yoke: "14", flare: "120" }, notes: "" },
+    { id: "s_m4", customerId: "s_c4", garment: "frock", unit: "in", date: isoDate(new Date(ago(6))), values: { fullLength: "22", shoulder: "9", chest: "22", waist: "21", armhole: "10", sleeveLen: "4", sleeveRound: "7.5", neckRound: "11", yoke: "6", flare: "60" }, notes: "" },
+    { id: "s_m5", customerId: "s_c4", garment: "frock", unit: "in", date: isoDate(new Date(ago(0, 1))), values: { fullLength: "24", shoulder: "9.5", chest: "23", waist: "21.5", armhole: "10.5", sleeveLen: "4", sleeveRound: "8", neckRound: "11.5", yoke: "6.5", flare: "64" }, notes: "Grew 2 inches!" },
+  ].map((m) => ({ ...m, sample: true, createdAt: Date.now() }));
+  const D = [
+    { id: "s_d1", image: await rasterize(sampleDesign("#f4b6c8", "#c94d76", "#e8b95e", true)), title: "Blush Anarkali gown", category: "gown" },
+    { id: "s_d2", image: await rasterize(sampleDesign("#cbbcf5", "#7d62cc", "#f4d9a3", false)), title: "Lilac straight churidar", category: "churidar" },
+    { id: "s_d3", image: await rasterize(sampleDesign("#ffe1a8", "#e8a33d", "#c94d76", true)), title: "Sunflower party frock", category: "frock" },
+  ].map((d) => ({ ...d, sample: true, source: "sample", createdAt: Date.now() }));
+  const O = [
+    { id: "s_o1", customerId: "s_c3", garment: "gown", title: "Blush Anarkali, zardosi yoke", status: "stitching", due: addDays(2), price: 4800, advance: 2000, createdAt: ago(0, 2), designPhotos: [D[0].image] },
+    { id: "s_o2", customerId: "s_c1", garment: "churidar", title: "Cotton churidar, boat neck", status: "cutting", due: addDays(5), price: 1200, advance: 500, createdAt: ago(0, 4), designPhotos: [D[1].image] },
+    { id: "s_o3", customerId: "s_c4", garment: "frock", title: "Birthday frock, layered", status: "ready", due: addDays(1), price: 950, advance: 400, createdAt: ago(0, 6), designPhotos: [D[2].image] },
+    { id: "s_o4", customerId: "s_c2", garment: "top", title: "Short kurti, printed rayon", status: "new", due: addDays(9), price: 750, advance: 300, createdAt: ago(0, 7) },
+    { id: "s_o5", customerId: "s_c2", garment: "top", title: "Onam kurti", status: "delivered", due: addDays(-20), price: 1500, advance: 1500, createdAt: ago(1, 10) },
+    { id: "s_o6", customerId: "s_c1", garment: "churidar", title: "Silk churidar", status: "delivered", due: addDays(-50), price: 2200, advance: 2200, createdAt: ago(2, 8) },
+    { id: "s_o7", customerId: "s_c3", garment: "top", title: "Party top", status: "delivered", due: addDays(-80), price: 1800, advance: 1800, createdAt: ago(3, 8) },
+    { id: "s_o8", customerId: "s_c4", garment: "frock", title: "School day frock", status: "delivered", due: addDays(-110), price: 900, advance: 900, createdAt: ago(4, 8) },
+  ].map((o) => ({ fabricPhotos: [], designPhotos: [], notes: "", paid: 0, ...o, sample: true }));
+  C.forEach((x) => DB.put("customers", x)); M.forEach((x) => DB.put("measurements", x)); D.forEach((x) => DB.put("designs", x)); O.forEach((x) => DB.put("orders", x));
+  S.settings.seeded = true; DB.saveSettings();
+}
+
+/* ============ boot ============ */
+(async function boot() {
+  await DB.load(); applyTheme();
+  if (S.settings.pinHash) showLock("unlock");
+  if (!S.settings.seeded && !S.customers.length) await seed();
+  render();
+  initCaps();
+  setTimeout(() => Supa.load().catch((e) => console.warn("supabase load", e)), 0);
+  if ("serviceWorker" in navigator && !window.claude && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+/* ============ v1.1: WhatsApp templates, Gemini AI, Supabase cloud backup ============ */
+const HOSTED = () => !window.claude;
+
+/* ---------- WhatsApp one-tap messages ---------- */
+const WA_KINDS = ["confirm", "remind", "ready", "pay"];
+const WA_DEFAULT = {
+  confirm: { en: "Hi {name}, we have received your {garment} order ({title}). Delivery on {date}. Total {price}, advance received {advance}. Thank you! — {shop}",
+    ml: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} ഓർഡർ ({title}) കിട്ടി. ഡെലിവറി {date}-ന്. ആകെ {price}, അഡ്വാൻസ് {advance} കിട്ടി. നന്ദി! — {shop}" },
+  remind: { en: "Hi {name}, a quick reminder: your {garment} will be ready on {date}. — {shop}",
+    ml: "നമസ്കാരം {name}, ഒരു ഓർമ്മപ്പെടുത്തൽ: നിങ്ങളുടെ {garment} {date}-ന് റെഡിയാകും. — {shop}" },
+  ready: { en: "Hi {name}, your {garment} is ready for pickup. Balance due: {balance}. Thank you! — {shop}",
+    ml: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment} റെഡിയായി. ബാക്കി തുക: {balance}. നന്ദി! — {shop}" },
+  pay: { en: "Hi {name}, a gentle reminder that {balance} is pending for your {garment}. Thank you! — {shop}",
+    ml: "നമസ്കാരം {name}, നിങ്ങളുടെ {garment}-ന്റെ ബാക്കി {balance} തരാനുണ്ട്. നന്ദി! — {shop}" },
+};
+Object.assign(T.en, { wa_confirm: "Order received", wa_remind: "Delivery reminder", wa_ready: "Ready for pickup", wa_pay: "Payment reminder",
+  waToSend: "WhatsApp to send today", waSentAt: "sent", waTemplates: "WhatsApp messages", noPhone: "Add a phone number to send WhatsApp",
+  aiKey: "Free AI key (Google Gemini)", aiKeyHelp: "Get a free key at aistudio.google.com/apikey, paste it here. It stays on this phone only.",
+  aiKeySaved: "AI key saved", aiTest: "Test key", aiOk: "AI key works", aiBad: "Key did not work", photoStyle: "Photo-style version",
+  cloudSetup: "Cloud backup (Supabase, free)", supaUrl: "Project URL", supaKey: "anon public key", connect: "Connect",
+  email: "Email", sendLink: "Send login link", linkSent: "Login link sent. Open it on this phone.", syncNow: "Sync now", signOut: "Sign out",
+  lastSync: "Last sync", signedInAs: "Signed in as", setupGuide: "Setup guide", syncing: "Syncing…", synced: "Synced", syncFail: "Sync failed, will retry" });
+Object.assign(T.ml, { wa_confirm: "ഓർഡർ കിട്ടി", wa_remind: "ഡെലിവറി ഓർമ്മ", wa_ready: "റെഡിയായി", wa_pay: "പണം ഓർമ്മ",
+  waToSend: "ഇന്ന് അയക്കേണ്ട WhatsApp", waSentAt: "അയച്ചു", waTemplates: "WhatsApp മെസ്സേജുകൾ", noPhone: "WhatsApp അയക്കാൻ ഫോൺ നമ്പർ ചേർക്കൂ",
+  aiKey: "ഫ്രീ AI കീ (Google Gemini)", aiKeyHelp: "aistudio.google.com/apikey-ൽ നിന്ന് ഫ്രീ കീ എടുത്ത് ഇവിടെ പേസ്റ്റ് ചെയ്യൂ. ഇത് ഈ ഫോണിൽ മാത്രം നിൽക്കും.",
+  aiKeySaved: "AI കീ സേവ് ചെയ്തു", aiTest: "കീ ടെസ്റ്റ്", aiOk: "AI കീ ശരിയാണ്", aiBad: "കീ പ്രവർത്തിച്ചില്ല", photoStyle: "ഫോട്ടോ പോലെയുള്ള വേർഷൻ",
+  cloudSetup: "ക്ലൗഡ് ബാക്കപ്പ് (Supabase, ഫ്രീ)", supaUrl: "Project URL", supaKey: "anon public key", connect: "കണക്ട്",
+  email: "ഇമെയിൽ", sendLink: "ലോഗിൻ ലിങ്ക് അയക്കുക", linkSent: "ലോഗിൻ ലിങ്ക് അയച്ചു. ഈ ഫോണിൽ തുറക്കൂ.", syncNow: "ഇപ്പോൾ സിങ്ക്", signOut: "സൈൻ ഔട്ട്",
+  lastSync: "അവസാന സിങ്ക്", signedInAs: "ലോഗിൻ ചെയ്തത്", setupGuide: "സെറ്റപ്പ് ഗൈഡ്", syncing: "സിങ്ക് ചെയ്യുന്നു…", synced: "സിങ്ക് ആയി", syncFail: "സിങ്ക് പരാജയപ്പെട്ടു, വീണ്ടും ശ്രമിക്കും" });
+
+function waText(kind, o) {
+  const c = custById(o.customerId); const L = S.settings.lang === "ml" ? "ml" : "en";
+  const tpl = (S.settings.wa && S.settings.wa[kind] && S.settings.wa[kind][L]) || WA_DEFAULT[kind][L];
+  const map = { name: c ? c.name : "", garment: gName(o.garment), title: o.title || gName(o.garment), date: o.due ? fmtDate(o.due) : "", price: rupee(o.price), advance: rupee(num(o.advance) + num(o.paid)), balance: rupee(balance(o)), shop: S.settings.shop };
+  return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in map ? map[k] : m));
+}
+function waButtons(o, { compact = false } = {}) {
+  const c = custById(o.customerId); if (!c || !c.phone) return `<p class="sub mb0">${esc(t("noPhone"))}</p>`;
+  const suggested = o.status === "new" ? "confirm" : o.status === "ready" ? "ready" : o.status === "delivered" ? "pay" : "remind";
+  const kinds = compact ? [suggested] : WA_KINDS;
+  return `<div class="wa-grid">${kinds.map((k) => {
+    const sent = o.waSent && o.waSent[k];
+    return `<a class="wa-btn ${k === suggested ? "hot" : ""}" href="${esc(waLink(c.phone, waText(k, o)))}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(o.id)}" data-k="${k}">${ICON.wa}<span>${esc(t("wa_" + k))}</span>${sent ? `<small>✓ ${esc(t("waSentAt"))}</small>` : ""}</a>`;
+  }).join("")}</div>`;
+}
+/* Orders that need a message today: confirm new orders, remind 1-2 days before, ready, balance pending after delivery */
+function waQueue() {
+  const out = [];
+  S.orders.forEach((o) => {
+    const c = custById(o.customerId); if (!c || !c.phone) return; const s = o.waSent || {}; const d = dayDiff(o.due);
+    if (o.status === "ready" && !s.ready) out.push([o, "ready"]);
+    else if (o.status === "new" && !s.confirm) out.push([o, "confirm"]);
+    else if (o.status !== "ready" && o.status !== "delivered" && d !== null && d >= 0 && d <= 2 && !s.remind) out.push([o, "remind"]);
+    else if (o.status === "delivered" && balance(o) > 0 && !s.pay) out.push([o, "pay"]);
+  });
+  return out.slice(0, 6);
+}
+function waQueueHtml() {
+  const q = waQueue(); if (!q.length) return "";
+  return `<div class="section-h"><h2>${esc(t("waToSend"))}</h2></div><div class="list stagger">${q.map(([o, k]) => {
+    const c = custById(o.customerId);
+    return `<div class="row glass">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(t("wa_" + k))} · ${esc(gName(o.garment))}</div></div>
+      <a class="btn sm wa" href="${esc(waLink(c.phone, waText(k, o)))}" target="_blank" rel="noopener" data-act="waSent" data-id="${esc(o.id)}" data-k="${k}">${ICON.wa}</a></div>`;
+  }).join("")}</div>`;
+}
+A.waSent = (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (!o) return; o.waSent = { ...(o.waSent || {}), [el.dataset.k]: Date.now() }; DB.put("orders", o); setTimeout(() => { R.dir = "none"; render(); }, 400); };
+A.waKind = (el) => { cur().p.waK = el.dataset.k; R.dir = "none"; render(); };
+function waSettingsHtml(p) {
+  const k = p.waK || "confirm"; const L = S.settings.lang === "ml" ? "ml" : "en";
+  const val = (S.settings.wa && S.settings.wa[k] && S.settings.wa[k][L]) || WA_DEFAULT[k][L];
+  return `<section class="glass card"><span class="flabel">${esc(t("waTemplates"))}</span>
+    <div class="chips mt" style="margin-bottom:10px">${WA_KINDS.map((x) => `<button data-act="waKind" data-k="${x}" class="${x === k ? "on" : ""}">${esc(t("wa_" + x))}</button>`).join("")}</div>
+    <textarea class="input" id="sWa" data-k="${k}">${esc(val)}</textarea><span class="sub">{name} {garment} {title} {date} {price} {advance} {balance} {shop}</span></section>`;
+}
+
+/* ---------- AI design prompt shared by Claude and Gemini ---------- */
+function designPrompt(withImg, notes) {
+  const lang = S.settings.lang === "ml" ? "Malayalam" : "English";
+  return `You are a fashion illustrator for a boutique tailor in Kerala, India.${withImg ? ` The attached image is a rough finger sketch of a ${GARMENTS[Sketch.garment].en} drawn by the designer on her phone. Follow its silhouette, neckline, sleeves, length and details closely.` : ` Design a ${GARMENTS[Sketch.garment].en}.`}
+Style notes from the designer: ${notes || "none"}.
+Turn it into a polished fashion design illustration. Reply with ONLY one JSON object, no markdown:
+{"title": "short design name", "description": "two sentences in ${lang} the designer can read to her customer", "fabric": "suggested fabric in ${lang}", "colors": ["#hex","#hex","#hex","#hex"], "svg": "<svg ...>...</svg>", "photoPrompt": "one English sentence describing the finished garment for a photo generator"}
+SVG rules: xmlns="http://www.w3.org/2000/svg", viewBox="0 0 300 400", a soft off-white background rect, a graceful fashion croquis (simple faceless figure in a light skin tone) wearing the garment in front view, garment filled with the palette using linearGradient shading, visible construction details (seams, gathers, embroidery motifs, borders, dupatta if fitting). No text, no script, no external images, no foreignObject. Under 7000 characters.`;
+}
+async function designFromJson(txt) {
+  const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+  let svg = String(j.svg || ""); if (!/^\s*<svg/i.test(svg)) throw new Error("no svg");
+  if (!/xmlns=/.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  const image = await rasterize(svgToUrl(svg));
+  return { title: String(j.title || gName(Sketch.garment)).slice(0, 80), description: String(j.description || "").slice(0, 400), fabric: String(j.fabric || "").slice(0, 120),
+    colors: Array.isArray(j.colors) ? j.colors.slice(0, 6).map(String) : [], photoPrompt: String(j.photoPrompt || "").slice(0, 400), image };
+}
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+async function gemini(parts, { json = true } = {}) {
+  const key = S.settings.geminiKey; let lastErr;
+  for (const m of [S.settings.geminiModel, ...GEMINI_MODELS].filter(Boolean)) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.9, ...(json ? { responseMimeType: "application/json" } : {}) } }) });
+    if (r.status === 404) { lastErr = new Error("model " + m); continue; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error((j.error && j.error.message) || "HTTP " + r.status); e.code = r.status === 429 ? "rate_limited" : r.status === 400 || r.status === 403 ? "bad_key" : "http"; throw e; }
+    if (S.settings.geminiModel !== m) { S.settings.geminiModel = m; DB.saveSettings(); }
+    return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  }
+  throw lastErr || new Error("no model");
+}
+const blobToB64 = (b) => new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(b); });
+function pollinationsUrl(prompt) { return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=1024&nologo=true&seed=${Math.floor(Math.random() * 1e6)}`; }
+async function urlToData(url) { try { const b = await (await fetch(url)).blob(); return await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); } catch (e) { return url; } }
+
+/* replaces the v1 runAI: Claude (artifact) → Gemini (free key) → Pollinations (no key) */
+runAI = async function () {
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  try {
+    const { blob } = await sketchBlob();
+    if (Cap.sample) {
+      const withImg = Cap.imgOk && Sketch.strokes.length;
+      const res = await Cap.sample(designPrompt(withImg, notes), withImg ? { images: [blob], modelTier: "default" } : { modelTier: "default" });
+      Sketch.result = await designFromJson(res.text || "");
+    } else if (S.settings.geminiKey && HOSTED()) {
+      const parts = [{ text: designPrompt(!!Sketch.strokes.length, notes) }];
+      if (Sketch.strokes.length) parts.push({ inline_data: { mime_type: "image/png", data: await blobToB64(blob) } });
+      Sketch.result = await designFromJson(await gemini(parts));
+    } else if (HOSTED()) {
+      const prompt = `fashion design illustration, ${GARMENTS[Sketch.garment].en}, Indian boutique wear, ${notes}, full-length croquis, watercolor marker rendering, white background, elegant`;
+      Sketch.result = { title: gName(Sketch.garment), description: notes, fabric: "", colors: [], image: await urlToData(pollinationsUrl(prompt)), photoPrompt: prompt };
+    } else Sketch.err = t("aiNeeds");
+  } catch (e) {
+    console.warn(e);
+    Sketch.err = e && e.code === "rate_limited" ? (S.settings.lang === "ml" ? "കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ" : "Busy right now, try again in a minute")
+      : e && e.code === "bad_key" ? t("aiBad") : e && e.code === "not_granted" ? t("aiNeeds") : t("tryAgain");
+  }
+  Sketch.busy = false; render();
+  setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+};
+A.aiPhoto = async (el) => {
+  const r = Sketch.result; if (!r) return; el.disabled = true; el.classList.add("shimmer");
+  const prompt = `${r.photoPrompt || r.title + ", " + r.description}, ${GARMENTS[Sketch.garment].en}, Indian designer boutique wear, studio fashion photo on a mannequin, soft light, full length`;
+  const img = await urlToData(pollinationsUrl(prompt));
+  Sketch.result = { ...r, image: img, title: r.title }; R.dir = "none"; render();
+};
+A.saveAiKey = () => { S.settings.geminiKey = ($("#sAiKey").value || "").trim(); DB.saveSettings(); toast(t("aiKeySaved")); };
+A.testAiKey = async (el) => {
+  A.saveAiKey(); if (!S.settings.geminiKey) return; el.disabled = true;
+  try { const out = await gemini([{ text: "Reply with the single word OK" }], { json: false }); toast(/ok/i.test(out) ? t("aiOk") : t("aiOk")); }
+  catch (e) { toast(t("aiBad") + ": " + String(e.message || "").slice(0, 60)); }
+  el.disabled = false;
+};
+function aiSettingsHtml() {
+  if (!HOSTED()) return "";
+  return `<section class="glass card"><label class="flabel" for="sAiKey">${esc(t("aiKey"))}</label>
+    <p class="sub">${esc(t("aiKeyHelp"))} <a class="link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a></p>
+    <input class="input" id="sAiKey" type="password" autocomplete="off" value="${esc(S.settings.geminiKey || "")}" placeholder="AIza…">
+    <div class="btnrow mt"><button class="btn ghost" data-act="saveAiKey">${ICON.check}${esc(t("save"))}</button><button class="btn ghost" data-act="testAiKey">${ICON.sparkle}${esc(t("aiTest"))}</button></div></section>`;
+}
+
+/* ---------- Supabase cloud backup (on the free hosted version) ---------- */
+const SB_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";
+const Supa = {
+  client: null, user: null, dirty: new Map(), timer: null, busy: false, status: "",
+  configured: () => !!(S.settings.supaUrl && S.settings.supaKey),
+  async load() {
+    if (!HOSTED() || !this.configured()) return;
+    if (!window.supabase) await new Promise((res, rej) => { const s = document.createElement("script"); s.src = SB_LIB; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    this.client = window.supabase.createClient(S.settings.supaUrl, S.settings.supaKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: "implicit" } });
+    const { data } = await this.client.auth.getSession(); this.user = data.session ? data.session.user : null;
+    this.client.auth.onAuthStateChange((ev, session) => {
+      const was = this.user; this.user = session ? session.user : null;
+      if (this.user && !was) { this.markAll(); this.sync(); }
+      if (cur().v === "settings") { R.dir = "none"; render(); }
+    });
+    if (this.user) this.sync();
+  },
+  mark(store, id) { if (!this.client || store === "meta") return; if (!this.dirty.has(store)) this.dirty.set(store, new Set()); this.dirty.get(store).add(id); clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 3000); },
+  markAll() { ["customers", "measurements", "orders", "designs"].forEach((k) => S[k].forEach((r) => !r.sample && this.mark(k, r.id))); },
+  async push() {
+    const rows = [];
+    for (const [store, ids] of this.dirty) for (const id of ids) {
+      const r = S[store].find((x) => x.id === id);
+      if (r && r.sample) continue;
+      rows.push({ store, id, data: r || {}, deleted: !r, updated_at: new Date().toISOString() });
+    }
+    this.dirty.clear();
+    for (let i = 0; i < rows.length; i += 15) {
+      const { error } = await this.client.from("libi_items").upsert(rows.slice(i, i + 15), { onConflict: "user_id,store,id" });
+      if (error) { rows.slice(i).forEach((r) => this.mark(r.store, r.id)); throw error; }
+    }
+  },
+  async pull() {
+    const since = S.settings.supaPulledAt || "1970-01-01T00:00:00Z"; let from = 0, changed = 0, newest = since;
+    for (;;) {
+      const { data, error } = await this.client.from("libi_items").select("store,id,data,deleted,updated_at").gt("updated_at", since).order("updated_at").range(from, from + 49);
+      if (error) throw error;
+      for (const row of data) {
+        if (!["customers", "measurements", "orders", "designs"].includes(row.store)) continue;
+        const local = S[row.store].find((x) => x.id === row.id);
+        if (row.deleted) { if (local) { S[row.store] = S[row.store].filter((x) => x.id !== row.id); DB.tx(row.store, (s) => s.delete(row.id)); changed++; } }
+        else if (!local || (local.updatedAt || 0) < (row.data.updatedAt || 0)) {
+          if (local) Object.assign(local, row.data); else S[row.store].push(row.data);
+          DB.tx(row.store, (s) => s.put(row.data)); changed++;
+        }
+        if (row.updated_at > newest) newest = row.updated_at;
+      }
+      if (data.length < 50) break; from += 50;
+    }
+    S.settings.supaPulledAt = newest; DB.saveSettings(); return changed;
+  },
+  async sync() {
+    if (!this.client || !this.user || this.busy) return; this.busy = true; this.status = t("syncing");
+    try { await this.push(); const n = await this.pull(); S.settings.supaLastSync = Date.now(); DB.saveSettings(); this.status = t("synced"); if (n) { R.dir = "none"; render(); } }
+    catch (e) { console.warn("supabase", e); this.status = t("syncFail"); setTimeout(() => this.sync(), 60000); }
+    this.busy = false; const el = $("#supaStatus"); if (el) el.textContent = this.status;
+  },
+};
+// hook every local write into the cloud queue
+const _put = DB.put.bind(DB), _del = DB.del.bind(DB);
+DB.put = (store, obj) => { const r = _put(store, obj); Supa.mark(store, obj.id); return r; };
+DB.del = (store, id) => { _del(store, id); Supa.mark(store, id); };
+addEventListener("online", () => Supa.sync());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") Supa.sync(); });
+
+A.supaSave = async () => {
+  S.settings.supaUrl = ($("#sSupaUrl").value || "").trim().replace(/\/+$/, ""); S.settings.supaKey = ($("#sSupaKey").value || "").trim(); S.settings.supaPulledAt = "";
+  DB.saveSettings();
+  try { await Supa.load(); toast(t("saved")); } catch (e) { toast(t("syncFail")); }
+  R.dir = "none"; render();
+};
+A.supaLogin = async (el) => {
+  const email = ($("#sSupaEmail").value || "").trim(); if (!email || !Supa.client) return; el.disabled = true;
+  const { error } = await Supa.client.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+  el.disabled = false; toast(error ? error.message : t("linkSent"));
+};
+A.supaSync = () => { Supa.markAll(); Supa.sync(); toast(t("syncing")); };
+A.supaOut = async () => { if (Supa.client) await Supa.client.auth.signOut(); Supa.user = null; R.dir = "none"; render(); };
+A.supaReset = () => { S.settings.supaUrl = ""; S.settings.supaKey = ""; DB.saveSettings(); Supa.client = null; Supa.user = null; R.dir = "none"; render(); };
+function supaSettingsHtml() {
+  if (!HOSTED()) return "";
+  const guide = `<a class="link" href="https://github.com/silvertechparts-code/libi-atelier/blob/main/SETUP-ml.md" target="_blank" rel="noopener">${esc(t("setupGuide"))}</a>`;
+  if (!Supa.configured() || !Supa.client) return `<section class="glass card"><span class="flabel">${esc(t("cloudSetup"))}</span><p class="sub">${guide}</p>
+    <div class="field"><label for="sSupaUrl">${esc(t("supaUrl"))}</label><input class="input" id="sSupaUrl" value="${esc(S.settings.supaUrl || "")}" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
+    <div class="field"><label for="sSupaKey">${esc(t("supaKey"))}</label><input class="input" id="sSupaKey" type="password" value="${esc(S.settings.supaKey || "")}" placeholder="eyJ…" autocomplete="off"></div>
+    <button class="btn ghost block" data-act="supaSave">${esc(t("connect"))}</button></section>`;
+  if (!Supa.user) return `<section class="glass card"><span class="flabel">${esc(t("cloudSetup"))}</span>
+    <div class="field mt"><label for="sSupaEmail">${esc(t("email"))}</label><input class="input" id="sSupaEmail" type="email" inputmode="email" autocomplete="email"></div>
+    <div class="btnrow"><button class="btn" data-act="supaLogin">${esc(t("sendLink"))}</button><button class="btn ghost" data-act="supaReset">${esc(t("edit"))}</button></div></section>`;
+  return `<section class="glass card"><span class="flabel">${esc(t("cloudSetup"))}</span>
+    <p class="sub">☁ ${esc(t("signedInAs"))} ${esc(Supa.user.email || "")}<br>${esc(t("lastSync"))}: ${S.settings.supaLastSync ? esc(new Date(S.settings.supaLastSync).toLocaleString()) : "—"} · <span id="supaStatus">${esc(Supa.status)}</span></p>
+    <div class="btnrow"><button class="btn ghost" data-act="supaSync">${esc(t("syncNow"))}</button><button class="btn danger" data-act="supaOut">${esc(t("signOut"))}</button></div></section>`;
+}
+</script>
