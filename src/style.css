@@ -484,3 +484,12 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .mcard { padding: 12px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); }
 .input.flash, .qm input.flash { animation: flash .9s ease; }
 @keyframes flash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+
+/* ---------- catalogue, bill, lock extras ---------- */
+.catimg { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 18px; background: var(--field); display: block; }
+.sheet.tall { max-height: 92vh; }
+.biobtn { color: var(--rose); }
+.biobtn svg { width: 30px; height: 30px; }
+.banner.warnb { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); flex-wrap: wrap; }
+.banner.warnb b { color: var(--warn); }
+.chip svg { width: 14px; height: 14px; vertical-align: -2px; }
