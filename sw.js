@@ -1,5 +1,5 @@
-// Offline cache for Libi Atelier: app shell is cached, network first so updates arrive.
-const C = "libi-v13";
+// Offline cache for liAnn: app shell is cached, network first so updates arrive.
+const C = "libi-v14";
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"]))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", (e) => {
@@ -23,7 +23,7 @@ async function dailyNote() {
     if (it.length) lines.push(l + ": " + it.join(", "));
   });
   if (!lines.length) return;
-  await self.registration.showNotification(ml ? "Libi Atelier · ഇന്നത്തെ ലിസ്റ്റ്" : "Libi Atelier · today’s list", { body: lines.join("\n"), icon: "icon-192.png", badge: "icon-192.png", tag: "libi-daily", data: { open: "calendar" } });
+  await self.registration.showNotification(ml ? "liAnn · ഇന്നത്തെ ലിസ്റ്റ്" : "liAnn · today’s list", { body: lines.join("\n"), icon: "icon-192.png", badge: "icon-192.png", tag: "libi-daily", data: { open: "calendar" } });
   const r = indexedDB.open("libi-atelier"); r.onsuccess = () => { const db = r.result; try { const tx = db.transaction("meta", "readwrite"); tx.objectStore("meta").put({ id: "remind", date: td }); tx.oncomplete = tx.onerror = () => db.close(); } catch (e) { db.close(); } };
 }
 self.addEventListener("periodicsync", (e) => { if (e.tag === "libi-daily") e.waitUntil(dailyNote()); });
