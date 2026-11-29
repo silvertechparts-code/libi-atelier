@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="liAnn"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>liAnn</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -621,6 +621,21 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .colmain em { font-style: normal; font-family: var(--f-num); font-size: 24px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .colact { display: flex; gap: 8px; flex-wrap: wrap; }
 .colact { flex-wrap: nowrap; } .colact .btn { flex: 1; min-width: 0; text-decoration: none; font-size: 13px; padding-left: 10px; padding-right: 10px; white-space: nowrap; }
+/* ---------- stable layout: no sideways wobble, dock pinned to the bottom edge ---------- */
+html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
+#app { overflow-x: clip; }
+@keyframes vin { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vback { from { opacity: 0; transform: translateY(-6px); } }
+.dock { left: 0; right: 0; bottom: 0; transform: none; width: 100%; max-width: none; margin: 0;
+  height: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); padding: 0 max(10px, calc((100% - 540px) / 2)) env(safe-area-inset-bottom, 0px);
+  border-radius: 24px 24px 0 0; border-bottom: 0; background: var(--glass-strong); }
+#app { padding-bottom: calc(var(--dock-h) + 22px + env(safe-area-inset-bottom, 0px)); }
+.toast { bottom: calc(var(--dock-h) + 18px + env(safe-area-inset-bottom, 0px)); }
+.aistatus { margin-top: 10px; font-size: 13px; border-radius: 12px; }
+.aistatus:not(:empty) { padding: 10px 12px; background: var(--field); border: 1px solid var(--line); }
+.aistatus.ok { color: var(--ok); font-weight: 700; }
+.aistatus.bad { color: var(--warn); }
+.aistatus.bad small { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; word-break: break-word; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -2208,7 +2223,7 @@ Object.assign(T.ml, { instTitle: "liAnn ഇൻസ്റ്റാൾ ചെയ്
 
 const Install = {
   evt: null,
-  standalone: () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true,
+  standalone: () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: minimal-ui)").matches || navigator.standalone === true,
   snoozed() { try { return Date.now() < +(localStorage.getItem("libi-inst-snooze") || 0); } catch { return false; } },
   snooze() { try { localStorage.setItem("libi-inst-snooze", String(Date.now() + 2 * 864e5)); } catch {} },
   hide() { const el = document.getElementById("instBar"); if (el) { el.classList.add("out"); setTimeout(() => el.remove(), 350); } },
@@ -3265,7 +3280,7 @@ Object.assign(A, {
     const file = await new Promise((r) => { inp.onchange = () => r(inp.files[0]); document.body.appendChild(inp); inp.click(); }); inp.remove(); if (!file) return;
     p.photo = await readImage(file, 2000, 0.85); p.busy = true; p.err = ""; R.dir = "none"; render();
     try { p.items = await readPage(p.photo); }
-    catch (e) { console.warn(e); p.items = null; p.err = e && e.code === "bad_key" ? t("aiBad") : e && e.code === "rate_limited" ? (S.settings.lang === "ml" ? "കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ" : "Busy right now, try again in a minute") : t("tryAgain"); }
+    catch (e) { console.warn(e); p.items = null; p.err = aiErrText(e) + (e && e.raw ? " (" + String(e.raw).slice(0, 120) + ")" : ""); }
     p.busy = false; if (cur().v === "scan") { R.dir = "none"; render(); }
   },
   scanAgain: () => { const p = cur().p; p.items = null; p.photo = ""; p.err = ""; R.dir = "none"; render(); },
@@ -3297,4 +3312,68 @@ const _vCustomersS = VIEWS.customers;
 VIEWS.customers = (p) => _vCustomersS(p)
   .replace(`<button class="iconbtn" data-act="go" data-v="custForm"`, `<button class="iconbtn" data-act="go" data-v="scan" aria-label="${esc(t("scanBook"))}">${ICON.scan}</button><button class="iconbtn" data-act="go" data-v="custForm"`)
   .replace(`<div class="list stagger" id="custList">`, `<button class="scanbar glass" data-act="go" data-v="scan">${ICON.scan}<span><b>${esc(t("scanBook"))}</b><small>${esc(S.settings.lang === "ml" ? "പഴയ ബുക്കിലെ കസ്റ്റമർമാരെ ഫോട്ടോ എടുത്ത് ചേർക്കാം" : "Add customers from your old book with a photo")}</small></span><i>›</i></button><div class="list stagger" id="custList">`);
+/* ============ Gemini: tidy the pasted key, find a model that works for this key, explain errors plainly ============ */
+Object.assign(T.en, { aiChecking: "Checking the key…", aiWorksWith: "Works. Using", aiWhy: "Why:", aiE_key: "The key is wrong or incomplete. Copy it again from AI Studio (it starts with AIza) and paste it.",
+  aiE_perm: "The key is blocked for this use. In AI Studio, create a new key with “Create API key” and use that one (no restrictions).", aiE_quota: "Free limit reached for now. Wait a minute (or until tomorrow) and try again.",
+  aiE_region: "Google does not allow the free Gemini API from this country/network. Try with mobile data or a different network.", aiE_net: "Could not reach Google. Check the internet and try again.",
+  aiE_model: "No Gemini model is available for this key. Create a new key in AI Studio.", aiE_other: "Google returned an error." });
+Object.assign(T.ml, { aiChecking: "കീ പരിശോധിക്കുന്നു…", aiWorksWith: "ശരിയായി പ്രവർത്തിക്കുന്നു. ഉപയോഗിക്കുന്നത്", aiWhy: "കാരണം:", aiE_key: "കീ തെറ്റാണ് അല്ലെങ്കിൽ മുഴുവൻ copy ആയിട്ടില്ല. AI Studio-യിൽ നിന്ന് വീണ്ടും copy ചെയ്ത് paste ചെയ്യുക (AIza എന്ന് തുടങ്ങും).",
+  aiE_perm: "ഈ കീ ഇതിന് അനുവദിച്ചിട്ടില്ല. AI Studio-യിൽ “Create API key” അമർത്തി പുതിയ കീ ഉണ്ടാക്കി അത് ഉപയോഗിക്കുക.", aiE_quota: "ഇപ്പോഴത്തെ free limit കഴിഞ്ഞു. ഒരു മിനിറ്റ് (അല്ലെങ്കിൽ നാളെ വരെ) കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
+  aiE_region: "ഈ രാജ്യത്ത്/നെറ്റ്‌വർക്കിൽ നിന്ന് Google free Gemini അനുവദിക്കുന്നില്ല. Mobile data അല്ലെങ്കിൽ മറ്റൊരു WiFi-യിൽ ശ്രമിക്കുക.", aiE_net: "Google-ലേക്ക് എത്താനായില്ല. Internet ഉണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കുക.",
+  aiE_model: "ഈ കീക്ക് Gemini model ഒന്നും കിട്ടുന്നില്ല. AI Studio-യിൽ പുതിയ കീ ഉണ്ടാക്കുക.", aiE_other: "Google ഒരു error തന്നു." });
+const cleanKey = (k) => String(k || "").replace(/[\s"'`]/g, "");
+const GBASE = "https://generativelanguage.googleapis.com/v1beta";
+function geminiErr(status, j, fallback) {
+  const msg = (j && j.error && j.error.message) || fallback || ""; const st = (j && j.error && j.error.status) || "";
+  const e = new Error(msg || "HTTP " + status); e.raw = msg;
+  e.code = /API key not valid|API_KEY_INVALID|invalid api key/i.test(msg) || status === 400 && /key/i.test(msg) ? "bad_key"
+    : /location is not supported|not supported in your country|FAILED_PRECONDITION/i.test(msg + st) ? "region"
+    : status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg + st) ? "rate_limited"
+    : status === 403 || /PERMISSION_DENIED|SERVICE_DISABLED|has not been used|blocked/i.test(msg + st) ? "perm"
+    : status === 404 ? "model" : "http";
+  return e;
+}
+/* list the models this key can use; newest "flash" first */
+async function geminiModels(key, force) {
+  const c = S.settings.gemModels;
+  if (!force && c && c.key === key.slice(-6) && Date.now() - c.at < 864e5 && c.list.length) return c.list;
+  let r; try { r = await fetch(`${GBASE}/models?pageSize=200`, { headers: { "x-goog-api-key": key } }); } catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw geminiErr(r.status, j);
+  const ver = (n) => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+  const list = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, ""))
+    .filter((n) => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|audio|live|embedding|exp|preview|thinking/.test(n))
+    .sort((a, b) => (/lite/.test(a) - /lite/.test(b)) || ver(b) - ver(a) || (/latest/.test(b) - /latest/.test(a)));
+  S.settings.gemModels = { key: key.slice(-6), at: Date.now(), list }; DB.saveSettings();
+  return list;
+}
+gemini = async function (parts, { json = true, temperature = 0.9 } = {}) {
+  const key = cleanKey(S.settings.geminiKey); if (key !== S.settings.geminiKey) { S.settings.geminiKey = key; DB.saveSettings(); }
+  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code !== "http" && e.code !== "model") throw e; }
+  const tryList = [...new Set([S.settings.geminiModel, ...models, ...GEMINI_MODELS].filter(Boolean))]; let lastErr;
+  for (const m of tryList.slice(0, 6)) {
+    let r; try { r = await fetch(`${GBASE}/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) } }) }); }
+    catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = geminiErr(r.status, j); if (e.code === "model" || r.status === 404 || (r.status === 400 && !/key/i.test(e.raw))) { lastErr = e; if (S.settings.geminiModel === m) S.settings.geminiModel = ""; continue; } throw e; }
+    if (S.settings.geminiModel !== m) { S.settings.geminiModel = m; DB.saveSettings(); }
+    return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  }
+  const e = lastErr || new Error("no model"); e.code = e.code === "http" || !e.code ? "model" : e.code; throw e;
+};
+const aiErrText = (e) => t({ bad_key: "aiE_key", perm: "aiE_perm", rate_limited: "aiE_quota", region: "aiE_region", net: "aiE_net", model: "aiE_model" }[e && e.code] || "aiE_other");
+A.saveAiKey = () => { const i = $("#sAiKey"); S.settings.geminiKey = cleanKey(i && i.value); if (i) i.value = S.settings.geminiKey; S.settings.geminiModel = ""; S.settings.gemModels = null; DB.saveSettings(); toast(t("aiKeySaved")); };
+A.testAiKey = async (el) => {
+  A.saveAiKey(); const box = $("#aiStatus"); if (!S.settings.geminiKey) return; el.disabled = true;
+  if (box) { box.className = "aistatus"; box.textContent = t("aiChecking"); }
+  try {
+    const out = await gemini([{ text: "Reply with the single word OK" }], { json: false, temperature: 0 });
+    if (box) { box.className = "aistatus ok"; box.textContent = `✓ ${t("aiWorksWith")} ${S.settings.geminiModel}`; } toast(t("aiOk"));
+  } catch (e) {
+    console.warn(e); if (box) { box.className = "aistatus bad"; box.innerHTML = `<b>✗ ${esc(aiErrText(e))}</b>${e.raw || e.message ? `<small>${esc(t("aiWhy"))} ${esc(String(e.raw || e.message).slice(0, 220))}</small>` : ""}`; }
+  }
+  el.disabled = false;
+};
+const _aiSettingsHtml = aiSettingsHtml;
+aiSettingsHtml = function () { const h = _aiSettingsHtml(); return h ? h.replace("</section>", `<div id="aiStatus" class="aistatus${S.settings.geminiModel ? " ok" : ""}">${S.settings.geminiModel ? `✓ ${esc(t("aiWorksWith"))} ${esc(S.settings.geminiModel)}` : ""}</div></section>`) : h; };
 </script></body></html>
