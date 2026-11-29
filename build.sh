@@ -6,7 +6,7 @@ head() { cat <<'H'
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#c94d76">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Manrope:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap">
 H
 }
 body() { cat <<'B'

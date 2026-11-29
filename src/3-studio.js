@@ -216,7 +216,7 @@ async function orderCard(o) {
   y = Math.max(y, 860) + 20;
   [[t("price"), rupee(o.price)], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
     const bx = 150 + i * 265; x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, 245, 150, 28); x.fill();
-    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "700 44px Manrope, sans-serif"; x.fillText(v, bx + 26, y + 112);
+    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "400 46px 'DM Serif Display', Georgia, serif"; x.fillText(v, bx + 26, y + 112);
   });
   x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));

@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#c94d76">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=Manrope:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Chettan+2:wght@400;600;700;800&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,600;1,6..96,500&family=DM+Serif+Display&family=Manrope:wght@400;600;700;800&display=swap">
 <style>
 /* Layout concept: a phone-first atelier. Soft aurora silk behind frosted-glass panels,
    a bento dashboard, a floating glass dock at the bottom. Rose, lilac and gold thread accents. */
@@ -385,6 +385,10 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .wa-btn.hot { background: #1faa59; color: #fff; border-color: #1faa59; box-shadow: 0 10px 22px -12px #1faa59; }
 .wa-btn.hot svg { color: #fff; }
 .wa-btn small { position: absolute; top: -7px; right: 8px; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--ok); color: #fff; }
+/* number face: one token for every figure (money, counts, countdowns, measurements) */
+:root { --f-num: "DM Serif Display", "Bodoni Moda", Georgia, serif; }
+.tile .big, .tile.hero .cd b { font-family: var(--f-num); font-weight: 400; }
+.money b, .mtable b, .mf input, .stlist b { font-family: var(--f-num); font-weight: 400; }
 </style>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -1182,7 +1186,7 @@ async function orderCard(o) {
   y = Math.max(y, 860) + 20;
   [[t("price"), rupee(o.price)], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
     const bx = 150 + i * 265; x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, 245, 150, 28); x.fill();
-    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "700 44px Manrope, sans-serif"; x.fillText(v, bx + 26, y + 112);
+    x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(k, bx + 26, y + 50); x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; x.font = "400 46px 'DM Serif Display', Georgia, serif"; x.fillText(v, bx + 26, y + 112);
   });
   x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
