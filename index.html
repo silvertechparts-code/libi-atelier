@@ -587,6 +587,31 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .forord { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 14px; border-radius: 14px; background: var(--field); border: 1px dashed var(--line); font-size: 13.5px; color: var(--muted); }
 .forord b { color: var(--ink); }
 .forord svg { width: 18px; height: 18px; color: var(--rose); flex: none; }
+/* scan from book */
+.scanbar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin: 0 0 12px; border-radius: 18px; color: var(--ink); font: inherit; text-align: left; border: 1px solid var(--glass-brd); }
+.scanbar > svg { width: 30px; height: 30px; color: var(--rose); flex: none; }
+.scanbar span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.scanbar b { font-weight: 800; font-size: 14.5px; }
+.scanbar small { color: var(--muted); font-size: 12.5px; }
+.scanbar i { font-style: normal; font-size: 22px; color: var(--muted); }
+.scanhero { display: grid; place-items: center; width: 84px; height: 84px; margin: 6px auto 10px; border-radius: 26px; background: linear-gradient(135deg, var(--blob1), var(--blob2)); color: var(--rose); }
+.scanhero svg { width: 44px; height: 44px; }
+.scanbusy { position: relative; overflow: hidden; text-align: center; }
+.scanbusy img { width: 100%; max-height: 52vh; object-fit: contain; border-radius: 14px; opacity: .85; }
+.scanbusy p { font-weight: 700; margin: 12px 0 2px; }
+.scanline { position: absolute; left: 16px; right: 16px; top: 16px; height: 3px; border-radius: 3px; background: var(--rose); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--rose) 55%, transparent); animation: scanmove 1.8s ease-in-out infinite alternate; }
+@keyframes scanmove { from { transform: translateY(0); } to { transform: translateY(48vh); } }
+.scanthumb { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border-radius: 18px; margin-bottom: 12px; color: var(--ink); font: inherit; font-weight: 700; border: 1px solid var(--glass-brd); }
+.scanthumb img { width: 54px; height: 54px; object-fit: cover; border-radius: 12px; }
+.scancard.off { opacity: .5; }
+.scaninc { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+.scaninc input { width: 20px; height: 20px; accent-color: var(--rose); }
+.scanmatch { font-size: 12.5px; padding: 6px 10px; border-radius: 10px; background: var(--field); color: var(--muted); margin-bottom: 12px; display: inline-block; }
+.scanmatch.ex { color: var(--ok); }
+.scanm { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scanm label { display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; border-radius: 12px; background: var(--field); border: 1px solid var(--line); min-width: 0; }
+.scanm small { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scanm input { border: 0; background: transparent; font-family: var(--f-num); font-size: 19px; color: var(--ink); width: 100%; padding: 0; outline: none; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -1767,12 +1792,12 @@ async function designFromJson(txt) {
     colors: Array.isArray(j.colors) ? j.colors.slice(0, 6).map(String) : [], photoPrompt: String(j.photoPrompt || "").slice(0, 400), image };
 }
 const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
-async function gemini(parts, { json = true } = {}) {
+async function gemini(parts, { json = true, temperature = 0.9 } = {}) {
   const key = S.settings.geminiKey; let lastErr;
   for (const m of [S.settings.geminiModel, ...GEMINI_MODELS].filter(Boolean)) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.9, ...(json ? { responseMimeType: "application/json" } : {}) } }) });
+      body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) } }) });
     if (r.status === 404) { lastErr = new Error("model " + m); continue; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error((j.error && j.error.message) || "HTTP " + r.status); e.code = r.status === 429 ? "rate_limited" : r.status === 400 || r.status === 403 ? "bad_key" : "http"; throw e; }
@@ -3114,4 +3139,126 @@ VIEWS.txnForm = (p) => {
 const _ledgerX = ledger;
 ledger = function () { return _ledgerX().map((e) => { if (e.txnId && !e.note) { const x = S.txns.find((y) => y.id === e.txnId); const o = x && x.orderId && S.orders.find((y) => y.id === x.orderId); if (o) e.note = orderLabel(o); } return e; }); };
 Object.assign(A, { oExp: (el) => go("txnForm", { g: "expense", oid: el.dataset.id }) });
+/* ============ scan an old notebook page: AI reads the handwriting, she checks it, then it is saved ============ */
+Object.assign(ICON, { scan: I('<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7 12h10"/>') });
+Object.assign(T.en, { scanBook: "Scan from book", scanSub: "Take a photo of your old measurement book. The app reads it and fills in the customers for you to check.",
+  scanTake: "Take photo", scanPick: "Choose from gallery", scanReading: "Reading the page… this takes about 20 seconds", scanCheck: "Check and save", scanNone: "Could not find any customer on this page. Try a clearer photo in good light.",
+  scanNeedKey: "To read photos, add the free Gemini key in Settings → AI first.", scanGoSet: "Open Settings", scanInclude: "Save this one", scanExisting: "Already in the app, measurements will be added to", scanNew: "New customer",
+  scanSaveAll: "Save all", scanSaved: "customers saved", scanTip: "Tip: one page at a time, flat, in daylight, the whole page in the photo.", fromBook: "From book", scanMore: "Scan another page", morePlus: "+ more" });
+Object.assign(T.ml, { scanBook: "ബുക്കിൽ നിന്ന് സ്കാൻ", scanSub: "പഴയ അളവ് ബുക്കിന്റെ ഫോട്ടോ എടുക്കൂ. App അത് വായിച്ച് കസ്റ്റമർ വിവരങ്ങൾ നിറയ്ക്കും, നിങ്ങൾ ഒന്ന് നോക്കി save ചെയ്താൽ മതി.",
+  scanTake: "ഫോട്ടോ എടുക്കുക", scanPick: "ഗാലറിയിൽ നിന്ന്", scanReading: "പേജ് വായിക്കുന്നു… ഏകദേശം 20 സെക്കൻഡ്", scanCheck: "നോക്കി save ചെയ്യുക", scanNone: "ഈ പേജിൽ കസ്റ്റമറെ കണ്ടെത്താനായില്ല. നല്ല വെളിച്ചത്തിൽ വ്യക്തമായ ഫോട്ടോ എടുത്ത് നോക്കൂ.",
+  scanNeedKey: "ഫോട്ടോ വായിക്കാൻ ആദ്യം Settings → AI-ൽ free Gemini key ചേർക്കണം.", scanGoSet: "Settings തുറക്കുക", scanInclude: "ഇത് save ചെയ്യുക", scanExisting: "ഇതിനകം app-ൽ ഉണ്ട്, അളവുകൾ ഇതിൽ ചേർക്കും:", scanNew: "പുതിയ കസ്റ്റമർ",
+  scanSaveAll: "എല്ലാം save ചെയ്യുക", scanSaved: "കസ്റ്റമർമാരെ save ചെയ്തു", scanTip: "ടിപ്പ്: ഒരു സമയം ഒരു പേജ്, നിരപ്പായി വെച്ച്, പകൽ വെളിച്ചത്തിൽ, പേജ് മുഴുവൻ ഫോട്ടോയിൽ വരണം.", fromBook: "ബുക്കിൽ നിന്ന്", scanMore: "അടുത്ത പേജ് സ്കാൻ ചെയ്യുക", morePlus: "+ കൂടുതൽ" });
+
+const ALL_MKEYS = [...new Set(Object.values(GARMENTS).flatMap((g) => g.keys))];
+function scanPrompt() {
+  return `You are reading a photo of a ladies' tailor's handwritten measurement notebook from Kerala/Oman. Text may be English, Malayalam or mixed, with abbreviations.
+Find EVERY customer entry on the page. Reply with JSON only, in this exact shape:
+{"customers":[{"name":"","phone":"","notes":"","garment":"churidar|top|gown|frock|other","unit":"in|cm","date":"YYYY-MM-DD or empty","measurements":{"key":number}}]}
+Rules:
+- name: as written; if written in Malayalam, give it in English letters (e.g. ഫാത്തിമ -> Fathima).
+- phone: digits only, as written (Oman numbers are often 8 digits). Empty if none.
+- garment: churidar (churidar/salwar/pant set), top (top/kurti/blouse-top), gown (gown/anarkali/long frock for adults), frock (kids' frock), else other.
+- unit: "in" unless clearly centimetres.
+- measurements: only these keys: ${ALL_MKEYS.join(", ")}.
+  Common abbreviations: L / Len / നീളം = topLength (fullLength for gown or frock); Sh / തോൾ = shoulder; Ch / B / Bust / ചെസ്റ്റ് = chest; UB = underBust; W / അര = waist; H / Seat / ഹിപ്പ് = hip; AH / Arm = armhole; SL / കൈ നീളം = sleeveLen; SR / Sl.R / കൈ വണ്ണം = sleeveRound; FN / F.Neck = neckFront; BN / B.Neck = neckBack; N = neckRound; Pant L / Bottom = bottomLength; Th = thigh; K = knee; Ankle / Mohri / Bottom round = ankle.
+  Fractions like 32½ or 32 1/2 become 32.5. Skip any value you cannot read; do not guess.
+- notes: anything else useful for that customer (style, colour, price, remarks), short.
+If there is no customer on the page, reply {"customers":[]}.`;
+}
+function fracNum(v) {
+  const s = String(v).replace(",", ".").replace("½", " 1/2").replace("¼", " 1/4").replace("¾", " 3/4").trim(); const m = s.match(/^(\d+(?:\.\d+)?)(?:\s+(\d+)\/(\d+))?/);
+  return m ? +m[1] + (m[2] ? +m[2] / +m[3] : 0) : NaN;
+}
+function parseScan(txt) {
+  const s = String(txt || ""); const j = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+  return (j.customers || []).map((c) => {
+    const g = GARMENTS[c.garment] ? c.garment : "other"; const vals = {};
+    Object.entries(c.measurements || {}).forEach(([k, v]) => { const n = fracNum(v); if (ALL_MKEYS.includes(k) && n > 0 && n < 400) vals[k] = String(Math.round(n * 100) / 100); });
+    return { on: true, name: String(c.name || "").trim().slice(0, 60), phone: String(c.phone || "").replace(/[^\d+]/g, "").slice(0, 16), notes: String(c.notes || "").slice(0, 300),
+      garment: g, unit: c.unit === "cm" ? "cm" : "in", date: /^\d{4}-\d{2}-\d{2}$/.test(c.date || "") ? c.date : isoDate(), vals };
+  }).filter((c) => c.name || Object.keys(c.vals).length);
+}
+const canScan = () => !!((Cap.sample && Cap.imgOk) || (HOSTED() && S.settings.geminiKey));
+async function readPage(dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  if (Cap.sample && Cap.imgOk) return parseScan((await Cap.sample(scanPrompt(), { images: [blob], modelTier: "default" })).text);
+  return parseScan(await gemini([{ text: scanPrompt() }, { inline_data: { mime_type: "image/jpeg", data: await blobToB64(blob) } }], { temperature: 0.1 }));
+}
+const digits = (s) => String(s || "").replace(/\D/g, "");
+function matchCust(it) {
+  const ph = digits(it.phone).slice(-8);
+  return (ph.length >= 7 && S.customers.find((c) => digits(c.phone).slice(-8) === ph)) || (it.name && S.customers.find((c) => c.name.trim().toLowerCase() === it.name.trim().toLowerCase())) || null;
+}
+
+function vScan(p) {
+  const head = topbar(esc(t("scanBook")));
+  if (p.busy) return `${head}<section class="glass card scanbusy">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : ""}<div class="scanline"></div><p>${esc(t("scanReading"))}</p></section>`;
+  if (!p.items) return `${head}<section class="glass card"><div class="scanhero">${ICON.scan}</div><p class="sub" style="text-align:center">${esc(t("scanSub"))}</p>
+    ${p.err ? `<p class="warnline">${esc(p.err)}</p>` : ""}
+    ${canScan() ? `<div class="btnrow mt"><button class="btn" data-act="scanShot" data-cap="1">${ICON.camera}${esc(t("scanTake"))}</button><button class="btn ghost" data-act="scanShot">${ICON.image || ICON.camera}${esc(t("scanPick"))}</button></div>
+      <p class="sub mt" style="font-size:12.5px">${esc(t("scanTip"))}</p>`
+    : `<p class="warnline">${esc(t("scanNeedKey"))}</p><button class="btn block mt" data-act="go" data-v="settings">${esc(t("scanGoSet"))}</button>`}</section>`;
+  const cards = p.items.map((it, i) => {
+    const ex = matchCust(it); const keys = [...new Set([...GARMENTS[it.garment].keys, ...Object.keys(it.vals)])];
+    return `<section class="glass card scancard${it.on ? "" : " off"}" data-i="${i}">
+      <label class="scaninc"><input type="checkbox" data-f="on" ${it.on ? "checked" : ""}> ${esc(t("scanInclude"))}</label>
+      <div class="scanmatch ${ex ? "ex" : ""}">${ex ? `${esc(t("scanExisting"))} <b>${esc(ex.name)}</b>` : esc(t("scanNew"))}</div>
+      <div class="grid2"><div class="field"><label>${esc(t("name"))}</label><input class="input" data-f="name" value="${esc(it.name)}"></div>
+        <div class="field"><label>${esc(t("phone"))}</label><input class="input" data-f="phone" inputmode="tel" value="${esc(it.phone)}"></div></div>
+      <div class="grid2"><div class="field"><label>${esc(t("garment"))}</label><select class="input" data-f="garment">${Object.keys(GARMENTS).map((g) => `<option value="${g}" ${g === it.garment ? "selected" : ""}>${esc(gName(g))}</option>`).join("")}</select></div>
+        <div class="field"><label>${esc(t("date"))}</label><input class="input" type="date" data-f="date" value="${esc(it.date)}"></div></div>
+      <div class="scanm">${keys.map((k) => `<label><small>${esc(mLabel(k))}</small><input inputmode="decimal" data-k="${k}" value="${esc(it.vals[k] || "")}"></label>`).join("")}</div>
+      <div class="field mt"><label>${esc(t("notes"))}</label><input class="input" data-f="notes" value="${esc(it.notes)}"></div></section>`;
+  }).join("");
+  return `${head}${p.photo ? `<button class="scanthumb glass" data-act="viewImg" data-src="${esc(p.photo)}"><img src="${esc(p.photo)}" alt=""><span>${esc(t("scanCheck"))} · ${p.items.length}</span></button>` : ""}
+    ${p.items.length ? cards : `<section class="glass card"><p class="warnline">${esc(t("scanNone"))}</p></section>`}
+    <div class="btnrow mt">${p.items.length ? `<button class="btn" data-act="scanSave">${ICON.check}${esc(t("scanSaveAll"))}</button>` : ""}<button class="btn ghost" data-act="scanAgain">${ICON.scan}${esc(t("scanMore"))}</button></div>`;
+}
+function syncScan(p) {
+  if (!p.items) return;
+  $$(".scancard").forEach((el) => { const it = p.items[+el.dataset.i]; if (!it) return;
+    $$("[data-f]", el).forEach((f) => { it[f.dataset.f] = f.type === "checkbox" ? f.checked : f.value.trim(); });
+    $$("[data-k]", el).forEach((f) => { const v = f.value.trim(); if (v) it.vals[f.dataset.k] = v; else delete it.vals[f.dataset.k]; }); });
+}
+Object.assign(VIEWS, { scan: vScan });
+Object.assign(TABS, { scan: "customers" });
+Object.assign(A, {
+  scanShot: async (el) => {
+    const p = cur().p; const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.className = "hidden-input"; if (el.dataset.cap) inp.setAttribute("capture", "environment");
+    const file = await new Promise((r) => { inp.onchange = () => r(inp.files[0]); document.body.appendChild(inp); inp.click(); }); inp.remove(); if (!file) return;
+    p.photo = await readImage(file, 2000, 0.85); p.busy = true; p.err = ""; R.dir = "none"; render();
+    try { p.items = await readPage(p.photo); }
+    catch (e) { console.warn(e); p.items = null; p.err = e && e.code === "bad_key" ? t("aiBad") : e && e.code === "rate_limited" ? (S.settings.lang === "ml" ? "കുറച്ച് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ" : "Busy right now, try again in a minute") : t("tryAgain"); }
+    p.busy = false; if (cur().v === "scan") { R.dir = "none"; render(); }
+  },
+  scanAgain: () => { const p = cur().p; p.items = null; p.photo = ""; p.err = ""; R.dir = "none"; render(); },
+  scanSave: () => {
+    const p = cur().p; syncScan(p); let n = 0;
+    p.items.filter((it) => it.on && it.name).forEach((it) => {
+      let c = matchCust(it);
+      if (!c) { c = { id: uid(), createdAt: Date.now(), name: it.name, phone: it.phone, notes: it.notes, kid: it.garment === "frock", photo: "" }; DB.put("customers", c); }
+      else if (!c.phone && it.phone) { c.phone = it.phone; DB.put("customers", c); }
+      if (Object.keys(it.vals).length) DB.put("measurements", { id: uid(), createdAt: Date.now(), customerId: c.id, garment: it.garment, unit: it.unit, values: { ...it.vals }, date: it.date || isoDate(), notes: [t("fromBook"), it.notes].filter(Boolean).join(" · ") });
+      n++;
+    });
+    vibe(); toast(`${n} ${t("scanSaved")}`); go("customers", {}, { root: true });
+  },
+});
+const _after9 = after;
+after = function (v, p) {
+  _after9(v, p);
+  if (v === "scan" && p.items) {
+    $$(".scancard").forEach((el) => {
+      const sel = $("[data-f=garment]", el); if (sel) sel.onchange = () => { syncScan(p); R.dir = "none"; render(); };
+      const cb = $("[data-f=on]", el); if (cb) cb.onchange = () => el.classList.toggle("off", !cb.checked);
+      $$("[data-f=name],[data-f=phone]", el).forEach((f) => f.onchange = () => { syncScan(p); const it = p.items[+el.dataset.i]; const ex = matchCust(it); const m = $(".scanmatch", el); m.classList.toggle("ex", !!ex); m.innerHTML = ex ? `${esc(t("scanExisting"))} <b>${esc(ex.name)}</b>` : esc(t("scanNew")); });
+    });
+  }
+};
+/* entry points: Customers page and the + sheet */
+const _vCustomersS = VIEWS.customers;
+VIEWS.customers = (p) => _vCustomersS(p)
+  .replace(`<button class="iconbtn" data-act="go" data-v="custForm"`, `<button class="iconbtn" data-act="go" data-v="scan" aria-label="${esc(t("scanBook"))}">${ICON.scan}</button><button class="iconbtn" data-act="go" data-v="custForm"`)
+  .replace(`<div class="list stagger" id="custList">`, `<button class="scanbar glass" data-act="go" data-v="scan">${ICON.scan}<span><b>${esc(t("scanBook"))}</b><small>${esc(S.settings.lang === "ml" ? "പഴയ ബുക്കിലെ കസ്റ്റമർമാരെ ഫോട്ടോ എടുത്ത് ചേർക്കാം" : "Add customers from your old book with a photo")}</small></span><i>›</i></button><div class="list stagger" id="custList">`);
 </script></body></html>
