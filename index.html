@@ -3316,11 +3316,11 @@ VIEWS.customers = (p) => _vCustomersS(p)
 Object.assign(T.en, { aiChecking: "Checking the key…", aiWorksWith: "Works. Using", aiWhy: "Why:", aiE_key: "The key is wrong or incomplete. Copy it again from AI Studio (it starts with AQ. or AIza) and paste it.",
   aiE_perm: "The key is blocked for this use. In AI Studio, create a new key with “Create API key” and use that one (no restrictions).", aiE_quota: "Free limit reached for now. Wait a minute (or until tomorrow) and try again.",
   aiE_region: "Google does not allow the free Gemini API from this country/network. Try with mobile data or a different network.", aiE_net: "Could not reach Google. Check the internet and try again.",
-  aiE_model: "No Gemini model is available for this key. Create a new key in AI Studio.", aiE_other: "Google returned an error." });
+  aiE_model: "No Gemini model is available for this key. Create a new key in AI Studio.", aiE_other: "Google returned an error.", aiE_busy: "The key is fine. Google's AI is very busy right now, try again in a few minutes." });
 Object.assign(T.ml, { aiChecking: "കീ പരിശോധിക്കുന്നു…", aiWorksWith: "ശരിയായി പ്രവർത്തിക്കുന്നു. ഉപയോഗിക്കുന്നത്", aiWhy: "കാരണം:", aiE_key: "കീ തെറ്റാണ് അല്ലെങ്കിൽ മുഴുവൻ copy ആയിട്ടില്ല. AI Studio-യിൽ നിന്ന് വീണ്ടും copy ചെയ്ത് paste ചെയ്യുക (AQ. അല്ലെങ്കിൽ AIza എന്ന് തുടങ്ങും).",
   aiE_perm: "ഈ കീ ഇതിന് അനുവദിച്ചിട്ടില്ല. AI Studio-യിൽ “Create API key” അമർത്തി പുതിയ കീ ഉണ്ടാക്കി അത് ഉപയോഗിക്കുക.", aiE_quota: "ഇപ്പോഴത്തെ free limit കഴിഞ്ഞു. ഒരു മിനിറ്റ് (അല്ലെങ്കിൽ നാളെ വരെ) കാത്തിരുന്ന് വീണ്ടും ശ്രമിക്കുക.",
   aiE_region: "ഈ രാജ്യത്ത്/നെറ്റ്‌വർക്കിൽ നിന്ന് Google free Gemini അനുവദിക്കുന്നില്ല. Mobile data അല്ലെങ്കിൽ മറ്റൊരു WiFi-യിൽ ശ്രമിക്കുക.", aiE_net: "Google-ലേക്ക് എത്താനായില്ല. Internet ഉണ്ടോ എന്ന് നോക്കി വീണ്ടും ശ്രമിക്കുക.",
-  aiE_model: "ഈ കീക്ക് Gemini model ഒന്നും കിട്ടുന്നില്ല. AI Studio-യിൽ പുതിയ കീ ഉണ്ടാക്കുക.", aiE_other: "Google ഒരു error തന്നു." });
+  aiE_model: "ഈ കീക്ക് Gemini model ഒന്നും കിട്ടുന്നില്ല. AI Studio-യിൽ പുതിയ കീ ഉണ്ടാക്കുക.", aiE_other: "Google ഒരു error തന്നു.", aiE_busy: "Key ശരിയാണ്. Google-ന്റെ AI ഇപ്പോൾ വളരെ തിരക്കിലാണ്, കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക." });
 const cleanKey = (k) => String(k || "").replace(/[\s"'`]/g, "");
 const GBASE = "https://generativelanguage.googleapis.com/v1beta";
 /* new AI Studio keys start with "AQ." instead of "AIza"; send the key in the header, and if Google refuses, once more as ?key= (never both) */
@@ -3336,6 +3336,7 @@ function geminiErr(status, j, fallback) {
     : /location is not supported|not supported in your country|FAILED_PRECONDITION/i.test(msg + st) ? "region"
     : status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(msg + st) ? "rate_limited"
     : status === 403 || /PERMISSION_DENIED|SERVICE_DISABLED|has not been used|blocked/i.test(msg + st) ? "perm"
+    : status === 503 || status === 500 || status === 502 || status === 504 || /high demand|overloaded|UNAVAILABLE|try again later/i.test(msg + st) ? "busy"
     : status === 404 ? "model" : "http";
   return e;
 }
@@ -3361,13 +3362,19 @@ gemini = async function (parts, { json = true, temperature = 0.9 } = {}) {
       body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) } }) }); }
     catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = geminiErr(r.status, j); if (e.code === "model" || r.status === 404 || (r.status === 400 && !/key/i.test(e.raw))) { lastErr = e; if (S.settings.geminiModel === m) S.settings.geminiModel = ""; continue; } throw e; }
+    if (!r.ok) { const e = geminiErr(r.status, j);
+      if (e.code === "busy") { lastErr = e; continue; } // this model is overloaded right now: try the next one
+      if (e.code === "model" || r.status === 404 || (r.status === 400 && !/key/i.test(e.raw))) { lastErr = e; if (S.settings.geminiModel === m) S.settings.geminiModel = ""; continue; } throw e; }
     if (S.settings.geminiModel !== m) { S.settings.geminiModel = m; DB.saveSettings(); }
     return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
   }
   const e = lastErr || new Error("no model"); e.code = e.code === "http" || !e.code ? "model" : e.code; throw e;
 };
-const aiErrText = (e) => t({ bad_key: "aiE_key", perm: "aiE_perm", rate_limited: "aiE_quota", region: "aiE_region", net: "aiE_net", model: "aiE_model" }[e && e.code] || "aiE_other");
+const _geminiOnce = gemini;
+gemini = async function (parts, opts) {
+  for (let i = 0; ; i++) { try { return await _geminiOnce(parts, opts); } catch (e) { if (e.code !== "busy" || i >= 2) throw e; await new Promise((r) => setTimeout(r, 2500 * (i + 1))); } }
+};
+const aiErrText = (e) => t({ bad_key: "aiE_key", perm: "aiE_perm", rate_limited: "aiE_quota", busy: "aiE_busy", region: "aiE_region", net: "aiE_net", model: "aiE_model" }[e && e.code] || "aiE_other");
 A.saveAiKey = () => { const i = $("#sAiKey"); S.settings.geminiKey = cleanKey(i && i.value); if (i) i.value = S.settings.geminiKey; S.settings.geminiModel = ""; S.settings.gemModels = null; DB.saveSettings(); toast(t("aiKeySaved")); };
 A.testAiKey = async (el) => {
   A.saveAiKey(); const box = $("#aiStatus"); if (!S.settings.geminiKey) return; el.disabled = true;
