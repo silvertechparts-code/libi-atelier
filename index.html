@@ -553,6 +553,40 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .igbtn { text-decoration: none; } .igbtn svg { width: 18px; height: 18px; }
 .brand .brandlogo { display: block; width: auto; margin: -2px 0 2px; filter: drop-shadow(0 2px 6px rgba(90,40,80,.12)); }
 .lock .brand .brandlogo { margin: 0 auto 6px; }
+/* money details */
+.tile .chev { float: right; opacity: .55; font-size: 16px; line-height: 1; }
+.mstep { display: flex; align-items: center; justify-content: space-between; padding: 6px; border-radius: 18px; margin-bottom: 12px; }
+.mstep b { font-weight: 700; font-size: 15px; }
+.mstep .iconbtn { font-size: 22px; font-weight: 700; }
+.mstep .iconbtn[disabled] { opacity: .3; }
+.calc { display: flex; flex-direction: column; gap: 8px; }
+.calc > button, .calc .tot { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); color: var(--ink); font: inherit; font-weight: 700; text-align: left; }
+.calc b { font-family: var(--f-num); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
+.calc .tot { background: transparent; border-style: dashed; }
+.calc .tot b { font-size: 28px; }
+.calc .sub b { font-family: var(--f-num); font-size: 16px; }
+.ptable { display: flex; flex-direction: column; gap: 4px; }
+.ptable > div, .ptable > button { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 6px; align-items: center; padding: 9px 10px; border-radius: 12px; font: inherit; color: var(--ink); background: transparent; border: 1px solid transparent; text-align: right; }
+.ptable > button.on { background: var(--field); border-color: var(--line); }
+.ptable .phd { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ptable span { text-align: left; font-weight: 700; font-size: 13px; }
+.ptable b { font-family: var(--f-num); font-weight: 400; font-size: 15px; font-variant-numeric: tabular-nums; }
+.mdhero { display: flex; flex-direction: column; gap: 2px; }
+.mdhero .big { font-family: var(--f-num); font-weight: 400; font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.mdhero .big small { font-family: var(--f-body); font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 5px; }
+.mdhero .sub { font-size: 13px; }
+/* order expenses */
+.oexp { display: flex; flex-direction: column; gap: 8px; }
+.oexp > button { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: var(--field); border: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; }
+.oexp .ci { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--glass-strong); }
+.oexp .ci svg { width: 18px; height: 18px; }
+.oexp .cn { min-width: 0; display: flex; flex-direction: column; }
+.oexp .cn b { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oexp .cn small { font-size: 12px; color: var(--muted); }
+.oexp em { font-style: normal; font-family: var(--f-num); font-size: 17px; color: var(--warn); font-variant-numeric: tabular-nums; }
+.forord { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 14px; border-radius: 14px; background: var(--field); border: 1px dashed var(--line); font-size: 13.5px; color: var(--muted); }
+.forord b { color: var(--ink); }
+.forord svg { width: 18px; height: 18px; color: var(--rose); flex: none; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -888,7 +922,8 @@ const TABS = { home: "home", customers: "customers", customer: "customers", cust
 const custById = (id) => S.customers.find((c) => c.id === id);
 const initials = (n) => String(n || "?").trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase() || "?";
 const ava = (c, cls = "") => c && c.photo ? `<div class="ava ${cls}" style="background-image:${esc(cssUrl(c.photo))}"></div>` : `<div class="ava ${cls}">${esc(initials(c && c.name))}</div>`;
-const balance = (o) => Math.max(0, num(o.price) - num(o.advance) - num(o.paid));
+const orderTotal = (o) => num(o.price) + (typeof orderExpSum === "function" ? orderExpSum(o.id) : 0);
+const balance = (o) => Math.max(0, orderTotal(o) - num(o.advance) - num(o.paid));
 const activeOrders = () => S.orders.filter((o) => o.status !== "delivered");
 const sampleTag = (x) => (x && x.sample ? `<span class="sample-tag">${esc(t("sampleTag"))}</span>` : "");
 function dueChip(o) {
@@ -1354,7 +1389,7 @@ async function orderCard(o) {
   rows.forEach(([k, v]) => { x.fillStyle = "#7a687c"; x.font = `700 21px ${sans}`; x.fillText(k.toUpperCase(), 150, y); x.fillStyle = "#2a1c2c"; x.font = `700 32px ${sans}`; const ny = wrapText(x, String(v), 150, y + 40, hasPh ? 400 : 780, 40); y = (ny || y + 40) + 62; });
   y = Math.max(y, 880);
   const bw = (W - 300 - 2 * 20) / 3;
-  [[t("price"), rupee(o.price)], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
+  [[t("total"), rupee(orderTotal(o))], [t("advance"), rupee(num(o.advance) + num(o.paid))], [t("balance"), rupee(balance(o))]].forEach(([k, v], i) => {
     const bx = 150 + i * (bw + 20); x.fillStyle = "rgba(255,255,255,.85)"; roundRect(x, bx, y, bw, 130, 26); x.fill();
     x.fillStyle = "#7a687c"; x.font = `700 21px ${sans}`; x.fillText(k.toUpperCase(), bx + 24, y + 46);
     x.fillStyle = i === 2 ? "#b98a34" : "#2a1c2c"; let fs = 38; do { x.font = `400 ${fs}px 'DM Serif Display', Georgia, serif`; fs -= 2; } while (x.measureText(v).width > bw - 48 && fs > 20); x.fillText(v, bx + 24, y + 100);
@@ -2543,15 +2578,17 @@ async function billPdf(o) {
   x.fillStyle = "#f6eff3"; roundRect(x, 70, y, W - 140, 74, 18); x.fill();
   x.fillStyle = "#7a687c"; x.font = `800 24px ${sans}`; x.fillText(t("item").toUpperCase(), 100, y + 46); x.textAlign = "right"; x.fillText(t("amount2").toUpperCase() + " (OMR)", W - 100, y + 46); x.textAlign = "left";
   y += 130;
-  x.fillStyle = "#2a1c2c"; x.font = `700 36px ${sans}`; x.fillText(gName(o.garment), 100, y);
+  x.fillStyle = "#2a1c2c"; x.font = `700 36px ${sans}`; x.fillText(oex0(o) ? `${gName(o.garment)} · ${t("stitchCharge")}` : gName(o.garment), 100, y);
   x.textAlign = "right"; x.font = "400 44px 'DM Serif Display', Georgia, serif"; x.fillText(rupee(o.price).slice(4), W - 100, y); x.textAlign = "left";
   if (o.title) { x.fillStyle = "#7a687c"; x.font = `600 28px ${sans}`; wrapText(x, o.title, 100, y + 46, 700, 38); }
   y += o.title ? 120 : 70;
+  const oex = typeof orderExps === "function" ? orderExps(o.id) : [];
+  if (oex.length) { y -= 10; oex.forEach((e) => { x.fillStyle = "#2a1c2c"; x.font = `600 30px ${sans}`; x.fillText(e.note || t("c_" + e.category), 100, y); x.textAlign = "right"; x.font = "400 38px 'DM Serif Display', Georgia, serif"; x.fillText(rupee(e.amount).slice(4), W - 100, y); x.textAlign = "left"; y += 58; }); y += 20; }
   if (o.designPhotos && o.designPhotos[0]) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(260 / im.width, 300 / im.height); x.save(); roundRect(x, 100, y, im.width * s, im.height * s, 20); x.clip(); x.drawImage(im, 100, y, im.width * s, im.height * s); x.restore(); y += im.height * s + 40; } }
   x.strokeStyle = "#eadfe8"; x.lineWidth = 2; x.beginPath(); x.moveTo(70, y); x.lineTo(W - 70, y); x.stroke(); y += 70;
   const paid = num(o.advance) + num(o.paid); const bal = balance(o);
   const line = (k, v, big, color) => { x.fillStyle = "#7a687c"; x.font = `700 ${big ? 32 : 28}px ${sans}`; x.fillText(k, 640, y); x.textAlign = "right"; x.fillStyle = color || "#2a1c2c"; x.font = `400 ${big ? 54 : 40}px 'DM Serif Display', Georgia, serif`; x.fillText(v, W - 100, y); x.textAlign = "left"; y += big ? 80 : 62; };
-  line(t("price"), rupee(o.price)); line(t("paidSoFar"), "− " + rupee(paid));
+  if (oex.length) line(t("stitchCharge"), rupee(o.price)), line(t("orderExpShort"), rupee(orderExpSum(o.id))); line(t("total"), rupee(orderTotal(o))); line(t("paidSoFar"), "− " + rupee(paid));
   x.strokeStyle = "#eadfe8"; x.beginPath(); x.moveTo(640, y - 30); x.lineTo(W - 90, y - 30); x.stroke(); y += 20;
   line(t("balance"), rupee(bal), true, bal ? "#c94d76" : "#2b8a62");
   if (!bal) { x.save(); x.translate(300, y - 60); x.rotate(-0.18); x.strokeStyle = "#2b8a62"; x.lineWidth = 6; roundRect(x, -150, -50, 300, 90, 20); x.stroke(); x.fillStyle = "#2b8a62"; x.font = `800 34px ${sans}`; x.textAlign = "center"; x.fillText(t("paidFull").toUpperCase(), 0, 10); x.restore(); x.textAlign = "left"; }
@@ -2978,4 +3015,103 @@ afterLoad = async function () {
   if ((S.settings.themeV || 0) < 3) { S.settings.theme = "light"; S.settings.themeV = 3; DB.saveSettings(); }
   applyTheme();
 };
+/* ============ money: tap Income / Expenses / Profit to see the details behind the number ============ */
+Object.assign(T.en, { entries: "Entries", whereFrom: "Where it came from", lastMonth: "Last month", margin: "Profit margin", byMonth: "Month by month", tapDetails: "Tap for details", month: "Month" });
+Object.assign(T.ml, { entries: "എണ്ണം", whereFrom: "പണം വന്ന വഴി", lastMonth: "കഴിഞ്ഞ മാസം", margin: "ലാഭ ശതമാനം", byMonth: "മാസം തിരിച്ച്", tapDetails: "വിവരങ്ങൾക്ക് തൊടുക", month: "മാസം" });
+const INC_COLOR = { order: "--ok", alteration: "--lilac", sale: "--gold", other: "--muted" };
+const ymOf = (off) => { const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth() + off, 1); return { ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, d }; };
+
+function vMoneyDetail(p) {
+  const k = p.k || "income"; const per = p.per || "month"; const off = p.mo || 0; const loc = S.settings.lang === "ml" ? "ml-IN" : "en-IN";
+  const L = ledger(); const { ym, d } = ymOf(off); const prev = ymOf(off - 1).ym;
+  const inP = (e, m = ym) => per === "all" || e.date.slice(0, 7) === m;
+  const tot = (type, m) => sum(L.filter((e) => e.type === type && inP(e, m)));
+  const inc = tot("income"), exp = tot("expense"), pro = inc - exp;
+  const title = t(k === "income" ? "income" : k === "expense" ? "expense" : "profit");
+  const color = k === "income" ? "--ok" : k === "expense" ? "--warn" : pro >= 0 ? "--ink" : "--warn";
+  const val = k === "income" ? inc : k === "expense" ? exp : pro;
+  const pval = per === "month" ? (k === "income" ? tot("income", prev) : k === "expense" ? tot("expense", prev) : tot("income", prev) - tot("expense", prev)) : null;
+  const periodBar = `<div class="toggle" style="margin:4px 0 10px"><button data-act="mdPer" data-per="month" class="${per === "month" ? "on" : ""}">${esc(t("month"))}</button><button data-act="mdPer" data-per="all" class="${per === "all" ? "on" : ""}">${esc(t("allTime"))}</button></div>
+    ${per === "month" ? `<div class="mstep glass"><button class="iconbtn" data-act="mdMo" data-d="-1" aria-label="‹">‹</button><b>${esc(d.toLocaleDateString(loc, { month: "long", year: "numeric" }))}</b><button class="iconbtn" data-act="mdMo" data-d="1" aria-label="›" ${off >= 0 ? "disabled" : ""}>›</button></div>` : ""}`;
+  const hero = `<section class="glass card mdhero"><span class="flabel">${esc(title)}</span>${big(val, color)}
+    ${pval !== null ? `<span class="sub">${esc(t("lastMonth"))}: ${pval < 0 ? "−" : ""}${amt(Math.abs(pval))} OMR</span>` : ""}</section>`;
+  let body = "";
+  if (k === "profit") {
+    const rows = Array.from({ length: 6 }, (_, i) => { const r = ymOf(-i); const ii = sum(L.filter((e) => e.type === "income" && e.date.slice(0, 7) === r.ym)); const ee = sum(L.filter((e) => e.type === "expense" && e.date.slice(0, 7) === r.ym)); return { r, ii, ee }; });
+    body = `<section class="glass card mt"><div class="calc">
+      <button data-act="mdGo" data-k="income"><span>${esc(t("income"))}</span><b style="color:var(--ok)">+${amt(inc)}</b></button>
+      <button data-act="mdGo" data-k="expense"><span>${esc(t("expense"))}</span><b style="color:var(--warn)">−${amt(exp)}</b></button>
+      <div class="tot"><span>${esc(t("profit"))}</span><b style="color:var(${pro >= 0 ? "--ok" : "--warn"})">${pro < 0 ? "−" : ""}${amt(Math.abs(pro))} <small>OMR</small></b></div>
+      ${inc > 0 ? `<div class="sub">${esc(t("margin"))}: <b>${Math.round((pro / inc) * 100)}%</b></div>` : ""}</div></section>
+    <section class="glass card"><span class="flabel">${esc(t("byMonth"))}</span><div class="ptable mt">
+      <div class="phd"><span>${esc(t("month"))}</span><span>${esc(t("income"))}</span><span>${esc(t("expense"))}</span><span>${esc(t("profit"))}</span></div>
+      ${rows.map(({ r, ii, ee }, i) => `<button data-act="mdPick" data-mo="${-i}" class="${per === "month" && r.ym === ym ? "on" : ""}"><span>${esc(r.d.toLocaleDateString(loc, { month: "short", year: "2-digit" }))}</span><b>${amt(ii)}</b><b>${amt(ee)}</b><b style="color:var(${ii - ee >= 0 ? "--ok" : "--warn"})">${ii - ee < 0 ? "−" : ""}${amt(Math.abs(ii - ee))}</b></button>`).join("")}</div></section>`;
+  } else {
+    const items = L.filter((e) => e.type === k && inP(e));
+    const cats = [...new Set(items.map((e) => e.category))].map((c) => ({ c, v: sum(items.filter((e) => e.category === c)), n: items.filter((e) => e.category === c).length })).sort((a, b) => b.v - a.v);
+    const maxC = Math.max(1, ...cats.map((x) => x.v)); const col = (c) => (k === "income" ? INC_COLOR : CAT_COLOR)[c] || "--rose";
+    const cash = sum(items.filter((e) => e.account !== "bank")), bank = sum(items.filter((e) => e.account === "bank"));
+    body = `<section class="glass card mt"><div class="money" style="grid-template-columns:1fr 1fr 1fr"><div><small>${esc(t("cash"))}</small><b>${amt(cash)}</b></div><div><small>${esc(t("bankAcc"))}</small><b>${amt(bank)}</b></div><div><small>${esc(t("entries"))}</small><b>${items.length}</b></div></div></section>
+    ${cats.length ? `<section class="glass card"><span class="flabel">${esc(k === "income" ? t("whereFrom") : t("byCategory"))}</span>
+      <div class="catlist mt">${cats.map((x) => `<div><span class="ci" style="color:var(${col(x.c)})">${ICON[CAT_ICON[x.c]] || ICON.wallet}</span><span class="cn">${esc(t("c_" + x.c))} <small class="sub">· ${x.n}</small></span><b>${amt(x.v)}</b><i style="width:${(x.v / maxC) * 100}%;background:var(${col(x.c)})"></i></div>`).join("")}</div></section>` : ""}
+    <div class="section-h"><h2>${esc(t("transactions"))}</h2></div>
+    <div class="list">${items.slice(0, 150).map(txnRow).join("") || `<div class="empty glass">${ICON.wallet}<p>${esc(t("noTxns"))}</p></div>`}</div>
+    <div class="btnrow mt"><button class="btn${k === "income" ? " ghost" : ""}" data-act="go" data-v="txnForm" data-g="${k}">${ICON[k === "income" ? "up" : "down"]}${esc(t(k === "income" ? "addIncome" : "addExpense"))}</button></div>`;
+  }
+  return `${topbar(esc(title))}${periodBar}${hero}${body}`;
+}
+Object.assign(VIEWS, { moneyDetail: vMoneyDetail });
+Object.assign(TABS, { moneyDetail: "money" });
+Object.assign(A, {
+  mDet: (el) => { const p = cur().p; go("moneyDetail", { k: el.dataset.k, per: p.per || "month", mo: 0 }); },
+  mdGo: (el) => { const p = cur().p; go("moneyDetail", { k: el.dataset.k, per: p.per, mo: p.mo }); },
+  mdPer: (el) => { cur().p.per = el.dataset.per; R.dir = "none"; render(); },
+  mdMo: (el) => { const p = cur().p; p.mo = Math.min(0, (p.mo || 0) + +el.dataset.d); R.dir = "none"; render(); },
+  mdPick: (el) => { const p = cur().p; p.per = "month"; p.mo = +el.dataset.mo; R.dir = "none"; render(); },
+});
+/* make the three tiles on the Money screen tappable */
+const _vMoneyD = VIEWS.money;
+VIEWS.money = (p) => {
+  let h = _vMoneyD(p);
+  [["income", "--ok"], ["expense", "--warn"], ["profit", null]].forEach(([k]) => {
+    h = h.replace(new RegExp(`<div class="tile glass w2"><span class="lbl">${esc(t(k)).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</span>([\\s\\S]*?)</div>`),
+      (m, inner) => `<button class="tile glass w2 tap" data-act="mDet" data-k="${k}" style="text-align:left"><span class="lbl">${esc(t(k))}<span class="chev">›</span></span>${inner}</button>`);
+  });
+  return h.replace(`<span class="lbl">${esc(t("toCollect"))}</span>`, `<span class="lbl">${esc(t("toCollect"))}<span class="chev">›</span></span>`);
+};
+/* ============ expenses for a single order (fabric, lace, travel...) and that order's profit ============ */
+Object.assign(T.en, { orderExp: "Expenses for this order", addedToBill: "Added to the customer's bill", stitchCharge: "Stitching charge", orderExpShort: "Expenses", total: "Total", billTotal: "Total bill", orderProfit: "Profit on this order", forOrder: "For order", noOrderExp: "No expenses added for this order yet.", spent: "Spent" });
+Object.assign(T.ml, { orderExp: "ഈ ഓർഡറിന്റെ ചെലവുകൾ", addedToBill: "കസ്റ്റമറുടെ ബില്ലിൽ ചേരും", stitchCharge: "സ്റ്റിച്ചിങ് ചാർജ്", orderExpShort: "ചെലവുകൾ", total: "ആകെ", billTotal: "ആകെ ബിൽ", orderProfit: "ഈ ഓർഡറിലെ ലാഭം", forOrder: "ഓർഡർ", noOrderExp: "ഈ ഓർഡറിന് ചെലവുകൾ ഒന്നും ചേർത്തിട്ടില്ല.", spent: "ചെലവ്" });
+const orderLabel = (o) => { const c = o && custById(o.customerId); return o ? `${c ? c.name : "—"} · ${gName(o.garment)}` : ""; };
+function orderExpSum(id) { return S.txns.filter((x) => x.type === "expense" && x.orderId === id).reduce((s, x) => s + num(x.amount), 0); }
+const oex0 = (o) => orderExpSum(o.id) > 0;
+const orderExps = (id) => S.txns.filter((x) => x.type === "expense" && x.orderId === id).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+const _vOrderX = VIEWS.order;
+VIEWS.order = (p) => {
+  const h0 = _vOrderX(p); const o = S.orders.find((x) => x.id === p.id); if (!o) return h0;
+  const h = h0.replace(`<small>${esc(t("price"))}</small><b>${esc(rupee(o.price))}</b>`, `<small>${esc(t("billTotal"))}</small><b>${esc(rupee(orderTotal(o)))}</b>`);
+  const ex = orderExps(o.id); const spent = orderExpSum(o.id);
+  const sec = `<section class="glass card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><span class="flabel">${esc(t("orderExp"))}</span><small class="sub" style="display:block">${esc(t("addedToBill"))}</small></span>
+      <button class="btn sm ghost" data-act="oExp" data-id="${esc(o.id)}">${ICON.plus}${esc(t("addExpense"))}</button></div>
+    ${ex.length ? `<div class="oexp mt">${ex.map((x) => `<button data-act="editTxn" data-id="${esc(x.id)}"><span class="ci" style="color:var(${CAT_COLOR[x.category] || "--rose"})">${ICON[CAT_ICON[x.category]] || ICON.wallet}</span>
+      <span class="cn"><b>${esc(x.note || t("c_" + x.category))}</b><small>${esc(t("c_" + x.category))} · ${esc(fmtDate(x.date))}${x.photo ? " · 🧾" : ""}</small></span><em>+${amt(num(x.amount))}</em></button>`).join("")}</div>` : `<p class="sub mb0 mt">${esc(t("noOrderExp"))}</p>`}
+    <div class="money mt"><div><small>${esc(t("stitchCharge"))}</small><b>${esc(rupee(o.price))}</b></div><div><small>${esc(t("orderExpShort"))}</small><b>+ ${esc(rupee(spent))}</b></div>
+      <div><small>${esc(t("billTotal"))}</small><b style="color:var(--rose)">${esc(rupee(orderTotal(o)))}</b></div></div></section>`;
+  const i = h.indexOf(`<span class="flabel">${esc(t("payment"))}</span>`); const j = i < 0 ? -1 : h.indexOf("</section>", i);
+  return j < 0 ? h + sec : h.slice(0, j + 10) + sec + h.slice(j + 10);
+};
+/* the expense form remembers which order it is for */
+const _vTxnFormX = VIEWS.txnForm;
+VIEWS.txnForm = (p) => {
+  let h = _vTxnFormX(p); const d = p._d;
+  if (p.oid && d && !d.orderId) d.orderId = p.oid;
+  const o = d && d.orderId && S.orders.find((x) => x.id === d.orderId);
+  if (o) h = h.replace('<div class="field"><label for="tAmt">', `<div class="forord">${ICON.bag}<span>${esc(t("forOrder"))}: <b>${esc(orderLabel(o))}</b></span></div><div class="field"><label for="tAmt">`);
+  return h;
+};
+/* in money lists, an order expense with no note shows the order's name */
+const _ledgerX = ledger;
+ledger = function () { return _ledgerX().map((e) => { if (e.txnId && !e.note) { const x = S.txns.find((y) => y.id === e.txnId); const o = x && x.orderId && S.orders.find((y) => y.id === x.orderId); if (o) e.note = orderLabel(o); } return e; }); };
+Object.assign(A, { oExp: (el) => go("txnForm", { g: "expense", oid: el.dataset.id }) });
 </script></body></html>
