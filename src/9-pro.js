@@ -86,7 +86,7 @@ async function billPdf(o) {
   if (pays.length) { y += 10; x.fillStyle = "#7a687c"; x.font = `600 24px ${sans}`; pays.forEach((p) => { x.fillText(`${fmtDate(p.date)}  ·  ${rupee(p.amount)}`, 640, y); y += 36; }); }
   x.fillStyle = band; x.fillRect(0, H - 160, W, 160);
   x.fillStyle = "#c94d76"; x.font = "italic 500 44px 'Bodoni Moda', Georgia, serif"; x.textAlign = "center"; x.fillText(t("thanks"), W / 2, H - 92);
-  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText(S.settings.shop || "Libi Designs", W / 2, H - 52); x.textAlign = "left";
+  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText([S.settings.shop || "Libi Designs", igHandle() ? "Instagram @" + igHandle() : ""].filter(Boolean).join("  ·  "), W / 2, H - 52); x.textAlign = "left";
   const jpg = new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
   const pdf = jpegToPdf(jpg, W, H);
   await shareFile(pdf, `${o.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`, `${S.settings.shop} · ${t("bill")} ${o.billNo}`);
@@ -114,7 +114,7 @@ async function catalogCollage(items) {
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   drawLogo(x, 70, 60, 110);
   x.fillStyle = "#2a1c2c"; x.font = "600 58px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop || "Libi Designs", 205, 128);
-  x.fillStyle = "#7a687c"; x.font = "600 26px Manrope, sans-serif"; x.fillText([S.settings.shopPhone, "Custom stitching · Churidar · Gown · Frock"].filter(Boolean).join("  ·  "), 207, 166);
+  x.fillStyle = "#7a687c"; x.font = "600 26px Manrope, sans-serif"; x.fillText([igHandle() ? "@" + igHandle() : "", S.settings.shopPhone, "Custom stitching"].filter(Boolean).join("  ·  "), 207, 166);
   const pics = items.slice(0, 6); const cols = pics.length <= 3 ? pics.length : pics.length === 4 ? 2 : 3; const rows = Math.ceil(pics.length / cols);
   const gx = 60, gy = 230, gw = W - 120, gh = H - 230 - 70, gap = 18; const cw = (gw - gap * (cols - 1)) / cols, ch = (gh - gap * (rows - 1)) / rows;
   for (let i = 0; i < pics.length; i++) {

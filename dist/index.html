@@ -541,6 +541,12 @@ body.ml .tile .lbl { font-size: 11.5px; }
 .toolstile { justify-content: flex-start; }
 .toolstile .tools { flex: 1 1 auto; min-height: 0; grid-template-rows: 1fr; margin-top: 10px; }
 .toolstile .tools button { height: 100%; }
+.igcard { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; margin-bottom: 12px; color: inherit; text-decoration: none; }
+.igcard .igic { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; flex: none;
+  background: radial-gradient(circle at 30% 110%, #fdc468 0%, #f77737 25%, #e1306c 55%, #833ab4 90%); }
+.igcard .igic svg { width: 24px; height: 24px; }
+.igcard b { display: block; font-size: 15px; } .igcard small { color: var(--muted); font-size: 12.5px; }
+.igbtn { text-decoration: none; } .igbtn svg { width: 18px; height: 18px; }
 </style>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
@@ -2544,7 +2550,7 @@ async function billPdf(o) {
   if (pays.length) { y += 10; x.fillStyle = "#7a687c"; x.font = `600 24px ${sans}`; pays.forEach((p) => { x.fillText(`${fmtDate(p.date)}  ·  ${rupee(p.amount)}`, 640, y); y += 36; }); }
   x.fillStyle = band; x.fillRect(0, H - 160, W, 160);
   x.fillStyle = "#c94d76"; x.font = "italic 500 44px 'Bodoni Moda', Georgia, serif"; x.textAlign = "center"; x.fillText(t("thanks"), W / 2, H - 92);
-  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText(S.settings.shop || "Libi Designs", W / 2, H - 52); x.textAlign = "left";
+  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText([S.settings.shop || "Libi Designs", igHandle() ? "Instagram @" + igHandle() : ""].filter(Boolean).join("  ·  "), W / 2, H - 52); x.textAlign = "left";
   const jpg = new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
   const pdf = jpegToPdf(jpg, W, H);
   await shareFile(pdf, `${o.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`, `${S.settings.shop} · ${t("bill")} ${o.billNo}`);
@@ -2572,7 +2578,7 @@ async function catalogCollage(items) {
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
   drawLogo(x, 70, 60, 110);
   x.fillStyle = "#2a1c2c"; x.font = "600 58px 'Bodoni Moda', Georgia, serif"; x.fillText(S.settings.shop || "Libi Designs", 205, 128);
-  x.fillStyle = "#7a687c"; x.font = "600 26px Manrope, sans-serif"; x.fillText([S.settings.shopPhone, "Custom stitching · Churidar · Gown · Frock"].filter(Boolean).join("  ·  "), 207, 166);
+  x.fillStyle = "#7a687c"; x.font = "600 26px Manrope, sans-serif"; x.fillText([igHandle() ? "@" + igHandle() : "", S.settings.shopPhone, "Custom stitching"].filter(Boolean).join("  ·  "), 207, 166);
   const pics = items.slice(0, 6); const cols = pics.length <= 3 ? pics.length : pics.length === 4 ? 2 : 3; const rows = Math.ceil(pics.length / cols);
   const gx = 60, gy = 230, gw = W - 120, gh = H - 230 - 70, gap = 18; const cw = (gw - gap * (cols - 1)) / cols, ch = (gh - gap * (rows - 1)) / rows;
   for (let i = 0; i < pics.length; i++) {
@@ -2911,4 +2917,18 @@ afterLoad = async function () {
     S.settings.stockSeeded = true; DB.saveSettings();
   }
 };
+/* ============ Brand: Instagram page link ============ */
+Object.assign(T.en, { insta: "Instagram", instaHandle: "Instagram page", openInsta: "Open Instagram", instaSub: "See more of Libi’s work" });
+Object.assign(T.ml, { insta: "Instagram", instaHandle: "Instagram പേജ്", openInsta: "Instagram തുറക്കുക", instaSub: "ലിബിയുടെ കൂടുതൽ വർക്കുകൾ കാണാം" });
+const igHandle = () => String(S.settings.insta ?? "draping_stories_by_libiya").replace(/^@/, "").replace(/.*instagram\.com\//, "").replace(/[/?].*$/, "").trim();
+const igUrl = () => `https://www.instagram.com/${encodeURIComponent(igHandle())}/`;
+ICON.insta = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`;
+const igBtn = (cls = "btn ghost") => igHandle() ? `<a class="${cls} igbtn" href="${esc(igUrl())}" target="_blank" rel="noopener">${ICON.insta}@${esc(igHandle())}</a>` : "";
+const _vCatalog2 = VIEWS.catalog;
+VIEWS.catalog = (p) => _vCatalog2(p).replace(/(<p class="sub" style="margin:-6px 2px 12px">[\s\S]*?<\/p>)/, `$1${igHandle() ? `<a class="igcard glass" href="${esc(igUrl())}" target="_blank" rel="noopener"><span class="igic">${ICON.insta}</span><span><b>@${esc(igHandle())}</b><small>${esc(t("instaSub"))}</small></span></a>` : ""}`);
+const _vSettings4 = VIEWS.settings;
+VIEWS.settings = (p) => _vSettings4(p).replace(`<section class="glass card"><span class="flabel">${esc(t("billDetails"))}</span>`, `<section class="glass card"><span class="flabel">${esc(t("instaHandle"))}</span>
+  <div class="btnrow mt"><input class="input" id="sInsta" style="flex:1 1 180px" value="${esc(igHandle())}" placeholder="username">${igBtn()}</div></section><section class="glass card"><span class="flabel">${esc(t("billDetails"))}</span>`);
+const _after5 = after;
+after = function (v, p) { _after5(v, p); if (v === "settings") { const i = $("#sInsta"); if (i) i.onchange = () => { S.settings.insta = i.value.trim(); DB.saveSettings(); toast(t("saved")); R.dir = "none"; render(); }; } };
 </script>
