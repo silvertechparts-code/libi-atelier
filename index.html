@@ -2969,7 +2969,7 @@ const _afterLoad4 = afterLoad;
 afterLoad = async function () {
   await _afterLoad4();
   // One-time move from "Auto" (follows the phone's dark mode) to Light; she can still pick Dark in Settings
-  if (!S.settings.themeV) { if (!S.settings.theme || S.settings.theme === "auto") S.settings.theme = "light"; S.settings.themeV = 2; DB.saveSettings(); }
+  if ((S.settings.themeV || 0) < 3) { S.settings.theme = "light"; S.settings.themeV = 3; DB.saveSettings(); }
   applyTheme();
 };
 </script></body></html>
