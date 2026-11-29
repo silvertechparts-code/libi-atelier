@@ -231,6 +231,7 @@ VIEWS.settings = (p) => {
   h = h.replace(`<section class="glass card"><span class="flabel">${esc(t("pin"))}</span>`, bill + `<section class="glass card"><span class="flabel">${esc(t("pin"))}${Bio.ok ? " · " + esc(t("bioUse")) : ""}</span>`);
   h = h.replace(/(data-act="pinSet">[\s\S]*?<\/div>)(<\/section>)/, `$1${bio}$2`);
   h = h.replace(`<button class="btn ghost" data-act="importB">`, `<button class="btn ghost" data-act="excel">${ICON.sheet}${esc(t("excel"))}</button><button class="btn ghost" data-act="importB">`);
+  if (HOSTED() && !Install.standalone()) h = h.replace(`<section class="glass card"><span class="flabel">${esc(t("backup"))}</span>`, `<section class="glass card"><span class="flabel">${esc(t("instTitle"))}</span><div class="btnrow mt">${Install.evt ? `<button class="btn" data-act="instGo">${esc(t("instBtn"))}</button>` : ""}<button class="btn ghost" data-act="instHelp">${esc(t("instHow"))}</button></div></section><section class="glass card"><span class="flabel">${esc(t("backup"))}</span>`);
   if (HOSTED() && Supa.user) h = h.replace(`<span class="flabel">${esc(t("backup"))}</span>`, `<span class="flabel">${esc(t("backup"))}</span><p class="sub">☁ ${esc(t("autoBackupOn"))}</p>`);
   return h;
 };
@@ -256,6 +257,8 @@ Object.assign(A, {
   bioSet: async () => { try { await Bio.enroll(); toast(t("bioOn")); } catch (e) { toast(t("bioFail")); } R.dir = "none"; render(); },
   bioOff: () => { S.settings.bioId = ""; DB.saveSettings(); R.dir = "none"; render(); },
   bioUnlock: () => bioUnlock(),
+  instHelp: () => Install.help(),
+  instGo: async () => { if (!Install.evt) return Install.help(); Install.evt.prompt(); const r = await Install.evt.userChoice.catch(() => ({})); Install.evt = null; R.dir = "none"; render(); if (r.outcome === "accepted") setTimeout(() => { if (!Install.known()) Install.help(); }, 12000); },
   pinRemove: () => { S.settings.pinHash = ""; S.settings.bioId = ""; DB.saveSettings(); R.dir = "none"; render(); toast(t("saved")); },
   excel: () => exportExcel().catch((e) => { console.warn(e); toast("Excel failed"); }),
 });

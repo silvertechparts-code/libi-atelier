@@ -1,8 +1,16 @@
 /* ---------- install as an app (hosted site only) ---------- */
 Object.assign(T.en, { instTitle: "Install Libi Atelier", instSub: "Opens like a real app, full screen, works offline.", instBtn: "Install",
-  instHintAndroid: "Tap the ⋮ menu at the top right, then “Install app” or “Add to Home screen”.", instHintIos: "Tap Share, then “Add to Home Screen”.", instDone: "Installed. Open Libi from your home screen." });
+  instHintAndroid: "Tap the ⋮ menu at the top right, then “Install app” or “Add to Home screen”.", instHintIos: "Tap Share, then “Add to Home Screen”.", instDone: "Installed. Open Libi from your home screen.", instHow: "How?", instHelpT: "Install on your phone",
+  instS1: "Open this link in the Chrome app itself. If it opened inside WhatsApp, tap ⋮ at the top and choose “Open in Chrome”.",
+  instS2: "In Chrome, tap ⋮ (top right) and then “Install app”. If you only see “Add to Home screen”, tap that and then “Install”.",
+  instS3: "Xiaomi, Redmi, Oppo, Vivo, Realme: open phone Settings → Apps → Chrome → Other permissions, and allow “Home screen shortcuts”. Then try again.",
+  instS4: "If an old Libi shortcut is on the home screen, remove it first, then install again." });
 Object.assign(T.ml, { instTitle: "Libi Atelier ഇൻസ്റ്റാൾ ചെയ്യൂ", instSub: "ഒരു സാധാരണ app പോലെ full screen-ൽ തുറക്കും, net ഇല്ലാതെയും പ്രവർത്തിക്കും.", instBtn: "ഇൻസ്റ്റാൾ",
-  instHintAndroid: "മുകളിൽ വലതുവശത്തെ ⋮ menu തൊട്ട്, “Install app” അല്ലെങ്കിൽ “Add to Home screen” അമർത്തുക.", instHintIos: "Share അമർത്തി “Add to Home Screen” തിരഞ്ഞെടുക്കുക.", instDone: "ഇൻസ്റ്റാൾ ആയി. Home screen-ലെ Libi icon തൊട്ട് തുറക്കൂ." });
+  instHintAndroid: "മുകളിൽ വലതുവശത്തെ ⋮ menu തൊട്ട്, “Install app” അല്ലെങ്കിൽ “Add to Home screen” അമർത്തുക.", instHintIos: "Share അമർത്തി “Add to Home Screen” തിരഞ്ഞെടുക്കുക.", instDone: "ഇൻസ്റ്റാൾ ആയി. Home screen-ലെ Libi icon തൊട്ട് തുറക്കൂ.", instHow: "എങ്ങനെ?", instHelpT: "ഫോണിൽ ഇൻസ്റ്റാൾ ചെയ്യാൻ",
+  instS1: "ഈ link Chrome app-ൽ തന്നെ തുറക്കുക. WhatsApp-ന്റെ ഉള്ളിലാണ് തുറന്നതെങ്കിൽ മുകളിലെ ⋮ തൊട്ട് “Open in Chrome” അമർത്തുക.",
+  instS2: "Chrome-ൽ മുകളിൽ വലത്തെ ⋮ തൊട്ട് “Install app” അമർത്തുക. “Add to Home screen” മാത്രമേ ഉള്ളൂവെങ്കിൽ അത് അമർത്തി “Install” തിരഞ്ഞെടുക്കുക.",
+  instS3: "Xiaomi, Redmi, Oppo, Vivo, Realme ഫോൺ ആണെങ്കിൽ: ഫോൺ Settings → Apps → Chrome → Other permissions → “Home screen shortcuts” അനുവദിക്കുക. എന്നിട്ട് വീണ്ടും ശ്രമിക്കുക.",
+  instS4: "പഴയ Libi shortcut home screen-ൽ ഉണ്ടെങ്കിൽ ആദ്യം അത് remove ചെയ്യുക, എന്നിട്ട് വീണ്ടും install ചെയ്യുക." });
 
 const Install = {
   evt: null,
@@ -16,15 +24,18 @@ const Install = {
     const hint = mode === "prompt" ? t("instSub") : ios ? t("instHintIos") : t("instHintAndroid");
     const d = document.createElement("div"); d.id = "instBar"; d.className = "instbar glass"; d.setAttribute("role", "dialog");
     d.innerHTML = `<img src="icon-192.png" alt="" width="48" height="48"><div class="it"><b>${esc(t("instTitle"))}</b><span>${esc(hint)}</span></div>
-      ${mode === "prompt" ? `<button class="btn" data-inst="go">${esc(t("instBtn"))}</button>` : ""}<button class="ix" data-inst="x" aria-label="Close">${ICON.x || "×"}</button>`;
+      ${mode === "prompt" ? `<button class="btn" data-inst="go">${esc(t("instBtn"))}</button>` : `<button class="btn" data-inst="help">${esc(t("instHow"))}</button>`}<button class="ix" data-inst="x" aria-label="Close">${ICON.x || "×"}</button>`;
     d.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-inst]"); if (!b) return;
       if (b.dataset.inst === "x") { this.snooze(); this.hide(); return; }
+      if (b.dataset.inst === "help") { this.help(); return; }
       if (!this.evt) return; this.evt.prompt(); const r = await this.evt.userChoice.catch(() => ({})); this.evt = null;
       if (r.outcome !== "accepted") this.snooze(); this.hide();
+      if (r.outcome === "accepted") setTimeout(() => { if (!this.known()) this.help(); }, 12000);
     });
     document.body.appendChild(d);
   },
+  help() { sheet(`<h3>${esc(t("instHelpT"))}</h3><ol class="insthelp">${["instS1", "instS2", "instS3", "instS4"].map((k) => `<li>${esc(t(k))}</li>`).join("")}</ol>`); },
   mark() { try { localStorage.setItem("libi-installed", "1"); } catch {} },
   known() { try { return localStorage.getItem("libi-installed") === "1"; } catch { return false; } },
   init() {
