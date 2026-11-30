@@ -3357,27 +3357,35 @@ gemini = async function (parts, { json = true, temperature = 0.9 } = {}) {
   const key = cleanKey(S.settings.geminiKey); if (key !== S.settings.geminiKey) { S.settings.geminiKey = key; DB.saveSettings(); }
   let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code !== "http" && e.code !== "model") throw e; }
   const tryList = [...new Set([S.settings.geminiModel, ...models, ...GEMINI_MODELS].filter(Boolean))]; let lastErr;
-  for (const m of tryList.slice(0, 6)) {
+  const tried = [];
+  for (const m of tryList.slice(0, 10)) {
     let r; try { r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature, ...(json ? { responseMimeType: "application/json" } : {}) } }) }); }
     catch (e) { const er = new Error(String(e.message || e)); er.code = "net"; throw er; }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = geminiErr(r.status, j);
-      if (e.code === "busy") { lastErr = e; continue; } // this model is overloaded right now: try the next one
+      if (e.code === "busy" || e.code === "rate_limited") { lastErr = e; tried.push(m); continue; } // overloaded, or no free quota on this model: try the next one
       if (e.code === "model" || r.status === 404 || (r.status === 400 && !/key/i.test(e.raw))) { lastErr = e; if (S.settings.geminiModel === m) S.settings.geminiModel = ""; continue; } throw e; }
     if (S.settings.geminiModel !== m) { S.settings.geminiModel = m; DB.saveSettings(); }
     return ((j.candidates || [])[0]?.content?.parts || []).map((p) => p.text || "").join("");
   }
-  const e = lastErr || new Error("no model"); e.code = e.code === "http" || !e.code ? "model" : e.code; throw e;
+  const e = lastErr || new Error("no model"); e.code = e.code === "http" || !e.code ? "model" : e.code; if (tried.length) e.raw = (e.raw || e.message) + " [" + tried.join(", ") + "]"; throw e;
 };
 const _geminiOnce = gemini;
 gemini = async function (parts, opts) {
   for (let i = 0; ; i++) { try { return await _geminiOnce(parts, opts); } catch (e) { if (e.code !== "busy" || i >= 2) throw e; await new Promise((r) => setTimeout(r, 2500 * (i + 1))); } }
 };
 const aiErrText = (e) => t({ bad_key: "aiE_key", perm: "aiE_perm", rate_limited: "aiE_quota", busy: "aiE_busy", region: "aiE_region", net: "aiE_net", model: "aiE_model" }[e && e.code] || "aiE_other");
-A.saveAiKey = () => { const i = $("#sAiKey"); S.settings.geminiKey = cleanKey(i && i.value); if (i) i.value = S.settings.geminiKey; S.settings.geminiModel = ""; S.settings.gemModels = null; DB.saveSettings(); toast(t("aiKeySaved")); };
+A.saveAiKey = (el) => {
+  const i = $("#sAiKey"); const k = cleanKey(i && i.value); if (i) i.value = k;
+  if (k !== S.settings.geminiKey) { S.settings.geminiKey = k; S.settings.geminiModel = ""; S.settings.gemModels = null; }
+  DB.saveSettings(); toast(t("aiKeySaved"));
+  const box = $("#aiStatus"); if (box) { box.className = "aistatus"; box.textContent = ""; }
+  // a click on Save also checks the key right away, so an old error never stays on screen
+  if (el && el.dataset && el.dataset.act === "saveAiKey" && k) { const tb = $("[data-act=testAiKey]"); if (tb) A.testAiKey(tb); }
+};
 A.testAiKey = async (el) => {
-  A.saveAiKey(); const box = $("#aiStatus"); if (!S.settings.geminiKey) return; el.disabled = true;
+  A.saveAiKey(null); if (el.disabled) return; const box = $("#aiStatus"); if (!S.settings.geminiKey) return; el.disabled = true;
   if (box) { box.className = "aistatus"; box.textContent = t("aiChecking"); }
   try {
     const out = await gemini([{ text: "Reply with the single word OK" }], { json: false, temperature: 0 });
