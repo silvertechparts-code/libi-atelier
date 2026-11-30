@@ -3325,8 +3325,14 @@ const cleanKey = (k) => String(k || "").replace(/[\s"'`]/g, "");
 const GBASE = "https://generativelanguage.googleapis.com/v1beta";
 /* new AI Studio keys start with "AQ." instead of "AIza"; send the key in the header, and if Google refuses, once more as ?key= (never both) */
 async function gfetch(url, key, opts = {}) {
-  const h = { ...(opts.headers || {}) }; let r = await fetch(url, { ...opts, headers: { ...h, "x-goog-api-key": key } });
-  if (r.status === 401 || r.status === 403) { const r2 = await fetch(url + (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key), { ...opts, headers: h }); if (r2.ok || r2.status !== r.status) r = r2; }
+  const h = { ...(opts.headers || {}) }; let r = null, netErr = null;
+  try { r = await fetch(url, { ...opts, headers: { ...h, "x-goog-api-key": key } }); } catch (e) { netErr = e; }
+  if (!r || r.status === 401 || r.status === 403) {
+    // second try as a "simple" request (key in the URL, text/plain body): no CORS pre-check, which iPhone Safari sometimes blocks
+    const h2 = { ...h }; if (h2["Content-Type"]) h2["Content-Type"] = "text/plain;charset=UTF-8";
+    try { const r2 = await fetch(url + (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(key), { ...opts, headers: h2 }); if (!r || r2.ok || r2.status !== r.status) r = r2; }
+    catch (e) { if (!r) throw netErr || e; }
+  }
   return r;
 }
 function geminiErr(status, j, fallback) {
@@ -3355,7 +3361,7 @@ async function geminiModels(key, force) {
 }
 gemini = async function (parts, { json = true, temperature = 0.9 } = {}) {
   const key = cleanKey(S.settings.geminiKey); if (key !== S.settings.geminiKey) { S.settings.geminiKey = key; DB.saveSettings(); }
-  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code !== "http" && e.code !== "model") throw e; }
+  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code === "bad_key" || e.code === "region") throw e; }
   const tryList = [...new Set([S.settings.geminiModel, ...models, ...GEMINI_MODELS].filter(Boolean))]; let lastErr;
   const tried = [];
   for (const m of tryList.slice(0, 10)) {
