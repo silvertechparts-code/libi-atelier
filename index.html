@@ -671,7 +671,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "34 · 02.12.2026";
+const APP_VER = "35 · 02.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3847,23 +3847,24 @@ const hsl2rgb = (h, s, l) => { const k = (n) => (n + h / 30) % 12; const a = s *
 const hueDist = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
 function recolourLocal(dataUrl, hex) {
   return new Promise((res) => {
-    const im = new Image();
+    const im = new Image(); if (!/^data:/.test(dataUrl)) im.crossOrigin = "anonymous";
     im.onload = () => {
       try {
         const w = im.naturalWidth, h = im.naturalHeight; const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
         const d = x.getImageData(0, 0, w, h); const p = d.data;
         // find the dress: the most common strong colour in the middle of the picture, skipping skin tones and the plain background
         const bins = new Array(36).fill(0); const x0 = w * 0.2, x1 = w * 0.8, y0 = h * 0.15, y1 = h * 0.95;
-        for (let y = Math.floor(y0); y < y1; y += 3) for (let xx = Math.floor(x0); xx < x1; xx += 3) { const i = (y * w + xx) * 4; const [hh, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); if (s > 0.22 && l > 0.08 && l < 0.92) bins[Math.floor(hh / 10) % 36] += (hh >= 10 && hh <= 40 && s < 0.6) ? 0.25 : 1; }
+        let seen = 0; const chroma = (i) => (Math.max(p[i], p[i + 1], p[i + 2]) - Math.min(p[i], p[i + 1], p[i + 2])) / 255;
+        for (let y = Math.floor(y0); y < y1; y += 3) for (let xx = Math.floor(x0); xx < x1; xx += 3) { const i = (y * w + xx) * 4; seen++; const [hh, , l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); if (chroma(i) > 0.18 && l > 0.08 && l < 0.92) bins[Math.floor(hh / 10) % 36] += (hh >= 8 && hh <= 45) ? 0.25 : 1; }
         let best = 0; bins.forEach((v, i) => { if (v > bins[best]) best = i; });
-        const total = bins.reduce((a, b) => a + b, 0); if (!total || bins[best] < total * 0.12) return res("");
+        const total = bins.reduce((a, b) => a + b, 0); if (!total || bins[best] < total * 0.3 || bins[best] < seen * 0.08) return res("");
         const dh = best * 10 + 5; let sl = 0, ss = 0, n = 0;
-        for (let i = 0; i < p.length; i += 16) { const [hh, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); if (s > 0.18 && hueDist(hh, dh) < 28) { sl += l; ss += s; n++; } }
+        for (let i = 0; i < p.length; i += 16) { const [hh, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); if (chroma(i) > 0.14 && hueDist(hh, dh) < 28) { sl += l; ss += s; n++; } }
         if (!n) return res(""); const ml = sl / n, ms = ss / n;
         const [th, ts, tl] = rgb2hsl(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
         for (let i = 0; i < p.length; i += 4) {
-          const [hh, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); const hd = hueDist(hh, dh); if (s < 0.14 || hd > 34) continue;
-          const wgt = hd < 24 ? 1 : (34 - hd) / 10; // soft edge
+          const [hh, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]); const hd = hueDist(hh, dh); const cr = chroma(i); if (cr < 0.1 || hd > 34) continue;
+          const wgt = (hd < 24 ? 1 : (34 - hd) / 10) * Math.min(1, (cr - 0.1) / 0.08); // soft edges
           const nl = Math.max(0, Math.min(1, tl + (l - ml) * (tl > 0.85 || tl < 0.15 ? 0.6 : 1)));
           const ns = ts < 0.1 ? ts : Math.max(0, Math.min(1, ts * (s / ms)));
           const [r2, g2, b2] = hsl2rgb(th, ns, nl);
@@ -3894,5 +3895,64 @@ A.aiPhoto = async (el) => {
   const r = Sketch.result; if (!r) return; el.disabled = true; el.classList.add("shimmer");
   const seed = Math.floor(Math.random() * 1e6); const img = await freePhoto(photoPrompt(r.photoPrompt), seed);
   if (img) { Sketch.result = { ...r, image: img, base: img, seed, colour: "" }; R.dir = "none"; render(); } else { el.disabled = false; el.classList.remove("shimmer"); toast(t("tryAgain")); }
+};
+/* ---------- v35: colour change can no longer fail: if the main dress colour is not clear, tint everything that is not background or skin ---------- */
+function recolourAny(dataUrl, hex) {
+  return new Promise((res) => {
+    const im = new Image(); if (!/^data:/.test(dataUrl)) im.crossOrigin = "anonymous";
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight; const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, w, h); const p = d.data;
+        // background = average of the four corners
+        const corner = (cx, cy) => { let r = 0, g = 0, b = 0, n = 0; for (let y = cy; y < cy + 12; y++) for (let xx = cx; xx < cx + 12; xx++) { const i = (y * w + xx) * 4; r += p[i]; g += p[i + 1]; b += p[i + 2]; n++; } return [r / n, g / n, b / n]; };
+        const cs = [corner(0, 0), corner(w - 12, 0), corner(0, h - 12), corner(w - 12, h - 12)];
+        const [th, ts, tl] = rgb2hsl(parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16));
+        // flood the background in from the picture edges, stopping at the outline of the person
+        const bgm = new Uint8Array(w * h); const q = new Int32Array(w * h); let qh = 0, qt = 0;
+        const near = (a, b) => Math.abs(p[a] - p[b]) + Math.abs(p[a + 1] - p[b + 1]) + Math.abs(p[a + 2] - p[b + 2]);
+        const bgOk = (i) => Math.min(...cs.map((c0) => Math.abs(p[i] - c0[0]) + Math.abs(p[i + 1] - c0[1]) + Math.abs(p[i + 2] - c0[2]))) < 70;
+        const seed = (k) => { if (!bgm[k] && bgOk(k * 4)) { bgm[k] = 1; q[qt++] = k; } };
+        for (let xx = 0; xx < w; xx++) { seed(xx); seed((h - 1) * w + xx); } for (let y = 0; y < h; y++) { seed(y * w); seed(y * w + w - 1); }
+        while (qh < qt) { const k = q[qh++]; const y = (k / w) | 0, xx = k - y * w;
+          for (const nk of [xx > 0 ? k - 1 : -1, xx < w - 1 ? k + 1 : -1, y > 0 ? k - w : -1, y < h - 1 ? k + w : -1]) if (nk >= 0 && !bgm[nk] && near(k * 4, nk * 4) < 14 && bgOk(nk * 4)) { bgm[nk] = 1; q[qt++] = nk; } }
+        let sl = 0, n = 0; const mask = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+          if (xx < w * 0.12 || xx > w * 0.88 || y < h * 0.1) continue;
+          const i = (y * w + xx) * 4; const r = p[i], g = p[i + 1], b = p[i + 2];
+          if (bgm[y * w + xx]) continue;
+          const [hh, s, l] = rgb2hsl(r, g, b);
+          if (hh >= 8 && hh <= 45 && s > 0.2 && s < 0.75 && l > 0.25 && l < 0.85) continue; // skin
+          if (l < 0.06) continue; // hair, shadows
+          mask[y * w + xx] = 1; sl += l; n++;
+        }
+        if (n < w * h * 0.06) return res("");
+        const ml = sl / n;
+        for (let k = 0; k < mask.length; k++) if (mask[k]) {
+          const i = k * 4; const [, s, l] = rgb2hsl(p[i], p[i + 1], p[i + 2]);
+          const nl = Math.max(0, Math.min(1, tl + (l - ml) * 0.8)); const [r2, g2, b2] = hsl2rgb(th, ts < 0.1 ? ts : Math.min(1, ts * 0.9 + s * 0.1), nl);
+          p[i] = r2; p[i + 1] = g2; p[i + 2] = b2;
+        }
+        x.putImageData(d, 0, 0); res(c.toDataURL("image/jpeg", 0.9));
+      } catch (e) { console.warn(e); res(""); }
+    };
+    im.onerror = () => res(""); im.src = dataUrl;
+  });
+}
+A.reColour = async (el) => {
+  const r = Sketch.result; const c = el.dataset.c; if (!r || !c || Sketch.recol) return;
+  const hex = (DRESS_COLOURS.find((x) => x[1] === c) || [])[0]; const base = r.base || r.image;
+  Sketch.recol = c; R.dir = "none"; render();
+  let img = "";
+  try { img = (await recolourLocal(base, hex)) || (await recolourAny(base, hex)); } catch (e) { console.warn(e); }
+  if (!img) { // last resort: a new photo in that colour
+    const desc = (r.photoPrompt || GARMENTS[Sketch.garment].en).replace(COLOUR_WORDS, "").replace(/\s{2,}/g, " ");
+    const keep = Sketch.colours; Sketch.colours = [c]; img = await freePhoto(photoPrompt(`${desc}. The whole garment is ${c} coloured`), r.seed); Sketch.colours = keep;
+    if (img) { Sketch.recol = ""; if (Sketch.result === r) { Sketch.result = { ...r, image: img, base: img, colour: c }; Sketch.colours = [c]; } R.dir = "none"; render(); return; }
+  }
+  Sketch.recol = "";
+  if (img && Sketch.result === r) { Sketch.result = { ...r, image: img, base, colour: c }; Sketch.colours = [c]; }
+  else if (!img) toast(S.settings.lang === "ml" ? "ഈ ചിത്രത്തിൽ നിറം മാറ്റാൻ പറ്റിയില്ല. 'Photo-style version' അമർത്തി പുതിയത് എടുക്കൂ." : "Could not recolour this picture. Tap 'Photo-style version' for a new one.");
+  R.dir = "none"; render();
 };
 </script></body></html>
