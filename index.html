@@ -637,12 +637,24 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .aistatus.bad { color: var(--warn); }
 .aistatus.bad small { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; word-break: break-word; }
 .shimmer::before, .shimmer::after { pointer-events: none; } .shimmer [data-act=aiCancel] { position: relative; z-index: 2; }
+/* sketch-following AI: quick picks + source label + side-by-side */
+.qpick { margin: 4px 0 12px; }
+.qpick .qrow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.qpick .qrow > span { flex: 0 0 64px; font-size: 12px; color: var(--muted); }
+.qpick .qrow .chips { flex: 1; min-width: 0; margin: 0; }
+.qpick .chips button { font-size: 12px; padding: 6px 10px; }
+.aisrc { margin-top: 8px; font-size: 12.5px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, #2b8a62 12%, transparent); color: #1f6b4b; }
+.aisrc.idea { background: color-mix(in srgb, #b98a34 14%, transparent); color: #7a5a1c; }
+.aicmp { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-top: 10px; align-items: start; }
+.aicmp > div { position: relative; }
+.aicmp img { width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); display: block; }
+.aicmp span { display: block; text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "31 · 02.12.2026";
+const APP_VER = "32 · 02.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3504,4 +3516,133 @@ if ("serviceWorker" in navigator && !window.claude && location.protocol === "htt
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
   setTimeout(check, 4000);
 }
+/* ============ AI design that follows the sketch: her own lines go to the AI as coordinates and are drawn on top of the result ============ */
+Object.assign(T.en, { srcPic: "Made from your sketch", srcSvg: "Coloured on your own lines", srcIdea: "Idea picture only, it does not follow your lines. Try again for a closer one.", yourSketch: "Your sketch", quick: "Tap to tell the AI exactly" });
+Object.assign(T.ml, { srcPic: "നിങ്ങളുടെ സ്കെച്ചിൽ നിന്ന് ഉണ്ടാക്കിയത്", srcSvg: "നിങ്ങൾ വരച്ച വരകളിൽ തന്നെ നിറം നൽകിയത്", srcIdea: "ഇതൊരു ഐഡിയ ചിത്രം മാത്രം, നിങ്ങളുടെ വരകൾ പിന്തുടരുന്നില്ല. ഒന്നുകൂടി ശ്രമിക്കൂ.", yourSketch: "നിങ്ങളുടെ സ്കെച്ച്", quick: "AI-ക്ക് കൃത്യമായി പറഞ്ഞുകൊടുക്കാൻ തൊടുക" });
+const QUICK = [
+  ["Neck", "കഴുത്ത്", ["round neck", "V neck", "boat neck", "square neck", "high collar"]],
+  ["Sleeves", "കൈ", ["sleeveless", "short sleeves", "elbow sleeves", "3/4 sleeves", "full sleeves", "puff sleeves"]],
+  ["Length", "നീളം", ["knee length", "calf length", "ankle length", "floor length"]],
+  ["Fit", "ഫിറ്റ്", ["A-line", "flared", "straight cut", "fitted", "layered", "with yoke"]],
+];
+/* her strokes, scaled to a 300x400 box, thinned so the prompt stays short */
+function sketchPaths() {
+  const out = []; let budget = 700;
+  for (const s of Sketch.strokes) {
+    if (s.er || s.img || !s.pts || !s.pts.length) continue;
+    const pts = []; let last = null;
+    for (const p of s.pts) { const q = [Math.round(p[0] / 3), Math.round(p[1] / 3)]; if (!last || Math.hypot(q[0] - last[0], q[1] - last[1]) >= 4) { pts.push(q); last = q; } }
+    const e = s.pts[s.pts.length - 1]; const qe = [Math.round(e[0] / 3), Math.round(e[1] / 3)]; if (pts.length && (pts[pts.length - 1][0] !== qe[0] || pts[pts.length - 1][1] !== qe[1])) pts.push(qe);
+    if (pts.length > budget) break; budget -= pts.length;
+    out.push({ d: "M" + pts.map((q) => q.join(" ")).join(" L"), w: Math.max(1.2, Math.min(4, s.s / 3)) });
+  }
+  return out;
+}
+const hasRealSketch = () => Sketch.strokes.some((s) => !s.er && !s.img && s.pts && s.pts.length > 1);
+designPrompt2 = function (withImg, notes) {
+  const lang = S.settings.lang === "ml" ? "Malayalam" : "English"; const g = GARMENTS[Sketch.garment].en; const paths = sketchPaths();
+  return `You are a fashion illustrator for a ladies' boutique tailor in Kerala, India. Your job is to colour and finish the designer's own drawing, NOT to invent a new design.
+${withImg ? `The attached image is her finger sketch of a ${g}.` : `She wants a ${g}.`}${paths.length ? `
+Her exact pen lines, as SVG path data in a 300 x 400 box (x to the right, y down):
+${paths.map((p) => p.d).join("\n")}` : ""}
+Designer's notes (follow them exactly): ${notes || "none"}.
+Rules: keep exactly her silhouette, neckline shape, sleeve length, garment length, flare and every panel, border or yoke line she drew. Do not add sleeves, layers, slits or trims she did not draw. Where her lines are rough, smooth them but keep their position.
+Answer in exactly two parts and nothing else.
+PART 1, one line of JSON: {"title":"short design name","description":"two short sentences in ${lang} for the customer","fabric":"suggested fabric in ${lang}","colors":["#hex","#hex","#hex","#hex"],"features":"neckline, sleeves, length, fit and details you see in her sketch, in English","photoPrompt":"one detailed English sentence describing exactly this garment: neckline, sleeves, length, fit, details, colours"}
+PART 2, an SVG on its own lines, starting with <svg and ending with </svg>: xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400", off-white background rect, then filled shapes that sit exactly inside her lines${paths.length ? " (build the fill polygons from the same coordinates as her path data)" : ""}, using the palette, with soft shading and fabric details. A simple faceless figure is fine. Under 80 elements. No text, no scripts, no images, no external links.`;
+};
+/* put her own lines on top of the AI's colours, so the shape is always hers */
+function overlayLines(svg) {
+  const paths = sketchPaths(); if (!svg || !paths.length) return svg;
+  let s = svg.replace(/<svg\b([^>]*)>/i, (m, a) => { a = a.replace(/\s(width|height|viewBox|preserveAspectRatio)="[^"]*"/gi, ""); return `<svg${a} viewBox="0 0 300 400" width="300" height="400" preserveAspectRatio="none">`; });
+  const lines = `<g fill="none" stroke="#3a2a3c" stroke-opacity=".82" stroke-linecap="round" stroke-linejoin="round">${paths.map((p) => `<path d="${p.d}" stroke-width="${p.w.toFixed(1)}"/>`).join("")}</g>`;
+  return s.replace(/<\/svg>\s*$/i, lines + "</svg>");
+}
+/* lines only on a soft paper, used when the AI gives no drawing but we still want her shape */
+function linesOnly(colors) {
+  const paths = sketchPaths(); if (!paths.length) return "";
+  const c = (colors || []).find((x) => /^#[0-9a-f]{6}$/i.test(x)) || "#c94d76";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="#fbf8f4"/><g fill="none" stroke="${c}" stroke-opacity=".25" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">${paths.map((p) => `<path d="${p.d}"/>`).join("")}</g><g fill="none" stroke="#3a2a3c" stroke-linecap="round" stroke-linejoin="round">${paths.map((p) => `<path d="${p.d}" stroke-width="${p.w.toFixed(1)}"/>`).join("")}</g></svg>`;
+}
+geminiPicture = async function (prompt, sketchB64) {
+  const key = cleanKey(S.settings.geminiKey); let list = S.settings.gemImgModels;
+  if (!list || !list.v2 || Date.now() - (list.at || 0) > 864e5) {
+    const r = await gfetch(`${GBASE}/models?pageSize=200`, key); const j = await r.json().catch(() => ({}));
+    const names = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /^gemini-.*image/.test(n) && !/exp|tts|embed/.test(n))
+      .sort((a, b) => (/preview/.test(a) - /preview/.test(b)) || b.localeCompare(a, undefined, { numeric: true }));
+    list = S.settings.gemImgModels = { v2: 1, at: Date.now(), names, bad: [] }; DB.saveSettings();
+  }
+  for (const m of list.names.filter((n) => !(list.bad || []).includes(n)).slice(0, 3)) {
+    const parts = []; if (sketchB64) parts.push({ inline_data: { mime_type: "image/png", data: sketchB64 } }); parts.push({ text: prompt });
+    const r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], temperature: 0.4 } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 429 || r.status === 403 || r.status === 404 || r.status === 400) { list.bad = [...(list.bad || []), m]; DB.saveSettings(); } continue; }
+    const p = ((j.candidates || [])[0]?.content?.parts || []).find((x) => x.inline_data || x.inlineData); const d = p && (p.inline_data || p.inlineData);
+    if (d && d.data) return await rasterize(`data:${d.mime_type || d.mimeType || "image/png"};base64,${d.data}`, 600, 800);
+  }
+  return "";
+};
+runAI = async function () {
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  const myRun = Sketch.run = (Sketch.run || 0) + 1; Sketch.started = Date.now();
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  const live = () => Sketch.run === myRun;
+  const g = GARMENTS[Sketch.garment].en; const hasSk = !!Sketch.strokes.length;
+  const fallbackPrompt = (pp) => `fashion design illustration, ${pp || g + ", " + (notes || "elegant boutique design")}, Indian boutique wear, full-length croquis, watercolor marker rendering, white background`;
+  let meta = {}, image = "", why = "", src = "", svgDone = "";
+  try {
+    const { blob, url: sketchUrl } = await sketchBlob(); Sketch.lastSketch = sketchUrl;
+    if (Cap.sample) {
+      const withImg = Cap.imgOk && hasSk;
+      const res = await withTimeout(Cap.sample(designPrompt2(withImg, notes), withImg ? { images: [blob], modelTier: "default" } : { modelTier: "default" }), 120000);
+      const d = parseDesign(res.text); meta = d.j; svgDone = d.svg;
+    } else if (S.settings.geminiKey && HOSTED()) {
+      const b64 = hasSk ? await blobToB64(blob) : "";
+      const parts = [{ text: designPrompt2(hasSk, notes) }]; if (b64) parts.push({ inline_data: { mime_type: "image/png", data: b64 } });
+      const picPrompt = `Edit this image: it is a designer's rough sketch of a ${g}. Turn it into a clean, coloured fashion illustration of the SAME garment. Keep exactly the same silhouette, neckline, sleeve length, garment length, flare, panels and border lines as drawn, in the same position. Do not add or remove design elements. ${notes ? "Notes: " + notes + "." : ""} Soft watercolour shading, plain off-white background, full-length faceless figure, no text.`;
+      const picP = b64 ? withTimeout(geminiPicture(picPrompt, b64), 90000).catch(() => "") : Promise.resolve("");
+      try { const d = parseDesign(await withTimeout(gemini(parts, { json: false, temperature: 0.3 }), 90000)); meta = d.j; svgDone = d.svg; }
+      catch (e) { console.warn(e); why = e.code === "timeout" ? t("aiSlow") : aiErrText(e); }
+      const pic = await picP; if (pic) { image = pic; src = "pic"; }
+    } else if (!HOSTED()) { Sketch.err = t("aiNeeds"); Sketch.busy = false; render(); return; }
+    if (!live()) return;
+    if (!image && svgDone) { image = await svgImage(overlayLines(svgDone)); if (image) src = hasRealSketch() ? "svg" : "pic"; }
+    if (!image && hasRealSketch()) { image = await svgImage(linesOnly(meta.colors)); if (image) src = "svg"; }
+    if (!image) { image = await withTimeout(urlToData(pollinationsUrl(fallbackPrompt(meta.photoPrompt))), 60000).catch(() => ""); if (image) src = "idea"; }
+    if (!image && !meta.title) throw Object.assign(new Error(why || "no result"), { code: "none" });
+    if (!live()) return;
+    Sketch.result = { title: String(meta.title || gName(Sketch.garment)).slice(0, 80), description: String(meta.description || notes || "").slice(0, 400), fabric: String(meta.fabric || "").slice(0, 120),
+      colors: Array.isArray(meta.colors) ? meta.colors.slice(0, 6).map(String).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)) : [], photoPrompt: String(meta.photoPrompt || fallbackPrompt()).slice(0, 400), image, src, sketch: hasSk ? sketchUrl : "" };
+  } catch (e) {
+    if (!live()) return; console.warn(e); Sketch.err = `${t("tryAgain")}${why || (e && e.message && e.code !== "none") ? " · " + (why || aiErrText(e)) : ""}`;
+  }
+  Sketch.busy = false; render();
+  setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+};
+/* Studio: quick-pick chips under the notes, and a label + her sketch beside the result */
+const _vStudioQ = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudioQ(p); if ((p.tab || "sketch") !== "sketch") return h;
+  const ml = S.settings.lang === "ml"; const n = (Sketch.notes || "").toLowerCase();
+  const chips = `<div class="qpick"><div class="sub" style="margin:2px 0 6px">${esc(t("quick"))}</div>${QUICK.map(([en, mlName, opts]) => `<div class="qrow"><span>${esc(ml ? mlName : en)}</span><div class="chips">${opts.map((o) => `<button data-act="qPick" data-o="${esc(o)}" class="${n.includes(o.toLowerCase()) ? "on" : ""}">${esc(o)}</button>`).join("")}</div></div>`).join("")}</div>`;
+  h = h.replace('<div class="btnrow"><button class="btn" data-act="skAI"', chips + '<div class="btnrow"><button class="btn" data-act="skAI"');
+  const r = Sketch.result;
+  if (r && r.src) {
+    const lab = `<div class="aisrc ${r.src}">${esc(t(r.src === "pic" ? "srcPic" : r.src === "svg" ? "srcSvg" : "srcIdea"))}</div>`;
+    const cmp = r.sketch ? `<div class="aicmp"><div><img src="${esc(r.sketch)}" alt=""><span>${esc(t("yourSketch"))}</span></div><div><img src="${esc(r.image)}" alt=""><span>${esc(t("aiResult"))}</span></div></div>` : "";
+    h = h.replace(/(<span class="flabel">[^<]*<\/span>)\s*<div class="art mt"[^>]*><\/div>/, (m, a) => a + lab + (cmp || m.slice(a.length)));
+  }
+  return h;
+};
+A.qPick = (el) => {
+  const o = el.dataset.o; const inp = $("#skNotes"); let v = (inp ? inp.value : Sketch.notes) || "";
+  const grp = QUICK.find((q) => q[2].includes(o))[2];
+  const parts = v.split(",").map((x) => x.trim()).filter(Boolean);
+  const had = parts.some((x) => x.toLowerCase() === o.toLowerCase());
+  const keep = parts.filter((x) => !grp.some((gq) => gq.toLowerCase() === x.toLowerCase()));
+  if (!had) keep.push(o);
+  Sketch.notes = keep.join(", "); if (inp) inp.value = Sketch.notes;
+  $$('[data-act="qPick"]').forEach((b) => { const bo = b.dataset.o; if (grp.includes(bo)) b.classList.toggle("on", !had && bo === o); });
+};
 </script></body></html>
