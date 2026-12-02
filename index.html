@@ -3403,4 +3403,76 @@ A.testAiKey = async (el) => {
 };
 const _aiSettingsHtml = aiSettingsHtml;
 aiSettingsHtml = function () { const h = _aiSettingsHtml(); return h ? h.replace("</section>", `<div id="aiStatus" class="aistatus${S.settings.geminiModel ? " ok" : ""}">${S.settings.geminiModel ? `✓ ${esc(t("aiWorksWith"))} ${esc(S.settings.geminiModel)}` : ""}</div></section>`) : h; };
+/* ============ AI design from a sketch, made sturdier: text and drawing come back separately, with free fallbacks ============ */
+Object.assign(T.en, { aiSlow: "Google took too long.", aiStep1: "Reading your sketch…", aiStep2: "Drawing the design…" });
+Object.assign(T.ml, { aiSlow: "Google വളരെ സമയമെടുത്തു.", aiStep1: "സ്കെച്ച് വായിക്കുന്നു…", aiStep2: "ഡിസൈൻ വരയ്ക്കുന്നു…" });
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error("timeout"); e.code = "timeout"; rej(e); }, ms))]);
+function designPrompt2(withImg, notes) {
+  const lang = S.settings.lang === "ml" ? "Malayalam" : "English"; const g = GARMENTS[Sketch.garment].en;
+  return `You are a fashion illustrator for a ladies' boutique tailor in Kerala, India.${withImg ? ` The attached image is a rough finger sketch of a ${g} drawn by the designer on her phone. Follow its silhouette, neckline, sleeves and length.` : ` Design a ${g}.`}
+Designer's notes: ${notes || "none"}.
+Answer in exactly two parts and nothing else.
+PART 1, one line of JSON: {"title":"short design name","description":"two short sentences in ${lang} for the customer","fabric":"suggested fabric in ${lang}","colors":["#hex","#hex","#hex","#hex"],"photoPrompt":"one English sentence describing the finished garment"}
+PART 2, a simple SVG illustration on its own lines, starting with <svg and ending with </svg>: xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400", off-white background rect, a simple faceless fashion figure in front view wearing the ${g}, filled with the palette colours, a few seams or border details. Keep it under 60 elements. No text, no scripts, no images, no external links.`;
+}
+function parseDesign(txt) {
+  const s = String(txt || ""); const si = s.search(/<svg[\s>]/i); const se = s.toLowerCase().lastIndexOf("</svg>");
+  let svg = si >= 0 && se > si ? s.slice(si, se + 6) : "";
+  const head = si >= 0 ? s.slice(0, si) : s; let j = {};
+  try { j = JSON.parse(head.slice(head.indexOf("{"), head.lastIndexOf("}") + 1)); } catch (e) { try { j = JSON.parse(s.slice(s.indexOf("{"), s.indexOf("}", s.indexOf("{")) + 1)); } catch (e2) {} }
+  if (svg && !/xmlns=/.test(svg)) svg = svg.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  svg = svg.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/\son\w+="[^"]*"/gi, "").replace(/(href|xlink:href)="(?!#)[^"]*"/gi, "");
+  return { j, svg };
+}
+async function svgImage(svg) { if (!svg) return ""; const u = svgToUrl(svg); const out = await rasterize(u); return out === u ? "" : out; }
+/* try Gemini's own picture model if this key has free use of one */
+async function geminiPicture(prompt, sketchB64) {
+  const key = cleanKey(S.settings.geminiKey); let list = S.settings.gemImgModels;
+  if (!list || Date.now() - (list.at || 0) > 864e5) {
+    const r = await gfetch(`${GBASE}/models?pageSize=200`, key); const j = await r.json().catch(() => ({}));
+    const names = (j.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, "")).filter((n) => /^gemini-.*flash.*image/.test(n) && !/preview|exp/.test(n));
+    list = S.settings.gemImgModels = { at: Date.now(), names, bad: [] }; DB.saveSettings();
+  }
+  for (const m of list.names.filter((n) => !(list.bad || []).includes(n)).slice(0, 2)) {
+    const parts = [{ text: prompt }]; if (sketchB64) parts.push({ inline_data: { mime_type: "image/png", data: sketchB64 } });
+    const r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 429 || r.status === 403 || r.status === 404) { list.bad = [...(list.bad || []), m]; DB.saveSettings(); } continue; }
+    const p = ((j.candidates || [])[0]?.content?.parts || []).find((x) => x.inline_data || x.inlineData); const d = p && (p.inline_data || p.inlineData);
+    if (d && d.data) return await rasterize(`data:${d.mime_type || d.mimeType || "image/png"};base64,${d.data}`, 600, 800);
+  }
+  return "";
+}
+runAI = async function () {
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  const g = GARMENTS[Sketch.garment].en; const hasSk = !!Sketch.strokes.length;
+  const fallbackPrompt = (pp) => `fashion design illustration, ${pp || g + ", " + (notes || "elegant boutique design")}, Indian boutique wear, full-length croquis, watercolor marker rendering, white background`;
+  let meta = {}, image = "", why = "";
+  try {
+    const { blob } = await sketchBlob();
+    if (Cap.sample) {
+      const withImg = Cap.imgOk && hasSk;
+      const res = await withTimeout(Cap.sample(designPrompt2(withImg, notes), withImg ? { images: [blob], modelTier: "default" } : { modelTier: "default" }), 120000);
+      const d = parseDesign(res.text); meta = d.j; image = await svgImage(d.svg);
+    } else if (S.settings.geminiKey && HOSTED()) {
+      const b64 = hasSk ? await blobToB64(blob) : "";
+      const parts = [{ text: designPrompt2(hasSk, notes) }]; if (b64) parts.push({ inline_data: { mime_type: "image/png", data: b64 } });
+      const picP = withTimeout(geminiPicture(`Turn this rough sketch into a polished full-length fashion illustration of a ${g} for an Indian ladies' boutique. ${notes || ""}. Soft watercolor style, plain off-white background, no text.`, b64), 90000).catch(() => "");
+      try { const d = parseDesign(await withTimeout(gemini(parts, { json: false, temperature: 0.7 }), 90000)); meta = d.j; image = await svgImage(d.svg); }
+      catch (e) { console.warn(e); why = e.code === "timeout" ? t("aiSlow") : aiErrText(e); }
+      const pic = await picP; if (pic) image = pic;
+    } else if (!HOSTED()) { Sketch.err = t("aiNeeds"); Sketch.busy = false; render(); return; }
+    // no drawing came back: a free picture service makes one from the description (no key needed)
+    if (!image) image = await withTimeout(urlToData(pollinationsUrl(fallbackPrompt(meta.photoPrompt))), 60000).catch(() => "");
+    if (!image && !meta.title) throw Object.assign(new Error(why || "no result"), { code: "none" });
+    Sketch.result = { title: String(meta.title || gName(Sketch.garment)).slice(0, 80), description: String(meta.description || notes || "").slice(0, 400), fabric: String(meta.fabric || "").slice(0, 120),
+      colors: Array.isArray(meta.colors) ? meta.colors.slice(0, 6).map(String).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)) : [], photoPrompt: String(meta.photoPrompt || fallbackPrompt()).slice(0, 400), image };
+  } catch (e) {
+    console.warn(e); Sketch.err = `${t("tryAgain")}${why || (e && e.message && e.code !== "none") ? " · " + (why || aiErrText(e)) : ""}`;
+  }
+  Sketch.busy = false; render();
+  setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+};
 </script></body></html>
