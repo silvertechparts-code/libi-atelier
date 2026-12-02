@@ -649,12 +649,29 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .aicmp > div { position: relative; }
 .aicmp img { width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: var(--r-md); display: block; }
 .aicmp span { display: block; text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+/* dress colour picker, recolour row, notes mic */
+.dcol { margin: 2px 0 12px; }
+.dcolrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dcolrow .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
+.dcolrow .sw.on { box-shadow: 0 0 0 3px var(--rose); transform: scale(1.08); }
+.dcolrow .sw:disabled { opacity: .5; }
+.dcolrow .any { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); }
+.dcolrow .any.on { background: var(--rose); color: #fff; border-color: transparent; }
+.aicmp.recolouring > div:last-child img { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+.notemic { display: flex; gap: 8px; align-items: center; }
+.notemic .input { flex: 1; min-width: 0; }
+.notemic .iconbtn.live { background: var(--rose); color: #fff; }
+.vlang { margin-top: 8px; max-width: 220px; }
+.vlang button { font-size: 12px; padding: 6px 8px; }
+#noteHeard:empty { display: none; }
+#noteHeard { margin-top: 6px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "32 · 02.12.2026";
+const APP_VER = "33 · 02.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3644,5 +3661,174 @@ A.qPick = (el) => {
   if (!had) keep.push(o);
   Sketch.notes = keep.join(", "); if (inp) inp.value = Sketch.notes;
   $$('[data-act="qPick"]').forEach((b) => { const bo = b.dataset.o; if (grp.includes(bo)) b.classList.toggle("on", !had && bo === o); });
+};
+/* ============ AI design v3: a real photo of a lady (or girl for frocks) wearing the dress, shape kept close to the sketch, chosen colours ============ */
+Object.assign(T.en, { dressColour: "Dress colour (pick up to 2)", anyColour: "AI choose", srcPhoto: "Dress made from your sketch", srcIdea: "Could not read the sketch this time, so this is a close idea. Try again." });
+Object.assign(T.ml, { dressColour: "ഡ്രസ്സിന്റെ നിറം (2 വരെ)", anyColour: "AI തീരുമാനിക്കട്ടെ", srcPhoto: "നിങ്ങളുടെ സ്കെച്ചിൽ നിന്ന് ഉണ്ടാക്കിയ ഡ്രസ്സ്", srcIdea: "ഇത്തവണ സ്കെച്ച് വായിക്കാൻ പറ്റിയില്ല, അതുകൊണ്ട് അടുത്തുള്ള ഒരു ഐഡിയ ആണ്. ഒന്നുകൂടി ശ്രമിക്കൂ." });
+const DRESS_COLOURS = [
+  ["#7b1e2b", "maroon"], ["#d32f3a", "red"], ["#e86a92", "pink"], ["#f6b8a8", "peach"], ["#f2c94c", "yellow"], ["#c9952b", "mustard"], ["#d4af37", "gold"],
+  ["#2e8b57", "green"], ["#0f5a43", "bottle green"], ["#7ec8e3", "sky blue"], ["#1f3a6e", "navy blue"], ["#b9a3e3", "lavender"], ["#6a2c91", "purple"],
+  ["#ffffff", "white"], ["#f3e9d2", "cream"], ["#222222", "black"],
+];
+Sketch.colours = Sketch.colours || [];
+const wearer = () => Sketch.garment === "frock" ? "a smiling little Indian girl about 6 years old" : "a graceful young Indian woman model";
+designPrompt2 = function (withImg, notes) {
+  const g = GARMENTS[Sketch.garment].en; const lang = S.settings.lang === "ml" ? "Malayalam" : "English"; const paths = sketchPaths();
+  const col = Sketch.colours.length ? Sketch.colours.join(" with ") : "";
+  return `You are the head designer of a ladies' boutique in Kerala, India. ${withImg ? `The attached image is a rough finger sketch of a ${g} drawn by the tailor on her phone.` : `She wants a ${g}.`}${paths.length ? `
+Her pen lines as SVG path data in a 300 x 400 box (x right, y down), to help you read the shape:
+${paths.map((p) => p.d).join("\n")}` : ""}
+The sketch is only approximate. Turn it into a beautiful, well-proportioned, real ${g} that a boutique would sell, staying as close as possible to her sketch: same overall silhouette, neckline style, sleeve length, garment length, flare and any panels, yoke or borders she drew. Refine and tidy, do not replace it with a different design.
+Notes from her (follow exactly): ${notes || "none"}.${col ? `
+Main colour: ${col}. Use exactly these colours.` : ""}
+Reply with ONE line of JSON only:
+{"title":"short design name","description":"two short sentences in ${lang} for the customer","fabric":"suggested fabric in ${lang}","colors":["#hex","#hex","#hex"],"photoPrompt":"a detailed English description of only the garment for a photo generator, 50 to 80 words: type, silhouette, neckline, sleeves, length, fit and flare, colours${col ? " (" + col + ")" : ""}, fabric, embroidery or border details"}`;
+};
+function photoPrompt(desc) {
+  const g = GARMENTS[Sketch.garment].en; const col = Sketch.colours.length ? `, in ${Sketch.colours.join(" and ")}` : "";
+  return `Full-length fashion catalogue photo of ${wearer()} standing and wearing ${desc || "an elegant " + g + col + (Sketch.notes ? ", " + Sketch.notes : "")}${desc && col ? col : ""}. Whole outfit visible from head to feet, front view, natural pose, soft studio lighting, plain light background, realistic, high detail, boutique lookbook`;
+}
+function freePhotoUrl(prompt, seed) { return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 900))}?width=768&height=1024&nologo=true&model=flux&seed=${seed || Math.floor(Math.random() * 1e6)}`; }
+runAI = async function () {
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes && !Sketch.colours.length) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  const myRun = Sketch.run = (Sketch.run || 0) + 1; Sketch.started = Date.now();
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  const live = () => Sketch.run === myRun;
+  const g = GARMENTS[Sketch.garment].en; const hasSk = !!Sketch.strokes.length; const col = Sketch.colours.join(" and ");
+  let meta = {}, image = "", why = "", src = "", seed = 0;
+  try {
+    const { blob, url: sketchUrl } = await sketchBlob();
+    const readMeta = (txt) => { const s = String(txt || ""); try { return JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); } catch (e) { return {}; } };
+    if (Cap.sample) {
+      const withImg = Cap.imgOk && hasSk;
+      const res = await withTimeout(Cap.sample(designPrompt2(withImg, notes), withImg ? { images: [blob], modelTier: "default" } : { modelTier: "default" }), 90000);
+      meta = readMeta(res.text);
+    } else if (S.settings.geminiKey && HOSTED()) {
+      const b64 = hasSk ? await blobToB64(blob) : "";
+      const parts = [{ text: designPrompt2(hasSk, notes) }]; if (b64) parts.push({ inline_data: { mime_type: "image/png", data: b64 } });
+      const picPrompt = `This is a tailor's rough sketch of a ${g}. Create a realistic full-length fashion photo of ${wearer()} standing and wearing this ${g}, made as a beautiful finished garment. Keep the design close to the sketch: same silhouette, neckline, sleeve length, length, flare and details, refined into a well-proportioned real dress.${col ? " Colours: " + col + "." : ""}${notes ? " Notes: " + notes + "." : ""} Head to feet visible, soft studio light, plain light background, no text.`;
+      const picP = b64 ? withTimeout(geminiPicture(picPrompt, b64), 90000).catch(() => "") : Promise.resolve("");
+      try { meta = readMeta(await withTimeout(gemini(parts, { json: false, temperature: 0.4 }), 60000)); }
+      catch (e) { console.warn(e); why = e.code === "timeout" ? t("aiSlow") : aiErrText(e); }
+      const pic = await picP; if (pic) { image = pic; src = "photo"; }
+    } else if (!HOSTED()) { Sketch.err = t("aiNeeds"); Sketch.busy = false; render(); return; }
+    if (!live()) return;
+    if (!image) {
+      const read = !!meta.photoPrompt;
+      seed = Math.floor(Math.random() * 1e6);
+      image = await withTimeout(urlToData(freePhotoUrl(photoPrompt(meta.photoPrompt), seed)), 75000).catch(() => "");
+      if (image && !/^data:image/.test(image)) image = "";
+      if (image) src = read || !hasSk ? "photo" : "idea";
+    }
+    if (!image && !meta.title) throw Object.assign(new Error(why || "no result"), { code: "none" });
+    if (!live()) return;
+    Sketch.result = { title: String(meta.title || gName(Sketch.garment)).slice(0, 80), description: String(meta.description || notes || "").slice(0, 400), fabric: String(meta.fabric || "").slice(0, 120),
+      colors: Array.isArray(meta.colors) ? meta.colors.slice(0, 6).map(String).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)) : [], photoPrompt: String(meta.photoPrompt || "").slice(0, 600), image, src, seed, sketch: hasSk ? sketchUrl : "" };
+  } catch (e) {
+    if (!live()) return; console.warn(e); Sketch.err = `${t("tryAgain")}${why || (e && e.message && e.code !== "none") ? " · " + (why || aiErrText(e)) : ""}`;
+  }
+  Sketch.busy = false; render();
+  setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+};
+/* "Photo-style version" now gives another photo of the same dress */
+A.aiPhoto = async (el) => {
+  const r = Sketch.result; if (!r) return; el.disabled = true; el.classList.add("shimmer");
+  const img = await withTimeout(urlToData(freePhotoUrl(photoPrompt(r.photoPrompt))), 75000).catch(() => "");
+  if (img && /^data:image/.test(img)) { Sketch.result = { ...r, image: img }; R.dir = "none"; render(); } else { el.disabled = false; el.classList.remove("shimmer"); toast(t("tryAgain")); }
+};
+/* Studio: colour picker above the quick picks; result label */
+const _vStudioP = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudioP(p); if ((p.tab || "sketch") !== "sketch") return h;
+  const pick = `<div class="dcol"><div class="sub" style="margin:2px 0 6px">${esc(t("dressColour"))}</div><div class="dcolrow"><button data-act="dcPick" data-c="" class="any ${Sketch.colours.length ? "" : "on"}">${esc(t("anyColour"))}</button>${DRESS_COLOURS.map(([hx, nm]) => `<button data-act="dcPick" data-c="${nm}" class="sw ${Sketch.colours.includes(nm) ? "on" : ""}" style="background:${hx}" aria-label="${nm}" title="${nm}"></button>`).join("")}</div>${Sketch.colours.length ? `<div class="sub" style="margin-top:4px">${esc(Sketch.colours.join(" + "))}</div>` : ""}</div>`;
+  h = h.replace('<div class="qpick">', pick + '<div class="qpick">');
+  const r = Sketch.result;
+  if (r && r.src) h = h.replace(/<div class="aisrc [^"]*">[^<]*<\/div>/, `<div class="aisrc ${r.src === "idea" ? "idea" : "pic"}">${esc(t(r.src === "idea" ? "srcIdea" : "srcPhoto"))}</div>`);
+  return h;
+};
+A.dcPick = (el) => {
+  const c = el.dataset.c;
+  if (!c) Sketch.colours = [];
+  else if (Sketch.colours.includes(c)) Sketch.colours = Sketch.colours.filter((x) => x !== c);
+  else Sketch.colours = [...Sketch.colours, c].slice(-2);
+  const n = $("#skNotes"); if (n) Sketch.notes = n.value;
+  R.dir = "none"; render();
+};
+/* ---------- change the colour of the finished dress ---------- */
+Object.assign(T.en, { changeColour: "Change dress colour", recolouring: "Changing colour…", speakNotes: "Say your style notes", sendingAI: "Sending to AI…" });
+Object.assign(T.ml, { changeColour: "ഡ്രസ്സിന്റെ നിറം മാറ്റുക", recolouring: "നിറം മാറ്റുന്നു…", speakNotes: "സ്റ്റൈൽ കുറിപ്പ് പറയൂ", sendingAI: "AI-ലേക്ക് അയക്കുന്നു…" });
+const COLOUR_WORDS = new RegExp("\\b(" + [...DRESS_COLOURS.map((c) => c[1]).filter((c) => c !== "gold"), "rose", "rose pink", "blush", "beige", "ivory", "teal", "turquoise", "olive", "mint", "magenta", "fuchsia", "wine", "burgundy", "orange", "coral", "grey", "gray", "blue", "lilac", "mauve", "off-white", "golden", "pastel", "dark", "light"].sort((a, b) => b.length - a.length).join("|") + ")\\b", "gi");
+async function geminiEdit(prompt, dataUrl) {
+  const key = cleanKey(S.settings.geminiKey); const list = S.settings.gemImgModels; if (!key || !list || !list.names) return "";
+  const m = dataUrl.match(/^data:([^;]+);base64,(.*)$/); if (!m) return "";
+  for (const mod of list.names.filter((n) => !(list.bad || []).includes(n)).slice(0, 2)) {
+    const r = await gfetch(`${GBASE}/models/${mod}:generateContent`, key, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: prompt }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], temperature: 0.2 } }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if ([400, 403, 404, 429].includes(r.status)) { list.bad = [...(list.bad || []), mod]; DB.saveSettings(); } continue; }
+    const p = ((j.candidates || [])[0]?.content?.parts || []).find((x) => x.inline_data || x.inlineData); const d = p && (p.inline_data || p.inlineData);
+    if (d && d.data) return await rasterize(`data:${d.mime_type || d.mimeType || "image/png"};base64,${d.data}`, 600, 800);
+  }
+  return "";
+}
+A.reColour = async (el) => {
+  const r = Sketch.result; const c = el.dataset.c; if (!r || !c || Sketch.recol) return;
+  Sketch.recol = c; const prevCols = Sketch.colours; Sketch.colours = [c]; R.dir = "none"; render();
+  let img = "";
+  try {
+    if (S.settings.geminiKey && HOSTED() && r.src === "photo" && !r.seed) img = await withTimeout(geminiEdit(`Change only the colour of the ${GARMENTS[Sketch.garment].en} to ${c}. Keep the person, pose, design, embroidery, background and lighting exactly the same.`, r.image), 60000).catch(() => "");
+    if (!img) {
+      const desc = (r.photoPrompt || GARMENTS[Sketch.garment].en).replace(COLOUR_WORDS, "").replace(/\s{2,}/g, " ");
+      const u = await withTimeout(urlToData(freePhotoUrl(photoPrompt(`${desc}. The whole garment is ${c} coloured`), r.seed)), 75000).catch(() => "");
+      if (u && /^data:image/.test(u)) img = u;
+    }
+  } catch (e) { console.warn(e); }
+  Sketch.recol = "";
+  if (img && Sketch.result === r) { Sketch.result = { ...r, image: img, colour: c, photoPrompt: r.photoPrompt }; Sketch.colours = [c]; }
+  else if (!img) { Sketch.colours = prevCols; toast(t("tryAgain")); }
+  R.dir = "none"; render();
+};
+const _vStudioC = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudioC(p); if ((p.tab || "sketch") !== "sketch") return h;
+  const r = Sketch.result;
+  if (r) {
+    const row = `<div class="recol"><div class="sub" style="margin:10px 0 6px">${esc(Sketch.recol ? t("recolouring") : t("changeColour"))}</div><div class="dcolrow">${DRESS_COLOURS.map(([hx, nm]) => `<button data-act="reColour" data-c="${nm}" class="sw ${(Sketch.recol || r.colour) === nm ? "on" : ""}" style="background:${hx}" aria-label="${nm}" title="${nm}" ${Sketch.recol ? "disabled" : ""}></button>`).join("")}</div></div>`;
+    h = h.replace(/(<div class="aicmp">[\s\S]*?<\/span><\/div><\/div>|<div class="art mt"[^>]*><\/div>)/, (m) => m + row);
+    if (Sketch.recol) h = h.replace('<div class="aicmp">', '<div class="aicmp recolouring">');
+  }
+  /* mic beside the style notes */
+  h = h.replace(/(<input class="input" id="skNotes"[^>]*>)/, `<div class="notemic">$1<button class="iconbtn" id="noteMic" data-act="noteVoice" aria-label="${esc(t("speakNotes"))}">${ICON.mic}</button></div><div class="toggle vlang"><button data-act="vLang" data-l="ml" class="${(Sketch.vLang || "ml") === "ml" ? "on" : ""}">മലയാളം</button><button data-act="vLang" data-l="en" class="${Sketch.vLang === "en" ? "on" : ""}">English</button></div><div class="sub" id="noteHeard"></div>`);
+  return h;
+};
+A.vLang = (el) => { const n = $("#skNotes"); if (n) Sketch.notes = n.value; Sketch.vLang = el.dataset.l; R.dir = "none"; render(); };
+let noteRec = null;
+A.noteVoice = (btn) => {
+  const heard = $("#noteHeard"); const ml = (Sketch.vLang || "ml") === "ml";
+  const done = (text) => {
+    text = String(text || "").trim(); if (!text) return;
+    const n = $("#skNotes"); const v = ((n ? n.value : Sketch.notes) || "").trim();
+    Sketch.notes = v ? v + ", " + text : text; if (n) n.value = Sketch.notes;
+    if (heard) heard.textContent = t("sendingAI");
+    setTimeout(() => { if (!Sketch.busy) runAI(); }, 900);
+  };
+  if (Cap.dictation) {
+    if (Cap.dictation.active()) { Cap.dictation.stop().catch(() => {}); return; }
+    Cap.dictation.onPartial(({ text }) => { if (heard) heard.textContent = text; });
+    Cap.dictation.onFinal(({ text }) => done(text));
+    Cap.dictation.onState(({ state }) => { const b = $("#noteMic"); if (b) b.classList.toggle("live", state === "listening" || state === "starting"); });
+    Cap.dictation.start(ml ? { language: "ml" } : undefined).catch(() => { if (heard) heard.textContent = t("voiceOff"); });
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { if (heard) heard.textContent = t("voiceOff"); return; }
+  if (noteRec) { noteRec.stop(); return; }
+  let fin = "";
+  noteRec = new SR(); noteRec.lang = ml ? "ml-IN" : "en-IN"; noteRec.interimResults = true; noteRec.continuous = false;
+  noteRec.onresult = (e) => { let tmp = ""; fin = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (tmp += e.results[i][0].transcript)); if (heard) heard.textContent = fin || tmp; };
+  noteRec.onstart = () => { btn.classList.add("live"); if (heard) heard.textContent = ml ? "കേൾക്കുന്നു… പറഞ്ഞോളൂ" : "Listening… speak now"; };
+  noteRec.onend = () => { const b = $("#noteMic"); b && b.classList.remove("live"); noteRec = null; if (fin) done(fin); else if (heard && heard.textContent.startsWith(ml ? "കേൾ" : "Listen")) heard.textContent = ""; };
+  noteRec.onerror = (e) => { if (heard) heard.textContent = e && e.error === "not-allowed" ? (ml ? "Mic അനുവദിക്കണം (Settings → Chrome → Microphone)" : "Allow the microphone for Chrome") : t("voiceOff"); };
+  try { noteRec.start(); } catch (e) { noteRec = null; }
 };
 </script></body></html>
