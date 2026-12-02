@@ -636,11 +636,13 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .aistatus.ok { color: var(--ok); font-weight: 700; }
 .aistatus.bad { color: var(--warn); }
 .aistatus.bad small { display: block; margin-top: 6px; color: var(--muted); font-size: 11.5px; word-break: break-word; }
+.shimmer::before, .shimmer::after { pointer-events: none; } .shimmer [data-act=aiCancel] { position: relative; z-index: 2; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
+const APP_VER = "31 · 02.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3446,7 +3448,9 @@ async function geminiPicture(prompt, sketchB64) {
 runAI = async function () {
   const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
   if (!Sketch.strokes.length && !notes) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  const myRun = Sketch.run = (Sketch.run || 0) + 1; Sketch.started = Date.now();
   Sketch.busy = true; Sketch.err = ""; Sketch.result = null; render();
+  const live = () => Sketch.run === myRun; // false once she cancels or starts again
   const g = GARMENTS[Sketch.garment].en; const hasSk = !!Sketch.strokes.length;
   const fallbackPrompt = (pp) => `fashion design illustration, ${pp || g + ", " + (notes || "elegant boutique design")}, Indian boutique wear, full-length croquis, watercolor marker rendering, white background`;
   let meta = {}, image = "", why = "";
@@ -3465,14 +3469,39 @@ runAI = async function () {
       const pic = await picP; if (pic) image = pic;
     } else if (!HOSTED()) { Sketch.err = t("aiNeeds"); Sketch.busy = false; render(); return; }
     // no drawing came back: a free picture service makes one from the description (no key needed)
+    if (!live()) return;
     if (!image) image = await withTimeout(urlToData(pollinationsUrl(fallbackPrompt(meta.photoPrompt))), 60000).catch(() => "");
     if (!image && !meta.title) throw Object.assign(new Error(why || "no result"), { code: "none" });
+    if (!live()) return;
     Sketch.result = { title: String(meta.title || gName(Sketch.garment)).slice(0, 80), description: String(meta.description || notes || "").slice(0, 400), fabric: String(meta.fabric || "").slice(0, 120),
       colors: Array.isArray(meta.colors) ? meta.colors.slice(0, 6).map(String).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)) : [], photoPrompt: String(meta.photoPrompt || fallbackPrompt()).slice(0, 400), image };
   } catch (e) {
-    console.warn(e); Sketch.err = `${t("tryAgain")}${why || (e && e.message && e.code !== "none") ? " · " + (why || aiErrText(e)) : ""}`;
+    if (!live()) return; console.warn(e); Sketch.err = `${t("tryAgain")}${why || (e && e.message && e.code !== "none") ? " · " + (why || aiErrText(e)) : ""}`;
   }
   Sketch.busy = false; render();
   setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
 };
+/* ============ version label, auto-update, and a visible timer + cancel while the AI works ============ */
+Object.assign(T.en, { appVersion: "App version", aiCancel: "Cancel", secs: "s" });
+Object.assign(T.ml, { appVersion: "App version", aiCancel: "നിർത്തുക", secs: " സെക്കൻഡ്" });
+const _vSettingsV = VIEWS.settings;
+VIEWS.settings = (p) => _vSettingsV(p) + `<p class="sub" style="text-align:center;margin:18px 0 6px">${esc(t("appVersion"))}: <b>${esc(APP_VER)}</b></p>`;
+const _vStudioV = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudioV(p);
+  if (Sketch.busy) h = h.replace(`<p class="muted">${esc(t("aiWorking"))}</p>`, `<p class="muted">${esc(t("aiWorking"))} <b id="aiTimer">${Math.round((Date.now() - (Sketch.started || Date.now())) / 1000)}${esc(t("secs"))}</b></p><button class="btn sm ghost mt" data-act="aiCancel">${ICON.x}${esc(t("aiCancel"))}</button>`);
+  return h;
+};
+setInterval(() => { const el = document.getElementById("aiTimer"); if (el && Sketch.busy) el.textContent = Math.round((Date.now() - (Sketch.started || Date.now())) / 1000) + t("secs"); }, 1000);
+A.aiCancel = () => { Sketch.run = (Sketch.run || 0) + 1; Sketch.busy = false; Sketch.err = ""; R.dir = "none"; render(); };
+/* safety net: whatever happens, the spinner never runs past 2 minutes */
+setInterval(() => { if (Sketch.busy && Sketch.started && Date.now() - Sketch.started > 120000) { Sketch.run = (Sketch.run || 0) + 1; Sketch.busy = false; Sketch.err = `${t("tryAgain")} · ${t("aiSlow")}`; if (cur().v === "studio") { R.dir = "none"; render(); } } }, 3000);
+/* get new versions quickly: check for an update each time the app comes to the front, and reload once when it arrives */
+if ("serviceWorker" in navigator && !window.claude && location.protocol === "https:") {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloaded || Sketch.busy) return; reloaded = true; location.reload(); });
+  const check = () => navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  setTimeout(check, 4000);
+}
 </script></body></html>
