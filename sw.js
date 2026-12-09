@@ -1,11 +1,13 @@
 // Offline cache for liAnn: app shell is cached, network first so updates arrive.
-const C = "libi-v41";
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"]))); self.skipWaiting(); });
+const C = "libi-v42";
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(C).then((c) => c.addAll(["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"].map((u) => new Request(u, { cache: "reload" }))))); self.skipWaiting(); });
+self.addEventListener("message", (e) => { if (e.data === "skip") self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", (e) => {
   // only our own files and fonts; everything else (Google AI, Supabase…) goes straight to the network untouched
   if (e.request.method !== "GET" || !(e.request.url.startsWith(self.location.origin) || e.request.url.includes("fonts.g"))) return;
-  e.respondWith(fetch(e.request).then((r) => { if (r.ok && (e.request.url.startsWith(self.location.origin) || e.request.url.includes("fonts.g"))) { const cp = r.clone(); caches.open(C).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
+  const own = e.request.url.startsWith(self.location.origin);
+  e.respondWith(fetch(own ? e.request.url : e.request, own ? { cache: "no-cache", credentials: "same-origin" } : undefined).then((r) => { if (r.ok && (e.request.url.startsWith(self.location.origin) || e.request.url.includes("fonts.g"))) { const cp = r.clone(); caches.open(C).then((c) => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request)));
 });
 
 /* Daily reminder in the background (Chrome, installed app): reads today's orders straight from IndexedDB */

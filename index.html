@@ -711,7 +711,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "41 · 09.12.2026";
+const APP_VER = "42 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3552,7 +3552,21 @@ runAI = async function () {
 Object.assign(T.en, { appVersion: "App version", aiCancel: "Cancel", secs: "s" });
 Object.assign(T.ml, { appVersion: "App version", aiCancel: "നിർത്തുക", secs: " സെക്കൻഡ്" });
 const _vSettingsV = VIEWS.settings;
-VIEWS.settings = (p) => _vSettingsV(p) + `<p class="sub" style="text-align:center;margin:18px 0 6px">${esc(t("appVersion"))}: <b>${esc(APP_VER)}</b></p>`;
+Object.assign(T.en, { checkUpd: "Check for update", checkingUpd: "Checking…", upToDate: "You have the latest version", updatingTo: "Updating to version {v}…" });
+Object.assign(T.ml, { checkUpd: "അപ്ഡേറ്റ് ഉണ്ടോ നോക്കുക", checkingUpd: "നോക്കുന്നു…", upToDate: "ഏറ്റവും പുതിയ version തന്നെയാണ്", updatingTo: "Version {v}-ലേക്ക് മാറുന്നു…" });
+VIEWS.settings = (p) => _vSettingsV(p) + `<p class="sub" style="text-align:center;margin:18px 0 8px">${esc(t("appVersion"))}: <b>${esc(APP_VER)}</b></p>${window.claude ? "" : `<div style="display:flex;justify-content:center;margin-bottom:14px"><button class="btn sm ghost" data-act="checkUpd" id="updBtn">${esc(t("checkUpd"))}</button></div>`}`;
+A.checkUpd = async () => {
+  const b = document.getElementById("updBtn"); if (b) { b.disabled = true; b.textContent = t("checkingUpd"); }
+  let latest = "";
+  try { latest = ((await (await fetch("sw.js?t=" + Date.now(), { cache: "no-store" })).text()).match(/libi-v(\w+)/) || [])[1] || ""; } catch (e) {}
+  const mine = String(APP_VER).split(" ")[0];
+  if (latest && latest === mine) { if (b) { b.disabled = false; b.textContent = t("checkUpd"); } toast(t("upToDate")); return; }
+  if (latest) toast(t("updatingTo").replace("{v}", latest));
+  try { await fetch("./", { cache: "reload" }); await fetch("index.html", { cache: "reload" }); } catch (e) {}
+  try { if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch (e) {}
+  try { const r = navigator.serviceWorker && (await navigator.serviceWorker.getRegistration()); if (r) { await r.update(); if (r.waiting) r.waiting.postMessage("skip"); } } catch (e) {}
+  setTimeout(() => location.reload(), 1200);
+};
 const _vStudioV = VIEWS.studio;
 VIEWS.studio = (p) => {
   let h = _vStudioV(p);
