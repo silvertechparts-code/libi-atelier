@@ -709,12 +709,19 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .scaninfo { text-align: center; margin: 4px 0 10px; }
 .dotpulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); margin-right: 6px; vertical-align: middle; animation: dotp 1s ease-in-out infinite; }
 @keyframes dotp { 50% { opacity: .25; transform: scale(.7); } }
+.dsalts { margin: 10px 0 0; }
+.dsalts .sub { display: flex; align-items: center; justify-content: center; margin: 0 0 8px; }
+.dsrow { display: flex; gap: 10px; justify-content: center; margin-bottom: 4px; }
+.dsrow button { width: 84px; padding: 4px; border-radius: 14px; border: 2px solid transparent; background: var(--glass, rgba(255,255,255,.5)); font: inherit; color: var(--ink); }
+.dsrow button.on { border-color: var(--rose); }
+.dsrow img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; }
+.dsrow span { display: block; font-size: 11px; font-weight: 700; margin-top: 3px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "44 · 09.12.2026";
+const APP_VER = "45 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4571,5 +4578,153 @@ after = function (v, p) {
   _afterSF(v, p);
   if (v === "scan" && p.items) $$(".scancard input, .scancard select").forEach((f) => f.addEventListener("input", () => { if (!p.touched) { p.touched = true; hideScanChk(); } }));
   if (v !== "scan") scanStop();
+};
+/* ============ v45: Studio design in two stages.
+   Stage 1 (about 10 s): a fast AI reads the sketch, a first photo is drawn at once.
+   Stage 2 (background): a stronger AI reads the sketch again more carefully (and the Gemini picture model, if free, draws straight from the sketch);
+   the refined photo replaces the first one. Both stay as thumbnails so she can go back. ============ */
+Object.assign(T.en, { dsFirst: "First look", dsRefined: "Refined", dsRefining: "Making it more beautiful and closer to your sketch…", dsRefinedOk: "Refined by the stronger AI ✓", dsSketchPic: "Drawn from your sketch", dsReading: "Reading your sketch…", dsDrawing: "Drawing the first look…" });
+Object.assign(T.ml, { dsFirst: "ആദ്യ രൂപം", dsRefined: "മെച്ചപ്പെടുത്തിയത്", dsRefining: "സ്കെച്ചിനോട് കൂടുതൽ അടുപ്പിച്ച് ഭംഗിയാക്കുന്നു…", dsRefinedOk: "ശക്തിയുള്ള AI മെച്ചപ്പെടുത്തി ✓", dsSketchPic: "സ്കെച്ചിൽ നിന്ന് നേരിട്ട് വരച്ചത്", dsReading: "സ്കെച്ച് വായിക്കുന്നു…", dsDrawing: "ആദ്യ രൂപം വരയ്ക്കുന്നു…" });
+const INK_NAMES = { "#c94d76": "rose pink", "#7d62cc": "purple", "#b98a34": "gold", "#2b8a62": "green", "#3a7bd5": "blue" };
+/* which coloured inks she used, and where on the figure */
+function sketchInks() {
+  const live = Sketch.strokes.filter((s) => !s.er && !s.img && s.pts && s.pts.length);
+  if (!live.length) return "";
+  let y0 = Infinity, y1 = -Infinity; live.forEach((s) => s.pts.forEach((p) => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }));
+  const span = Math.max(1, y1 - y0); const by = {};
+  live.forEach((s) => { const n = INK_NAMES[String(s.c || "").toLowerCase()]; if (!n) return; const ys = s.pts.map((p) => p[1]); const mid = (Math.min(...ys) + Math.max(...ys)) / 2; const f = (mid - y0) / span;
+    const zone = f < 0.18 ? "neckline" : f < 0.4 ? "upper body / yoke" : f < 0.62 ? "waist and middle" : f < 0.85 ? "lower skirt" : "bottom hem / border"; (by[n] = by[n] || new Set()).add(zone); });
+  return Object.entries(by).map(([n, z]) => `${n} ink on the ${[...z].join(" and ")}`).join("; ");
+}
+function designPrompt3(notes, strong) {
+  const lang = S.settings.lang === "ml" ? "Malayalam" : "English"; const g = GARMENTS[Sketch.garment].en; const paths = sketchPaths(); const inks = sketchInks();
+  const col = Sketch.colours.length ? Sketch.colours.join(" and ") : "";
+  return `You are the head designer of a ladies' boutique in Kerala, India, and you can read a tailor's mind from her rough drawing.
+${hasRealSketch() ? `The attached image is her quick finger sketch of a ${g}.` : `She has not drawn anything; design a ${g} from her notes.`}${paths.length ? `
+Her exact pen lines as SVG path data in a 300 x 400 box (x right, y down):
+${paths.map((p) => p.d).join("\n")}` : ""}
+How to read her sketch: lines are wobbly and incomplete because it is drawn with a finger. Work out what she MEANT as a real, well-made garment:
+- outline = silhouette and length (where the hem sits relative to the body), how much it flares;
+- the dip at the top = neckline shape (V, round, square, boat, sweetheart, collar, high neck) and its depth;
+- lines from the shoulders = sleeves: sleeveless, cap, short, elbow, three-quarter or full; puff or bell if the line widens;
+- lines across the body = yoke, waist seam, belt or a border; lines down the skirt = pleats, panels or kalis; small marks, dots or zigzags = embroidery, buttons, mirror work or lace.
+Every element she drew must be in the design, in the same place and proportion. Do not add big elements she did not draw. Tidy and refine it so it looks like a beautiful finished boutique ${g}.${inks ? `
+She coloured parts with ink: ${inks}. Use those colours for those parts.` : ""}${col ? `
+Main dress colour chosen by her: ${col}. Use exactly this.` : ""}
+Her notes (follow exactly): ${notes || "none"}.
+${strong ? "Look very carefully at every line before you answer. " : ""}Reply with ONE line of JSON only:
+{"title":"short design name","description":"two short sentences in ${lang} for the customer","fabric":"suggested fabric in ${lang}","colors":["#hex","#hex","#hex"],"photoPrompt":"English description of ONLY the garment for a photo generator, 60 to 90 words, in this order: garment type and length, silhouette and fit, neckline, sleeves, waist/yoke, skirt flare and panels, borders and embroidery with their exact placement, colours of each part, fabric"}`;
+}
+const dsThink = (m, strong) => /lite/.test(m) ? {} : /2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: strong ? 1024 : 0 } } : /gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: strong ? "low" : "minimal" } } : {};
+/* ask a list of models in turn until one answers, within capMs */
+async function dsLane(key, models, parts, capMs, ctl, strong) {
+  const t0 = Date.now(); let lastErr;
+  for (const m of models) {
+    for (let withThink = 1; withThink >= 0; withThink--) {
+      if (ctl.stop) return null;
+      const left = capMs - (Date.now() - t0); if (left < 2500) return null;
+      const ac = new AbortController(); ctl.acs.add(ac); const tm = setTimeout(() => ac.abort(), left);
+      let r, j;
+      try {
+        r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: strong ? 0.3 : 0.4, responseMimeType: "application/json", ...(withThink ? dsThink(m, strong) : {}) } }) });
+        j = await r.json().catch(() => ({}));
+      } catch (e) { clearTimeout(tm); ctl.acs.delete(ac); return null; }
+      clearTimeout(tm); ctl.acs.delete(ac);
+      if (!r.ok) { lastErr = geminiErr(r.status, j); if (r.status === 400 && withThink && Object.keys(dsThink(m, strong)).length) continue; break; }
+      const s = ((j.candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      try { const o = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1)); if (o && o.photoPrompt) return { ...o, model: m }; } catch (e) {}
+      break;
+    }
+  }
+  if (lastErr) ctl.err = lastErr;
+  return null;
+}
+/* the free photo service draws one picture at a time, so pictures queue up */
+let dsQueue = Promise.resolve();
+const dsPhotoUrl = (prompt, seed, w, h) => `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 900))}?width=${w}&height=${h}&nologo=true&model=flux&seed=${seed}`;
+function dsPhoto(prompt, seed, w, h, ms) {
+  const job = dsQueue.then(async () => {
+    const end = Date.now() + ms;
+    for (let i = 0; i < 3 && Date.now() < end; i++) {
+      const u = await withTimeout(urlToData(dsPhotoUrl(prompt, seed, w, h)), Math.max(4000, end - Date.now())).catch(() => "");
+      if (u && /^data:image/.test(u)) return u;
+      await new Promise((r) => setTimeout(r, 2500 + i * 3000));
+    }
+    return "";
+  });
+  dsQueue = job.catch(() => "");
+  return job;
+}
+const fallbackDesc = (notes) => { const g = GARMENTS[Sketch.garment].en; const col = Sketch.colours.join(" and "); const inks = sketchInks(); return `an elegant ${g}${col ? " in " + col : ""}${inks ? ", accents: " + inks : ""}${notes ? ", " + notes : ""}`; };
+const _runAI26 = runAI;
+runAI = async function () {
+  if (!(S.settings.geminiKey && HOSTED())) return _runAI26();
+  const notes = ($("#skNotes") || {}).value || Sketch.notes; Sketch.notes = notes;
+  if (!Sketch.strokes.length && !notes && !Sketch.colours.length) { toast(S.settings.lang === "ml" ? "ആദ്യം ഒന്ന് വരയ്ക്കൂ" : "Draw something first"); return; }
+  if (Sketch.dsCtl) { Sketch.dsCtl.stop = true; Sketch.dsCtl.acs.forEach((a) => { try { a.abort(); } catch (e) {} }); }
+  const ctl = Sketch.dsCtl = { stop: false, acs: new Set() };
+  const myRun = Sketch.run = (Sketch.run || 0) + 1; Sketch.started = Date.now();
+  const live = () => Sketch.run === myRun && !ctl.stop;
+  Sketch.busy = true; Sketch.err = ""; Sketch.result = null; Sketch.refining = false; Sketch.step = "dsReading"; render();
+  const key = cleanKey(S.settings.geminiKey); const hasSk = hasRealSketch(); const g = GARMENTS[Sketch.garment].en; const col = Sketch.colours.join(" and ");
+  try {
+    const { blob, url: sketchUrl } = await sketchBlob();
+    const b64 = hasSk ? await blobToB64(blob) : "";
+    const parts = (strong) => { const p = [{ text: designPrompt3(notes, strong) }]; if (b64) p.push({ inline_data: { mime_type: "image/png", data: b64 } }); return p; };
+    let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code === "bad_key" || e.code === "region") throw e; }
+    const lite = [...new Set([...models.filter((m) => /lite/.test(m)), "gemini-2.5-flash-lite", "gemini-flash-lite-latest"])].slice(0, 2);
+    const strongL = [...new Set([...models.filter((m) => !/lite/.test(m)), ...GEMINI_MODELS])].slice(0, 2);
+    const seed = Math.floor(Math.random() * 1e6);
+    /* all three start together */
+    const fastP = dsLane(key, lite, parts(false), 12000, ctl, false);
+    const strongP = dsLane(key, strongL, parts(true), 70000, ctl, true);
+    const picPrompt = `This is a tailor's rough finger sketch of a ${g}. Read what she meant and create a realistic full-length fashion catalogue photo of ${wearer()} standing and wearing this ${g} as a beautiful finished garment. Keep every element of the sketch in the same place and proportion: silhouette, neckline, sleeves, length, flare, panels, borders and details, refined into a real well-made dress.${sketchInks() ? " Coloured ink in the sketch: " + sketchInks() + "." : ""}${col ? " Main colour: " + col + "." : ""}${notes ? " Notes: " + notes + "." : ""} Head to feet visible, soft studio light, plain light background, no text.`;
+    const picP = b64 ? withTimeout(geminiPicture(picPrompt, b64), 75000).catch(() => "") : Promise.resolve("");
+    /* stage 1: first look */
+    const fast = await fastP; if (!live()) return;
+    Sketch.step = "dsDrawing"; R.dir = "none"; render();
+    const desc1 = fast ? fast.photoPrompt : fallbackDesc(notes);
+    const img1 = await dsPhoto(photoPrompt(desc1), seed, 576, 768, 45000); if (!live()) return;
+    const meta1 = fast || {};
+    const mk = (meta, image, src, desc) => ({ title: String(meta.title || gName(Sketch.garment)).slice(0, 80), description: String(meta.description || notes || "").slice(0, 400), fabric: String(meta.fabric || "").slice(0, 120),
+      colors: Array.isArray(meta.colors) ? meta.colors.slice(0, 6).map(String).filter((c) => /^#[0-9a-f]{3,8}$/i.test(c)) : [], photoPrompt: String(desc || "").slice(0, 700), image, base: image, src, seed, sketch: hasSk ? sketchUrl : "" });
+    if (img1) { Sketch.result = { ...mk(meta1, img1, hasSk && !fast ? "idea" : "photo", desc1), alts: [{ img: img1, k: "dsFirst" }] }; Sketch.busy = false; Sketch.refining = true; R.dir = "none"; render();
+      setTimeout(() => { const b = $("#aiBox"); b && b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
+    /* stage 2: refine */
+    const [strong, pic] = await Promise.all([strongP, picP]); if (!live()) return;
+    let img2 = "", meta2 = strong || meta1, src2 = "photo", desc2 = strong ? strong.photoPrompt : desc1;
+    if (pic) { img2 = pic; src2 = "sketchpic"; }
+    else if (strong && (strong.photoPrompt !== desc1 || !img1)) img2 = await dsPhoto(photoPrompt(desc2), seed, 768, 1024, 60000);
+    if (!live()) return;
+    Sketch.refining = false; Sketch.busy = false;
+    if (!img1 && !img2) throw Object.assign(new Error("none"), { code: "none" });
+    const r = Sketch.result;
+    if (!r) { Sketch.result = { ...mk(meta2, img2, src2, desc2), alts: [{ img: img2, k: src2 === "sketchpic" ? "dsSketchPic" : "dsRefined" }] }; }
+    else if (img2) {
+      const alts = [...(r.alts || []), { img: img2, k: src2 === "sketchpic" ? "dsSketchPic" : "dsRefined" }];
+      const userChanged = !!(r.colour || Sketch.recol);
+      Sketch.result = userChanged ? { ...r, alts } : { ...mk(meta2, img2, src2, desc2), alts };
+      if (!userChanged) toast(t("dsRefinedOk"));
+    }
+    R.dir = "none"; render();
+  } catch (e) {
+    if (!live()) return; console.warn(e); Sketch.busy = false; Sketch.refining = false;
+    if (!Sketch.result) Sketch.err = `${t("tryAgain")}${ctl.err ? " · " + aiErrText(ctl.err) : ""}`;
+    R.dir = "none"; render();
+  }
+};
+A.dsAlt = (el) => { const r = Sketch.result; if (!r || !r.alts) return; const a = r.alts[+el.dataset.i]; if (!a) return; Sketch.result = { ...r, image: a.img, base: a.img, colour: "" }; R.dir = "none"; render(); };
+const _vStudioDS = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudioDS(p); if ((p.tab || "sketch") !== "sketch") return h;
+  if (Sketch.busy && Sketch.step && Sketch.dsCtl) h = h.replace(`<p class="muted">${esc(t("aiWorking"))}`, `<p class="muted">${esc(t(Sketch.step))}`);
+  const r = Sketch.result;
+  if (r && (Sketch.refining || (r.alts && r.alts.length > 1))) {
+    const row = `<div class="dsalts">${Sketch.refining ? `<p class="sub"><i class="dotpulse"></i>${esc(t("dsRefining"))}</p>` : ""}${r.alts && r.alts.length > 1 ? `<div class="dsrow">${r.alts.map((a, i) => `<button data-act="dsAlt" data-i="${i}" class="${a.img === (r.base || r.image) ? "on" : ""}"><img src="${esc(a.img)}" alt=""><span>${esc(t(a.k))}</span></button>`).join("")}</div>` : ""}</div>`;
+    h = h.replace('<div class="recol">', row + '<div class="recol">');
+  }
+  if (r && r.src === "sketchpic") h = h.replace(/<div class="aisrc [^"]*">[^<]*<\/div>/, `<div class="aisrc pic">${esc(t("dsSketchPic"))}</div>`);
+  return h;
 };
 </script></body></html>
