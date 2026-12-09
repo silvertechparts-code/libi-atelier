@@ -697,7 +697,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "36 · 09.12.2026";
+const APP_VER = "37 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3987,14 +3987,14 @@ Object.assign(T.en, {
   neckType: "Neck type", sleeveType: "Sleeve type", neckPh: "e.g. boat neck, 7\" deep", sleevePh: "e.g. puff, elbow length",
   advances: "Advance", addAdv: "Add another advance", expensesH: "Expenses for this order", addExpRow: "Add expense", itemPh: "Item, e.g. lining 2 m",
   totalFormula: "Stitching charge + Expenses − Advance", advPaid: "Advance paid", addSeveral: "Add several", addExpenses: "Add expenses", saveAllN: "Save all",
-  noRows: "Enter at least one amount", styleH: "Style", advList: "Advances & payments", addAdvance: "Add advance", date2: "Date",
+  noRows: "Enter at least one amount", fromList: "Pick from customer list", mLoaded: "Saved measurements from {d} are filled in. Change any that are different.", mNew: "No saved measurements for this dress yet. Enter them below.", styleH: "Style", advList: "Advances & payments", addAdvance: "Add advance", date2: "Date",
 });
 Object.assign(T.ml, {
   intake: "പുതിയ കസ്റ്റമർ & ഓർഡർ", intakeSub: "കസ്റ്റമർ, അളവുകൾ, ഓർഡർ എല്ലാം ഒരു പേജിൽ", findCust: "പേര് അല്ലെങ്കിൽ ഫോൺ",
   neckType: "നെക്ക് ടൈപ്പ്", sleeveType: "സ്ലീവ് ടൈപ്പ്", neckPh: "ഉദാ: ബോട്ട് നെക്ക്, 7\" ഇറക്കം", sleevePh: "ഉദാ: പഫ്, എൽബോ നീളം",
   advances: "അഡ്വാൻസ്", addAdv: "ഇനിയും അഡ്വാൻസ് ചേർക്കുക", expensesH: "ഈ ഓർഡറിന്റെ ചെലവുകൾ", addExpRow: "ചെലവ് ചേർക്കുക", itemPh: "സാധനം, ഉദാ: ലൈനിങ് 2 മീ.",
   totalFormula: "സ്റ്റിച്ചിങ് ചാർജ് + ചെലവുകൾ − അഡ്വാൻസ്", advPaid: "കിട്ടിയ അഡ്വാൻസ്", addSeveral: "ഒന്നിലധികം ചേർക്കുക", addExpenses: "ചെലവുകൾ ചേർക്കുക", saveAllN: "എല്ലാം സേവ് ചെയ്യുക",
-  noRows: "ഒരു തുകയെങ്കിലും നൽകൂ", styleH: "സ്റ്റൈൽ", advList: "അഡ്വാൻസും കിട്ടിയ പണവും", addAdvance: "അഡ്വാൻസ് ചേർക്കുക", date2: "തീയതി",
+  noRows: "ഒരു തുകയെങ്കിലും നൽകൂ", fromList: "കസ്റ്റമർ ലിസ്റ്റിൽ നിന്ന് എടുക്കുക", mLoaded: "{d}-ലെ സേവ് ചെയ്ത അളവുകൾ നിറച്ചിട്ടുണ്ട്. മാറ്റം ഉണ്ടെങ്കിൽ തിരുത്തുക.", mNew: "ഈ ഡ്രസ്സിന് അളവുകൾ ഇല്ല. താഴെ നൽകുക.", styleH: "സ്റ്റൈൽ", advList: "അഡ്വാൻസും കിട്ടിയ പണവും", addAdvance: "അഡ്വാൻസ് ചേർക്കുക", date2: "തീയതി",
 });
 const r3 = (v) => Math.round(num(v) * 1000) / 1000;
 const newAdv = () => ({ amount: "", date: isoDate(), account: "cash" });
@@ -4011,16 +4011,20 @@ function vIntake(p) {
   const c = p.cid ? custById(p.cid) : null; if (c && !p._kidSet) { p._kidSet = 1; if (!p.g && c.kid) d.g = "frock"; }
   const g = d.g; const keys = GARMENTS[g].keys;
   const prev = c ? S.measurements.filter((m) => m.customerId === c.id && m.garment === g).sort((a, b) => b.date.localeCompare(a.date))[0] : null;
+  d.loaded = d.loaded || {};
+  if (prev && !d.loaded[g] && !Object.keys(d.vals).length) { d.vals = { ...prev.values }; d.loaded[g] = prev.id; }
+  const hasM = (k) => c && S.measurements.some((m) => m.customerId === c.id && m.garment === k);
   const n = loadOn(d.due);
   return `${topbar(esc(t("intake")))}
   <p class="sub" style="margin:-6px 2px 12px">${esc(t("intakeSub"))}</p>
   <form id="intakeForm" class="stagger" autocomplete="off">
   <section class="glass card"><span class="flabel">${esc(t("customer"))}</span>
     ${c ? `<div class="row" style="background:var(--field);border:1px solid var(--line);margin-top:8px">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(t("existingCust"))} · ${esc(c.phone || "")}</div></div><button type="button" class="iconbtn" data-act="iUnpick" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`
-    : `<div class="grid2 mt"><input class="input" id="iName" placeholder="${esc(t("name"))}" value="${esc(d.name)}"><input class="input" id="iPhone" type="tel" inputmode="tel" placeholder="${esc(t("phone"))}" value="${esc(d.phone)}"></div><div class="qsug" id="iSug"></div>`}
+    : `<div class="grid2 mt"><input class="input" id="iName" placeholder="${esc(t("name"))}" value="${esc(d.name)}"><input class="input" id="iPhone" type="tel" inputmode="tel" placeholder="${esc(t("phone"))}" value="${esc(d.phone)}"></div><div class="qsug" id="iSug"></div><button type="button" class="btn sm ghost mt" data-act="iList">${ICON.users}${esc(t("fromList"))}</button>`}
   </section>
   <section class="glass card"><span class="flabel">${esc(t("garment"))}</span>
-    <div class="chips mt">${Object.keys(GARMENTS).map((k) => `<button type="button" data-act="iGarment" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
+    <div class="chips mt">${Object.keys(GARMENTS).map((k) => `<button type="button" data-act="iGarment" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}${hasM(k) ? " ✓" : ""}</button>`).join("")}</div>
+    ${c ? `<p class="sub mb0" style="margin-top:8px">${esc(prev ? fill(t("mLoaded"), { d: fmtDate(prev.date) }) : t("mNew"))}</p>` : ""}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px"><span class="flabel">${esc(t("measureHere"))} · ${esc(S.settings.unit === "cm" ? t("cm") : t("inch"))}</span>
       ${prev ? `<button type="button" class="link" data-act="iCopy">${esc(t("copyPrev"))}</button>` : ""}</div>
     <div class="qm mt">${keys.map((k) => `<label class="${d.vals[k] ? "has" : ""}"><small>${esc(mLabel(k))}</small><input id="m_${k}" name="${k}" inputmode="decimal" value="${esc(d.vals[k] || "")}" placeholder="${esc(prev && prev.values[k] ? prev.values[k] : "—")}"></label>`).join("")}</div>
@@ -4073,7 +4077,10 @@ function saveIntake(p) {
     c = DB.put("customers", { id: uid(), createdAt: Date.now(), name, phone: d.phone.trim(), notes: "", kid: g === "frock", photo: "" });
   }
   let mid = "";
-  if (Object.keys(d.vals).length) mid = DB.put("measurements", { id: uid(), createdAt: Date.now(), customerId: c.id, garment: g, unit: S.settings.unit, values: d.vals, date: isoDate(), notes: [d.neck && t("neckType") + ": " + d.neck, d.sleeve && t("sleeveType") + ": " + d.sleeve].filter(Boolean).join(" · ") }).id;
+  const same = S.measurements.filter((m) => m.customerId === c.id && m.garment === g).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const eq = same && Object.keys(d.vals).length && Object.keys({ ...d.vals, ...same.values }).every((k) => String(d.vals[k] || "") === String(same.values[k] || ""));
+  if (eq) mid = same.id;
+  else if (Object.keys(d.vals).length) mid = DB.put("measurements", { id: uid(), createdAt: Date.now(), customerId: c.id, garment: g, unit: S.settings.unit, values: d.vals, date: isoDate(), notes: [d.neck && t("neckType") + ": " + d.neck, d.sleeve && t("sleeveType") + ": " + d.sleeve].filter(Boolean).join(" · ") }).id;
   else { const lm = S.measurements.filter((m) => m.customerId === c.id && m.garment === g).sort((a, b) => b.date.localeCompare(a.date))[0]; mid = lm ? lm.id : ""; }
   const advs = d.advances.filter((a) => num(a.amount) > 0).map((a) => ({ amount: r3(a.amount), date: a.date || isoDate(), account: a.account || "cash" }));
   const first = advs.shift(); const rest = advs;
@@ -4137,8 +4144,16 @@ after = function (v, p) {
 };
 const reR = () => { R.dir = "none"; render(); };
 Object.assign(A, {
-  iGarment: (el) => { const p = cur().p; const d = iSync(p); d.g = el.dataset.g; const ks = GARMENTS[d.g].keys; d.vals = Object.fromEntries(Object.entries(d.vals).filter(([k]) => ks.includes(k))); reR(); },
-  iPick: (el) => { const p = cur().p; iSync(p); p.cid = el.dataset.id; const c = custById(p.cid); if (c && c.kid) p._draft.g = "frock"; reR(); },
+  iGarment: (el) => { const p = cur().p; const d = iSync(p); d.g = el.dataset.g; const ks = GARMENTS[d.g].keys; d.vals = p.cid ? {} : Object.fromEntries(Object.entries(d.vals).filter(([k]) => ks.includes(k))); if (p.cid) d.loaded = {}; reR(); },
+  iPick: (el) => { closeSheet(); const p = cur().p; const d = iSync(p); p.cid = el.dataset.id; const c = custById(p.cid); if (c && c.kid) d.g = "frock";
+    else { const lo = S.orders.filter((o) => o.customerId === c.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0]; if (lo && !p.g) d.g = lo.garment; }
+    d.vals = {}; d.loaded = {}; reR(); },
+  iList: () => {
+    const b = sheet(`<h3>${esc(t("fromList"))}</h3><label class="search glass">${ICON.search}<input id="pq" type="search" placeholder="${esc(t("search"))}" autocomplete="off"></label><div class="list" id="pList"></div>`);
+    const fillL = (q = "") => { q = q.toLowerCase(); $("#pList", b).innerHTML = S.customers.filter((c) => !q || c.name.toLowerCase().includes(q) || String(c.phone || "").includes(q)).sort((a, c2) => a.name.localeCompare(c2.name)).slice(0, 40)
+      .map((c) => `<button type="button" class="row glass" data-act="iPick" data-id="${esc(c.id)}">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.phone || "")} · ${S.measurements.filter((m) => m.customerId === c.id).map((m) => gName(m.garment)).filter((v, i, a) => a.indexOf(v) === i).join(", ") || "—"}</div></div></button>`).join("") || `<p class="sub">—</p>`; };
+    fillL(); $("#pq", b).oninput = (e) => fillL(e.target.value);
+  },
   iUnpick: () => { const p = cur().p; iSync(p); p.cid = ""; reR(); },
   iCopy: () => { const p = cur().p; const d = iSync(p); const prev = S.measurements.filter((m) => m.customerId === p.cid && m.garment === d.g).sort((a, b) => b.date.localeCompare(a.date))[0]; if (prev) { d.vals = { ...prev.values }; reR(); toast(t("copied")); } },
   iAdd: (el) => { const p = cur().p; const k = el.dataset.k;
