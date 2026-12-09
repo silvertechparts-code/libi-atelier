@@ -735,12 +735,13 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .phpick.on { border-color: var(--rose, #c94d76); box-shadow: 0 0 0 3px rgba(201,77,118,.2); }
 .phpick.none span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; font-weight: 700; font-size: 13px; color: var(--ink); }
 .phlbl { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .65; margin: 12px 0 0; }
+.toast.sticky { pointer-events: auto; cursor: pointer; max-width: 88vw; white-space: normal; text-align: center; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "52 · 09.12.2026";
+const APP_VER = "53 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5291,4 +5292,37 @@ A.phGo = async () => {
 };
 A.shareCard = (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o) phSheet(o, "card"); };
 A.billPdf = (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o) phSheet(o, "bill"); };
+/* v53: the cut-out never worked on phones because jsDelivr refuses this AI package ("Package size exceeded 150 MB").
+   Load the AI from IMG.LY's own CDN (fallback unpkg), show download progress in %, and keep any error on screen. */
+Object.assign(T.en, { bgDl: "Downloading the free AI (first time only): {p}%", bgRun: "Cutting out the dress…", bgErr: "Cut-out failed: {e}" });
+Object.assign(T.ml, { bgDl: "Free AI ഡൗൺലോഡ് ചെയ്യുന്നു (ആദ്യ തവണ മാത്രം): {p}%", bgRun: "ഡ്രസ്സ് കട്ട് ചെയ്യുന്നു…", bgErr: "കട്ട്-ഔട്ട് പറ്റിയില്ല: {e}" });
+const BG_SOURCES = ["https://staticimgly.com/@imgly/background-removal-data/1.4.5/dist/", "https://unpkg.com/@imgly/background-removal-data@1.4.5/dist/"];
+let bgLastErr = "";
+const bgProgEl = () => $("#cwProg") || $("#cvProg");
+cutOut = async function (dataUrl) {
+  const lib = await bgLoad(); const blob = await (await fetch(dataUrl)).blob();
+  const seen = {}; let lastP = -1;
+  const progress = (key, cur, tot) => {
+    if (!/fetch/.test(key) || !tot) return; seen[key] = [cur, tot];
+    let c = 0, tt = 0; Object.values(seen).forEach(([a, b]) => { c += a; tt += b; }); const p = Math.floor((c / tt) * 100);
+    if (p !== lastP && p < 100) { lastP = p; const el = bgProgEl(); if (el) el.textContent = fill(t("bgDl"), { p }); }
+  };
+  const errs = [];
+  for (const model of ["medium", "small"]) for (const pp of BG_SOURCES) {
+    try {
+      const el = bgProgEl(); if (el && lastP < 0) el.textContent = t("bgRun");
+      const out = await lib.removeBackground(blob, { publicPath: pp, model, progress, output: { format: "image/png", quality: 1 } });
+      S.settings.bgModel = model; S.settings.bgReady = 1; DB.saveSettings(); bgLastErr = "";
+      return await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(out); });
+    } catch (e) { console.warn("cut-out", model, pp, e); errs.push(String((e && e.message) || e).slice(0, 120)); }
+  }
+  bgLastErr = errs[errs.length - 1] || "unknown"; throw new Error(bgLastErr);
+};
+/* a failure message that stays until she taps it */
+function stickyNote(msg) {
+  $$(".toast").forEach((x) => x.remove()); const d = document.createElement("div"); d.className = "toast sticky"; d.textContent = msg + "  ✕";
+  d.onclick = () => d.remove(); document.body.appendChild(d); setTimeout(() => d.remove(), 20000);
+}
+const _toast53 = toast;
+toast = function (msg) { if (msg === t("bgFail") && bgLastErr) return stickyNote(fill(t("bgErr"), { e: bgLastErr })); return _toast53(msg); };
 </script></body></html>
