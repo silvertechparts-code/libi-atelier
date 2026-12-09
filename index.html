@@ -666,12 +666,38 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .vlang button { font-size: 12px; padding: 6px 8px; }
 #noteHeard:empty { display: none; }
 #noteHeard { margin-top: 6px; }
+/* one-screen customer + order */
+.lrow { display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: center; margin-top: 8px; }
+.lrow > label, .lrow > span { font-size: 13px; font-weight: 700; color: var(--muted); }
+.lrow.ro b { font-weight: 700; }
+.mrows { display: grid; gap: 10px; }
+.mrow.adv { display: flex; gap: 6px; align-items: center; }
+.mrow.adv [data-f="date"] { flex: 0 0 142px; } .mrow.adv [data-f="amount"] { flex: 1 1 60px; } .mrow.adv [data-f="account"] { flex: 0 0 74px; } .mrow.adv > span, .mrow.adv .iconbtn { flex: 0 0 34px; }
+.mrow.exp { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px; border-radius: 16px; background: var(--field); border: 1px solid var(--line); }
+.mrow.exp [data-f="note"] { flex: 1 1 120px; } .mrow.exp [data-f="amount"] { flex: 0 0 92px; } .mrow.exp [data-f="date"] { flex: 0 0 142px; } .mrow.exp [data-f="category"] { flex: 1 1 80px; } .mrow.exp .iconbtn { flex: 0 0 34px; }
+.mrow .input { min-width: 0; padding-left: 10px; padding-right: 8px; font-size: 14px; }
+.mrow select.input { padding-right: 4px; }
+.mrow .iconbtn.sm, .iconbtn.sm { width: 34px; height: 34px; }
+.isum .sumrow, .advlist .sumrow, .sumrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; font-size: 14px; }
+.sumrow b { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; font-size: 19px; }
+.sumrow.tot { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 10px; }
+.sumrow.tot span { font-weight: 800; }
+.sumrow.bal { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+.sumrow.bal span { font-weight: 800; } .sumrow.bal b { font-size: 26px; color: var(--rose); }
+.advlist { border-top: 1px dashed var(--line); padding-top: 10px; }
+.btnpair { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.intaketile { flex-direction: row !important; gap: 8px; align-items: stretch; padding: 8px !important; grid-row: span 1; }
+.intaketile .bigadd { flex: 1 1 auto; width: auto; min-width: 0; height: auto; justify-content: flex-start; gap: 10px; padding: 8px 14px; text-align: left; }
+.intaketile .bigadd svg { width: 26px; height: 26px; flex: none; }
+.intaketile .bigadd span { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .intaketile .bigadd small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.intaketile .bigadd b { font-size: 16px; } .intaketile .bigadd small { font-size: 11.5px; opacity: .85; font-weight: 600; }
+.intaketile .sketchbtn { flex: 0 0 70px; width: 70px; height: auto; flex-direction: column; gap: 2px; font-size: 11.5px; padding: 6px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "35 · 02.12.2026";
+const APP_VER = "36 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3954,5 +3980,294 @@ A.reColour = async (el) => {
   if (img && Sketch.result === r) { Sketch.result = { ...r, image: img, base, colour: c }; Sketch.colours = [c]; }
   else if (!img) toast(S.settings.lang === "ml" ? "ഈ ചിത്രത്തിൽ നിറം മാറ്റാൻ പറ്റിയില്ല. 'Photo-style version' അമർത്തി പുതിയത് എടുക്കൂ." : "Could not recolour this picture. Tap 'Photo-style version' for a new one.");
   R.dir = "none"; render();
+};
+/* ============ ONE screen to add a customer = take an order: customer, garment + its measurements, neck, sleeve, notes, delivery, price, advances, expenses ============ */
+Object.assign(T.en, {
+  intake: "New customer & order", intakeSub: "Customer, measurements and order on one page", findCust: "Name or phone",
+  neckType: "Neck type", sleeveType: "Sleeve type", neckPh: "e.g. boat neck, 7\" deep", sleevePh: "e.g. puff, elbow length",
+  advances: "Advance", addAdv: "Add another advance", expensesH: "Expenses for this order", addExpRow: "Add expense", itemPh: "Item, e.g. lining 2 m",
+  totalFormula: "Stitching charge + Expenses − Advance", advPaid: "Advance paid", addSeveral: "Add several", addExpenses: "Add expenses", saveAllN: "Save all",
+  noRows: "Enter at least one amount", styleH: "Style", advList: "Advances & payments", addAdvance: "Add advance", date2: "Date",
+});
+Object.assign(T.ml, {
+  intake: "പുതിയ കസ്റ്റമർ & ഓർഡർ", intakeSub: "കസ്റ്റമർ, അളവുകൾ, ഓർഡർ എല്ലാം ഒരു പേജിൽ", findCust: "പേര് അല്ലെങ്കിൽ ഫോൺ",
+  neckType: "നെക്ക് ടൈപ്പ്", sleeveType: "സ്ലീവ് ടൈപ്പ്", neckPh: "ഉദാ: ബോട്ട് നെക്ക്, 7\" ഇറക്കം", sleevePh: "ഉദാ: പഫ്, എൽബോ നീളം",
+  advances: "അഡ്വാൻസ്", addAdv: "ഇനിയും അഡ്വാൻസ് ചേർക്കുക", expensesH: "ഈ ഓർഡറിന്റെ ചെലവുകൾ", addExpRow: "ചെലവ് ചേർക്കുക", itemPh: "സാധനം, ഉദാ: ലൈനിങ് 2 മീ.",
+  totalFormula: "സ്റ്റിച്ചിങ് ചാർജ് + ചെലവുകൾ − അഡ്വാൻസ്", advPaid: "കിട്ടിയ അഡ്വാൻസ്", addSeveral: "ഒന്നിലധികം ചേർക്കുക", addExpenses: "ചെലവുകൾ ചേർക്കുക", saveAllN: "എല്ലാം സേവ് ചെയ്യുക",
+  noRows: "ഒരു തുകയെങ്കിലും നൽകൂ", styleH: "സ്റ്റൈൽ", advList: "അഡ്വാൻസും കിട്ടിയ പണവും", addAdvance: "അഡ്വാൻസ് ചേർക്കുക", date2: "തീയതി",
+});
+const r3 = (v) => Math.round(num(v) * 1000) / 1000;
+const newAdv = () => ({ amount: "", date: isoDate(), account: "cash" });
+const newExp = () => ({ note: "", amount: "", date: isoDate(), category: "fabric" });
+const catOpts = (sel) => EXP_CATS.map((c) => `<option value="${c}" ${c === sel ? "selected" : ""}>${esc(t("c_" + c))}</option>`).join("");
+const accOpts = (sel) => `<option value="cash" ${sel !== "bank" ? "selected" : ""}>${esc(t("cash"))}</option><option value="bank" ${sel === "bank" ? "selected" : ""}>${esc(t("bankAcc"))}</option>`;
+const advRowHtml = (a, i) => `<div class="mrow adv" data-i="${i}"><input class="input" type="date" data-f="date" value="${esc(a.date)}" aria-label="${esc(t("date2"))}"><input class="input amtin" data-f="amount" inputmode="decimal" placeholder="0.000" value="${esc(a.amount)}" aria-label="${esc(t("advance"))}"><select class="input" data-f="account">${accOpts(a.account)}</select>${i ? `<button type="button" class="iconbtn sm" data-act="iDel" data-k="advances" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button>` : `<span></span>`}</div>`;
+const expRowHtml = (e, i) => `<div class="mrow exp" data-i="${i}"><input class="input" data-f="note" placeholder="${esc(t("itemPh"))}" value="${esc(e.note)}"><input class="input amtin" data-f="amount" inputmode="decimal" placeholder="0.000" value="${esc(e.amount)}" aria-label="${esc(t("amount"))}">
+  <input class="input" type="date" data-f="date" value="${esc(e.date)}" aria-label="${esc(t("date2"))}"><select class="input" data-f="category">${catOpts(e.category)}</select><button type="button" class="iconbtn sm" data-act="iDel" data-k="exps" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`;
+const readRows = (sel, keys) => $$(sel).map((r) => { const o = {}; keys.forEach((k) => { const f = r.querySelector(`[data-f="${k}"]`); o[k] = f ? f.value : ""; }); return o; });
+
+function vIntake(p) {
+  const d = (p._draft = p._draft || { name: "", phone: "", g: p.g || "churidar", vals: {}, neck: "", sleeve: "", notes: "", due: addDays(7), price: "", advances: [newAdv()], exps: [] });
+  const c = p.cid ? custById(p.cid) : null; if (c && !p._kidSet) { p._kidSet = 1; if (!p.g && c.kid) d.g = "frock"; }
+  const g = d.g; const keys = GARMENTS[g].keys;
+  const prev = c ? S.measurements.filter((m) => m.customerId === c.id && m.garment === g).sort((a, b) => b.date.localeCompare(a.date))[0] : null;
+  const n = loadOn(d.due);
+  return `${topbar(esc(t("intake")))}
+  <p class="sub" style="margin:-6px 2px 12px">${esc(t("intakeSub"))}</p>
+  <form id="intakeForm" class="stagger" autocomplete="off">
+  <section class="glass card"><span class="flabel">${esc(t("customer"))}</span>
+    ${c ? `<div class="row" style="background:var(--field);border:1px solid var(--line);margin-top:8px">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(t("existingCust"))} · ${esc(c.phone || "")}</div></div><button type="button" class="iconbtn" data-act="iUnpick" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`
+    : `<div class="grid2 mt"><input class="input" id="iName" placeholder="${esc(t("name"))}" value="${esc(d.name)}"><input class="input" id="iPhone" type="tel" inputmode="tel" placeholder="${esc(t("phone"))}" value="${esc(d.phone)}"></div><div class="qsug" id="iSug"></div>`}
+  </section>
+  <section class="glass card"><span class="flabel">${esc(t("garment"))}</span>
+    <div class="chips mt">${Object.keys(GARMENTS).map((k) => `<button type="button" data-act="iGarment" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px"><span class="flabel">${esc(t("measureHere"))} · ${esc(S.settings.unit === "cm" ? t("cm") : t("inch"))}</span>
+      ${prev ? `<button type="button" class="link" data-act="iCopy">${esc(t("copyPrev"))}</button>` : ""}</div>
+    <div class="qm mt">${keys.map((k) => `<label class="${d.vals[k] ? "has" : ""}"><small>${esc(mLabel(k))}</small><input id="m_${k}" name="${k}" inputmode="decimal" value="${esc(d.vals[k] || "")}" placeholder="${esc(prev && prev.values[k] ? prev.values[k] : "—")}"></label>`).join("")}</div>
+    <div class="lrow mt"><label for="iNeck">${esc(t("neckType"))}</label><input class="input" id="iNeck" value="${esc(d.neck)}" placeholder="${esc(t("neckPh"))}"></div>
+    <div class="lrow"><label for="iSleeve">${esc(t("sleeveType"))}</label><input class="input" id="iSleeve" value="${esc(d.sleeve)}" placeholder="${esc(t("sleevePh"))}"></div>
+    <div class="field" style="margin-top:10px"><label for="iNotes">${esc(t("notes"))}</label><textarea class="input" id="iNotes" rows="2">${esc(d.notes)}</textarea></div>
+  </section>
+  <section class="glass card"><span class="flabel">${esc(t("orderPart"))}</span>
+    <div class="grid2 mt"><div class="field"><label for="oDue">${esc(t("dueDate"))}</label><input class="input" type="date" id="oDue" value="${esc(d.due)}"></div>
+      <div class="field"><label for="iPrice">${esc(t("stitchCharge"))} (OMR)</label><input class="input amtin" id="iPrice" inputmode="decimal" placeholder="0.000" value="${esc(d.price)}"></div></div>
+    <div class="warnline ${n >= maxDay() ? "bad" : ""}" id="dueWarn">${n ? esc(fill(n >= maxDay() ? t("dayOver") : t("dayLoad"), { n, m: maxDay() })) : ""}</div>
+    <span class="flabel" style="display:block;margin-top:10px">${esc(t("advances"))}</span>
+    <div class="mrows">${d.advances.map(advRowHtml).join("")}</div>
+    <button type="button" class="btn sm ghost mt" data-act="iAdd" data-k="advances">${ICON.plus}${esc(t("addAdv"))}</button>
+  </section>
+  <section class="glass card"><span class="flabel">${esc(t("expensesH"))}</span><small class="sub" style="display:block">${esc(t("addedToBill"))}</small>
+    <div class="mrows mt">${d.exps.map(expRowHtml).join("")}</div>
+    <button type="button" class="btn sm ghost mt" data-act="iAdd" data-k="exps">${ICON.plus}${esc(t("addExpRow"))}</button>
+  </section>
+  <section class="glass card isum" id="iSum"></section>
+  <button class="btn block" type="submit">${ICON.check}${esc(t("saveAll"))}</button></form>`;
+}
+function iSync(p) {
+  const d = p._draft; if (!d || !$("#intakeForm")) return d;
+  if ($("#iName")) { d.name = $("#iName").value; d.phone = $("#iPhone").value; }
+  d.vals = {}; $$(".qm input").forEach((i) => { if (i.value) d.vals[i.name] = i.value; });
+  d.neck = $("#iNeck").value; d.sleeve = $("#iSleeve").value; d.notes = $("#iNotes").value; d.due = $("#oDue").value; d.price = $("#iPrice").value;
+  d.advances = readRows(".mrow.adv", ["date", "amount", "account"]); d.exps = readRows(".mrow.exp", ["note", "amount", "date", "category"]);
+  return d;
+}
+function iSumHtml(price, exp, adv) {
+  const total = price + exp; const bal = Math.max(0, total - adv);
+  return `<span class="flabel">${esc(t("totalFormula"))}</span>
+  <div class="sumrow"><span>${esc(t("stitchCharge"))}</span><b>${amt(price)}</b></div>
+  <div class="sumrow"><span>+ ${esc(t("orderExpShort"))}</span><b>${amt(exp)}</b></div>
+  <div class="sumrow tot"><span>${esc(t("billTotal"))}</span><b>${amt(total)}</b></div>
+  <div class="sumrow"><span>− ${esc(t("advPaid"))}</span><b>${amt(adv)}</b></div>
+  <div class="sumrow bal"><span>${esc(t("balance"))}</span><b>OMR ${amt(bal)}</b></div>`;
+}
+function iUpdateSum() {
+  const box = $("#iSum"); if (!box) return;
+  const s = (sel) => $$(sel).reduce((a, i) => a + num(i.value), 0);
+  box.innerHTML = iSumHtml(num(($("#iPrice") || {}).value), s('.mrow.exp [data-f="amount"]'), s('.mrow.adv [data-f="amount"]'));
+}
+function saveIntake(p) {
+  const d = iSync(p); const g = d.g;
+  let c = p.cid ? custById(p.cid) : null;
+  if (!c) {
+    const name = d.name.trim(); if (!name) { toast(t("required")); $("#iName").focus(); return; }
+    c = DB.put("customers", { id: uid(), createdAt: Date.now(), name, phone: d.phone.trim(), notes: "", kid: g === "frock", photo: "" });
+  }
+  let mid = "";
+  if (Object.keys(d.vals).length) mid = DB.put("measurements", { id: uid(), createdAt: Date.now(), customerId: c.id, garment: g, unit: S.settings.unit, values: d.vals, date: isoDate(), notes: [d.neck && t("neckType") + ": " + d.neck, d.sleeve && t("sleeveType") + ": " + d.sleeve].filter(Boolean).join(" · ") }).id;
+  else { const lm = S.measurements.filter((m) => m.customerId === c.id && m.garment === g).sort((a, b) => b.date.localeCompare(a.date))[0]; mid = lm ? lm.id : ""; }
+  const advs = d.advances.filter((a) => num(a.amount) > 0).map((a) => ({ amount: r3(a.amount), date: a.date || isoDate(), account: a.account || "cash" }));
+  const first = advs.shift(); const rest = advs;
+  const o = DB.put("orders", { id: uid(), createdAt: Date.now(), status: "new", customerId: c.id, garment: g, title: d.neck || d.sleeve ? [d.neck, d.sleeve].filter(Boolean).join(" · ") : "", due: d.due, trial: "",
+    price: r3(d.price), advance: first ? first.amount : 0, advanceDate: first ? first.date : isoDate(), advanceAccount: first ? first.account : "cash",
+    payments: rest, paid: rest.reduce((a, x) => a + x.amount, 0), neck: d.neck.trim(), sleeve: d.sleeve.trim(), notes: d.notes.trim(),
+    fabricPhotos: [], designPhotos: p.designImg ? [p.designImg] : [], measurementId: mid });
+  d.exps.filter((e) => num(e.amount) > 0).forEach((e) => DB.put("txns", { id: uid(), createdAt: Date.now(), type: "expense", amount: r3(e.amount), date: e.date || isoDate(), account: "cash", category: e.category || "other", note: e.note.trim(), photo: "", orderId: o.id }));
+  vibe(20); typeof confetti === "function" && confetti(); toast(t("saved"));
+  R.stack.pop(); go("order", { id: o.id });
+}
+
+/* ---------- several expenses for an existing order, one "Save all" ---------- */
+function vExpMulti(p) {
+  const o = S.orders.find((x) => x.id === p.oid); const rows = (p._rows = p._rows || [newExp(), newExp()]);
+  return `${topbar(esc(t("addExpenses")))}
+  ${o ? `<div class="forord">${ICON.bag}<span>${esc(t("forOrder"))}: <b>${esc(orderLabel(o))}</b></span></div>` : ""}
+  <form id="expMultiForm" class="glass card" autocomplete="off"><div class="mrows">${rows.map(expRowHtml).join("")}</div>
+    <button type="button" class="btn sm ghost mt" data-act="iAdd" data-k="rows">${ICON.plus}${esc(t("addExpRow"))}</button>
+    <div class="sumrow tot mt" id="emTot"></div>
+    <button class="btn block mt" type="submit">${ICON.check}${esc(t("saveAllN"))}</button></form>`;
+}
+function saveExpMulti(p) {
+  const rows = readRows(".mrow.exp", ["note", "amount", "date", "category"]).filter((e) => num(e.amount) > 0);
+  if (!rows.length) { toast(t("noRows")); return; }
+  rows.forEach((e) => DB.put("txns", { id: uid(), createdAt: Date.now(), type: "expense", amount: r3(e.amount), date: e.date || isoDate(), account: "cash", category: e.category || "other", note: e.note.trim(), photo: "", orderId: p.oid }));
+  vibe(); toast(t("saved")); back();
+}
+Object.assign(VIEWS, { intake: vIntake, expMulti: vExpMulti });
+Object.assign(TABS, { intake: "home", expMulti: "orders" });
+
+/* every "new customer", "new order" and "quick add" now opens this one screen (editing still uses the old forms) */
+const _goI = go;
+go = function (v, p = {}, o) {
+  if (v === "quick" || ((v === "orderForm" || v === "custForm") && !p.id)) { v = "intake"; p = { ...p }; if (p.g === undefined) delete p.g; }
+  return _goI(v, p, o);
+};
+A.addSheet = () => go("intake");
+
+const _afterI = after;
+after = function (v, p) {
+  _afterI(v, p);
+  if (v === "intake") {
+    dueWarnBind();
+    $("#intakeForm").onsubmit = (e) => { e.preventDefault(); saveIntake(p); };
+    $$(".qm input").forEach((i) => (i.oninput = () => { i.value = i.value.replace(/[^0-9.\/ ]/g, ""); i.parentElement.classList.toggle("has", !!i.value); }));
+    $("#intakeForm").addEventListener("input", (e) => { if (e.target.matches(".amtin")) iUpdateSum(); });
+    iUpdateSum();
+    const find = () => { const nm = $("#iName"), ph = $("#iPhone"), box = $("#iSug"); if (!box) return;
+      const s = (nm.value.trim() || "").toLowerCase(); const pd = ph.value.replace(/\D/g, "");
+      const hits = s.length < 2 && pd.length < 4 ? [] : S.customers.filter((c) => (s.length >= 2 && c.name.toLowerCase().includes(s)) || (pd.length >= 4 && String(c.phone || "").replace(/\D/g, "").includes(pd))).slice(0, 4);
+      box.innerHTML = hits.map((c) => `<button type="button" class="row" data-act="iPick" data-id="${esc(c.id)}">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(t("existingCust"))} · ${esc(c.phone || "")}</div></div></button>`).join(""); };
+    if ($("#iName")) { $("#iName").oninput = find; $("#iPhone").oninput = find; }
+  }
+  if (v === "expMulti") {
+    $("#expMultiForm").onsubmit = (e) => { e.preventDefault(); saveExpMulti(p); };
+    const tot = () => { const el = $("#emTot"); if (el) el.innerHTML = `<span>${esc(t("total"))}</span><b>OMR ${amt($$('.mrow.exp [data-f="amount"]').reduce((a, i) => a + num(i.value), 0))}</b>`; };
+    $("#expMultiForm").addEventListener("input", tot); tot();
+  }
+  if (v === "orderForm" && $("#oNeck")) dueWarnBind(p.id);
+};
+const reR = () => { R.dir = "none"; render(); };
+Object.assign(A, {
+  iGarment: (el) => { const p = cur().p; const d = iSync(p); d.g = el.dataset.g; const ks = GARMENTS[d.g].keys; d.vals = Object.fromEntries(Object.entries(d.vals).filter(([k]) => ks.includes(k))); reR(); },
+  iPick: (el) => { const p = cur().p; iSync(p); p.cid = el.dataset.id; const c = custById(p.cid); if (c && c.kid) p._draft.g = "frock"; reR(); },
+  iUnpick: () => { const p = cur().p; iSync(p); p.cid = ""; reR(); },
+  iCopy: () => { const p = cur().p; const d = iSync(p); const prev = S.measurements.filter((m) => m.customerId === p.cid && m.garment === d.g).sort((a, b) => b.date.localeCompare(a.date))[0]; if (prev) { d.vals = { ...prev.values }; reR(); toast(t("copied")); } },
+  iAdd: (el) => { const p = cur().p; const k = el.dataset.k;
+    if (k === "rows") { p._rows = readRows(".mrow.exp", ["note", "amount", "date", "category"]); p._rows.push(newExp()); }
+    else { const d = iSync(p); d[k].push(k === "advances" ? newAdv() : newExp()); }
+    reR(); const rows = $$(k === "advances" ? ".mrow.adv" : ".mrow.exp"); const last = rows[rows.length - 1]; last && last.querySelector(k === "advances" ? '[data-f="amount"]' : '[data-f="note"]').focus(); },
+  iDel: (el) => { const p = cur().p; const k = el.dataset.k; const i = +el.dataset.i;
+    if (cur().v === "expMulti") { p._rows = readRows(".mrow.exp", ["note", "amount", "date", "category"]); p._rows.splice(i, 1); }
+    else { const d = iSync(p); d[k].splice(i, 1); }
+    reR(); },
+  emOpen: (el) => go("expMulti", { oid: el.dataset.id }),
+});
+
+/* ---------- order page: neck/sleeve shown, every advance with its date, "add several" expenses ---------- */
+const advItems = (o) => [...(num(o.advance) > 0 ? [{ amount: num(o.advance), date: o.advanceDate || isoDate(new Date(o.createdAt || Date.now())), account: o.advanceAccount || "cash" }] : []), ...(o.payments || [])];
+const _vOrderI = VIEWS.order;
+VIEWS.order = (p) => {
+  let h = _vOrderI(p); const o = S.orders.find((x) => x.id === p.id); if (!o) return h;
+  if (o.neck || o.sleeve) {
+    const st = `<section class="glass card"><span class="flabel">${esc(t("styleH"))}</span>${o.neck ? `<div class="lrow ro mt"><span>${esc(t("neckType"))}</span><b>${esc(o.neck)}</b></div>` : ""}${o.sleeve ? `<div class="lrow ro"><span>${esc(t("sleeveType"))}</span><b>${esc(o.sleeve)}</b></div>` : ""}</section>`;
+    const i = h.indexOf('<section class="glass card">'); if (i >= 0) h = h.slice(0, i) + st + h.slice(i);
+  }
+  const advs = advItems(o);
+  const list = `<div class="advlist mt"><span class="flabel">${esc(t("advList"))}</span>${advs.length ? advs.map((a) => `<div class="sumrow"><span>${esc(fmtDate(a.date))} · ${esc(accName(a.account))}</span><b>${amt(a.amount)}</b></div>`).join("") : `<p class="sub mb0">—</p>`}</div>`;
+  const rp = new RegExp(`<button class="btn sm ghost mt" data-act="receivePay" data-id="${esc(o.id)}">[\\s\\S]*?</button>(\\s*<div class="sub mt">${esc(t("payments"))}:[\\s\\S]*?</div>)?`);
+  h = h.replace(rp, () => list + `<button class="btn sm ghost mt" data-act="receivePay" data-id="${esc(o.id)}">${ICON.plus}${esc(t("addAdvance"))}</button>`);
+  h = h.replace(`<button class="btn sm ghost" data-act="oExp" data-id="${esc(o.id)}">${ICON.plus}${esc(t("addExpense"))}</button>`, (m) => `<div class="btnpair">${m}<button class="btn sm ghost" data-act="emOpen" data-id="${esc(o.id)}">${ICON.plus}${esc(t("addSeveral"))}</button></div>`);
+  return h;
+};
+/* the advance counts in Money on the day it was given */
+const _ledgerI = ledger;
+ledger = function () { return _ledgerI().map((e) => { if (e.k && e.k.startsWith("adv") && e.orderId) { const o = S.orders.find((x) => x.id === e.orderId); if (o && o.advanceDate) e.date = o.advanceDate; } return e; }); };
+/* editing an order: neck, sleeve and the advance date */
+const _vOrderFormI = VIEWS.orderForm;
+VIEWS.orderForm = (p) => {
+  const h = _vOrderFormI(p); const d = p._draft; if (!d || !p.id) return h;
+  const add = `<div class="lrow"><label for="oNeck">${esc(t("neckType"))}</label><input class="input" id="oNeck" value="${esc(d.neck || "")}" placeholder="${esc(t("neckPh"))}"></div>
+    <div class="lrow"><label for="oSleeve">${esc(t("sleeveType"))}</label><input class="input" id="oSleeve" value="${esc(d.sleeve || "")}" placeholder="${esc(t("sleevePh"))}"></div>
+    <div class="lrow"><label for="oAdvDate">${esc(t("advance"))} · ${esc(t("date2"))}</label><input class="input" type="date" id="oAdvDate" value="${esc(d.advanceDate || isoDate(new Date(d.createdAt || Date.now())))}"></div>`;
+  return h.replace('<div class="field"><label for="oDue">', add + '<div class="field"><label for="oDue">');
+};
+const _syncDraftI = syncDraft;
+syncDraft = function (p) { const d = _syncDraftI(p); if (d && $("#oNeck")) { d.neck = $("#oNeck").value.trim(); d.sleeve = $("#oSleeve").value.trim(); d.advanceDate = $("#oAdvDate").value; } return d; };
+
+/* ---------- home: one clear button instead of the quick-add row ---------- */
+const _vHomeI = VIEWS.home;
+VIEWS.home = (p) => _vHomeI(p).replace(/<div class="tile glass w4 quicktile">[\s\S]*?<\/div><\/div>/, `<div class="tile glass w4 intaketile"><button class="btn bigadd" data-act="go" data-v="intake">${ICON.plus}<span><b>${esc(t("intake"))}</b><small>${esc(t("intakeSub"))}</small></span></button><button class="btn ghost sketchbtn" data-act="go" data-v="studio" aria-label="${esc(t("sketch"))}">${ICON.pen}<span>${esc(t("sketch"))}</span></button></div>`);
+
+/* ---------- bill PDF and order card: every expense and every advance, each with its date ---------- */
+function billRows(o) {
+  const ex = orderExps(o.id).slice().sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.createdAt || 0) - (b.createdAt || 0));
+  return { ex, adv: advItems(o).slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")) };
+}
+billPdf = async function (o) {
+  toast(t("making"));
+  if (!o.billNo) { S.settings.billSeq = (S.settings.billSeq || 0) + 1; DB.saveSettings(); o.billNo = "LA-" + String(S.settings.billSeq).padStart(4, "0"); DB.put("orders", o); }
+  await document.fonts.ready;
+  const c = custById(o.customerId); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', Manrope, sans-serif" : "Manrope, sans-serif";
+  const W = 1240, H = 1754; const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  const band = x.createLinearGradient(0, 0, W, 0); band.addColorStop(0, "#fbe3ec"); band.addColorStop(1, "#ece5fc"); x.fillStyle = band; x.fillRect(0, 0, W, 300);
+  await logoReady(); const lw = drawLogoPlain(x, 90, 55, 240, 190);
+  const contact = [S.settings.shopPhone, S.settings.shopAddr].filter(Boolean); x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`;
+  contact.forEach((l, i) => x.fillText(l, 90 + lw + 40, 150 - (contact.length - 1) * 20 + i * 40));
+  x.textAlign = "right"; x.fillStyle = "#c94d76"; x.font = `800 34px ${sans}`; x.fillText(t("bill").toUpperCase(), W - 90, 120);
+  x.fillStyle = "#2a1c2c"; x.font = `700 26px ${sans}`; x.fillText(`${t("billNo")} ${o.billNo}`, W - 90, 165); x.fillStyle = "#7a687c"; x.fillText(fmtDate(isoDate()), W - 90, 205); x.textAlign = "left";
+  let y = 380;
+  x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(t("billTo").toUpperCase(), 90, y);
+  x.fillStyle = "#2a1c2c"; x.font = `700 40px ${sans}`; x.fillText(c ? c.name : "—", 90, y + 52);
+  x.fillStyle = "#7a687c"; x.font = `600 28px ${sans}`; x.fillText(c && c.phone ? "+" + waNumber(c.phone) : "", 90, y + 96);
+  if (o.due) { x.textAlign = "right"; x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(t("dueDate").toUpperCase(), W - 90, y); x.fillStyle = "#2a1c2c"; x.font = `700 34px ${sans}`; x.fillText(fmtDate(o.due), W - 90, y + 50); x.textAlign = "left"; }
+  y += 150;
+  const { ex, adv } = billRows(o); const nRows = 1 + ex.length + adv.length; const lh = Math.max(40, Math.min(62, Math.floor(700 / Math.max(1, nRows + 4))));
+  const head = (label) => { x.fillStyle = "#f6eff3"; roundRect(x, 70, y, W - 140, 64, 16); x.fill(); x.fillStyle = "#7a687c"; x.font = `800 22px ${sans}`;
+    x.fillText(t("date2").toUpperCase(), 100, y + 41); x.fillText(label.toUpperCase(), 330, y + 41); x.textAlign = "right"; x.fillText(t("amount2").toUpperCase() + " (OMR)", W - 100, y + 41); x.textAlign = "left"; y += 64 + lh - 10; };
+  const row = (date, label, sub, v, color) => { x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(date ? fmtDate(date) : "", 100, y);
+    x.fillStyle = "#2a1c2c"; x.font = `700 30px ${sans}`; let s = label; while (x.measureText(s).width > 560 && s.length > 4) s = s.slice(0, -2); x.fillText(s === label ? s : s + "…", 330, y);
+    if (sub) { const w = x.measureText(s === label ? s : s + "…").width; x.fillStyle = "#a08ea2"; x.font = `600 22px ${sans}`; x.fillText(" · " + sub, 330 + w, y); }
+    x.textAlign = "right"; x.fillStyle = color || "#2a1c2c"; x.font = "400 36px 'DM Serif Display', Georgia, serif"; x.fillText(v, W - 100, y); x.textAlign = "left"; y += lh; };
+  head(t("item"));
+  row(isoDate(new Date(o.createdAt || Date.now())), `${gName(o.garment)} · ${t("stitchCharge")}`, [o.neck, o.sleeve].filter(Boolean).join(", "), rupee(o.price).slice(4));
+  ex.forEach((e) => row(e.date, e.note || t("c_" + e.category), e.note ? t("c_" + e.category) : "", rupee(e.amount).slice(4)));
+  x.strokeStyle = "#eadfe8"; x.lineWidth = 2; x.beginPath(); x.moveTo(640, y - lh + 22); x.lineTo(W - 90, y - lh + 22); x.stroke();
+  x.fillStyle = "#7a687c"; x.font = `800 28px ${sans}`; x.fillText(t("billTotal"), 640, y); x.textAlign = "right"; x.fillStyle = "#2a1c2c"; x.font = "400 42px 'DM Serif Display', Georgia, serif"; x.fillText(rupee(orderTotal(o)).slice(4), W - 100, y); x.textAlign = "left"; y += lh + 20;
+  if (adv.length) { head(t("advList")); adv.forEach((a) => row(a.date, t("advance") + " · " + accName(a.account), "", "− " + rupee(a.amount).slice(4), "#2b8a62")); }
+  const bal = balance(o); y += 20;
+  x.strokeStyle = "#eadfe8"; x.beginPath(); x.moveTo(640, y - 40); x.lineTo(W - 90, y - 40); x.stroke(); y += 20;
+  x.fillStyle = "#7a687c"; x.font = `700 32px ${sans}`; x.fillText(t("balance"), 640, y); x.textAlign = "right"; x.fillStyle = bal ? "#c94d76" : "#2b8a62"; x.font = "400 56px 'DM Serif Display', Georgia, serif"; x.fillText(rupee(bal), W - 100, y); x.textAlign = "left";
+  if (!bal) { x.save(); x.translate(300, y - 20); x.rotate(-0.18); x.strokeStyle = "#2b8a62"; x.lineWidth = 6; roundRect(x, -150, -50, 300, 90, 20); x.stroke(); x.fillStyle = "#2b8a62"; x.font = `800 34px ${sans}`; x.textAlign = "center"; x.fillText(t("paidFull").toUpperCase(), 0, 10); x.restore(); x.textAlign = "left"; }
+  y += 60;
+  if (o.designPhotos && o.designPhotos[0] && y < H - 480) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(240 / im.width, Math.min(300, H - 200 - y) / im.height); x.save(); roundRect(x, 100, y, im.width * s, im.height * s, 20); x.clip(); x.drawImage(im, 100, y, im.width * s, im.height * s); x.restore(); } }
+  x.fillStyle = band; x.fillRect(0, H - 160, W, 160);
+  x.fillStyle = "#c94d76"; x.font = "italic 500 44px 'Bodoni Moda', Georgia, serif"; x.textAlign = "center"; x.fillText(t("thanks"), W / 2, H - 92);
+  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText([S.settings.shop || "liAnn", igHandle() ? "Instagram @" + igHandle() : ""].filter(Boolean).join("  ·  "), W / 2, H - 52); x.textAlign = "left";
+  window.__lastBill = cv;
+  const jpg = new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
+  const pdf = jpegToPdf(jpg, W, H);
+  await shareFile(pdf, `${o.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`, `${S.settings.shop} · ${t("bill")} ${o.billNo}`);
+};
+orderCard = async function (o) {
+  const c = custById(o.customerId); const { ex, adv } = billRows(o); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', sans-serif" : "Manrope, sans-serif";
+  const rowsN = 1 + ex.length + adv.length; const W = 1080, H = Math.max(1350, 1050 + rowsN * 50 + 260);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.62)"; roundRect(x, 70, 70, W - 140, H - 140, 56); x.fill();
+  x.strokeStyle = "rgba(201,77,118,.5)"; x.setLineDash([14, 12]); x.lineWidth = 3; roundRect(x, 96, 96, W - 192, H - 192, 40); x.stroke(); x.setLineDash([]);
+  await logoReady(); drawLogoPlain(x, 150, 130, 220, 150);
+  x.fillStyle = "#c94d76"; x.font = `800 26px ${sans}`; x.fillText(ml ? "ഓർഡർ കാർഡ്" : "ORDER CARD", 150, 335);
+  x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(150, 360, W - 300, 2);
+  const hasPh = o.designPhotos && o.designPhotos[0]; let y = 425;
+  if (hasPh) { const im = await loadImg(o.designPhotos[0]); if (im) { const s = Math.min(320 / im.width, 400 / im.height); const w = im.width * s, h = im.height * s; x.save(); roundRect(x, W - 150 - w, 395, w, h, 28); x.clip(); x.drawImage(im, W - 150 - w, 395, w, h); x.restore(); } }
+  const info = [[t("customer"), c ? c.name : "—"], [t("garment"), gName(o.garment)], ...(o.neck ? [[t("neckType"), o.neck]] : []), ...(o.sleeve ? [[t("sleeveType"), o.sleeve]] : []),
+    [t("dueDate"), o.due ? new Date(o.due + "T00:00:00").toLocaleDateString(ml ? "ml-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—"]];
+  info.forEach(([k, v]) => { x.fillStyle = "#7a687c"; x.font = `700 20px ${sans}`; x.fillText(k.toUpperCase(), 150, y); x.fillStyle = "#2a1c2c"; x.font = `700 30px ${sans}`; const ny = wrapText(x, String(v), 150, y + 38, hasPh ? 420 : 780, 38); y = (ny || y + 38) + 56; });
+  y = Math.max(y, hasPh ? 830 : y) + 10;
+  x.fillStyle = "rgba(255,255,255,.85)"; const boxH = rowsN * 50 + 200; roundRect(x, 130, y, W - 260, boxH, 30); x.fill();
+  let yy = y + 56;
+  const line = (d, label, v, color, bold) => { x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText(d ? fmtDate(d) : "", 165, yy);
+    x.fillStyle = "#2a1c2c"; x.font = `${bold ? 800 : 700} 26px ${sans}`; let s = label; while (x.measureText(s).width > 470 && s.length > 4) s = s.slice(0, -2); x.fillText(s === label ? s : s + "…", 360, yy);
+    x.textAlign = "right"; x.fillStyle = color || "#2a1c2c"; x.font = `400 ${bold ? 36 : 30}px 'DM Serif Display', Georgia, serif`; x.fillText(v, W - 165, yy); x.textAlign = "left"; yy += 50; };
+  line(isoDate(new Date(o.createdAt || Date.now())), t("stitchCharge"), rupee(o.price).slice(4));
+  ex.forEach((e) => line(e.date, e.note || t("c_" + e.category), "+ " + rupee(e.amount).slice(4)));
+  line("", t("billTotal"), rupee(orderTotal(o)).slice(4), "#2a1c2c", true);
+  adv.forEach((a) => line(a.date, t("advance") + " · " + accName(a.account), "− " + rupee(a.amount).slice(4), "#2b8a62"));
+  x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(165, yy - 30, W - 330, 2); yy += 20;
+  line("", t("balance"), rupee(balance(o)), "#b98a34", true);
+  x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
+  window.__lastCard = cv;
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
 };
 </script></body></html>
