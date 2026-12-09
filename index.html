@@ -698,12 +698,20 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .addwork span { display: flex; flex-direction: column; gap: 2px; } .addwork small { font-size: 11.5px; opacity: .85; font-weight: 600; }
 .catthumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .catthumbs div { aspect-ratio: 3/4; border-radius: 12px; background: #fff center/cover no-repeat; border: 1px solid var(--line); }
+/* background styles for catalogue photos */
+.bgpick { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; }
+.bgpick button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--muted); background: none; border: 0; }
+.bgpick i { width: 52px; height: 64px; border-radius: 12px; border: 2px solid var(--line); display: block; }
+.bgpick button.on i { border-color: var(--rose); box-shadow: 0 0 0 2px var(--rose); }
+.bgpick.busy { opacity: .5; pointer-events: none; }
+.switchrow { display: flex; gap: 10px; align-items: flex-start; } .switchrow input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--rose); }
+.switchrow span { display: flex; flex-direction: column; } .switchrow small { color: var(--muted); font-size: 12px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "39 · 09.12.2026";
+const APP_VER = "40 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3993,14 +4001,14 @@ Object.assign(T.en, {
   neckType: "Neck type", sleeveType: "Sleeve type", neckPh: "e.g. boat neck, 7\" deep", sleevePh: "e.g. puff, elbow length",
   advances: "Advance", addAdv: "Add another advance", expensesH: "Expenses for this order", addExpRow: "Add expense", itemPh: "Item, e.g. lining 2 m",
   totalFormula: "Stitching charge + Expenses − Advance", advPaid: "Advance paid", addSeveral: "Add several", addExpenses: "Add expenses", saveAllN: "Save all",
-  noRows: "Enter at least one amount", fromList: "Pick from customer list", mLoaded: "Saved measurements from {d} are filled in. Change any that are different.", mNew: "No saved measurements for this dress yet. Enter them below.", styleH: "Style", advList: "Advances & payments", addAdvance: "Add advance", date2: "Date",
+  noRows: "Enter at least one amount", refPhotos: "Reference photos", fromList: "Pick from customer list", mLoaded: "Saved measurements from {d} are filled in. Change any that are different.", mNew: "No saved measurements for this dress yet. Enter them below.", styleH: "Style", advList: "Advances & payments", addAdvance: "Add advance", date2: "Date",
 });
 Object.assign(T.ml, {
   intake: "പുതിയ കസ്റ്റമർ & ഓർഡർ", intakeSub: "കസ്റ്റമർ, അളവുകൾ, ഓർഡർ എല്ലാം ഒരു പേജിൽ", findCust: "പേര് അല്ലെങ്കിൽ ഫോൺ",
   neckType: "നെക്ക് ടൈപ്പ്", sleeveType: "സ്ലീവ് ടൈപ്പ്", neckPh: "ഉദാ: ബോട്ട് നെക്ക്, 7\" ഇറക്കം", sleevePh: "ഉദാ: പഫ്, എൽബോ നീളം",
   advances: "അഡ്വാൻസ്", addAdv: "ഇനിയും അഡ്വാൻസ് ചേർക്കുക", expensesH: "ഈ ഓർഡറിന്റെ ചെലവുകൾ", addExpRow: "ചെലവ് ചേർക്കുക", itemPh: "സാധനം, ഉദാ: ലൈനിങ് 2 മീ.",
   totalFormula: "സ്റ്റിച്ചിങ് ചാർജ് + ചെലവുകൾ − അഡ്വാൻസ്", advPaid: "കിട്ടിയ അഡ്വാൻസ്", addSeveral: "ഒന്നിലധികം ചേർക്കുക", addExpenses: "ചെലവുകൾ ചേർക്കുക", saveAllN: "എല്ലാം സേവ് ചെയ്യുക",
-  noRows: "ഒരു തുകയെങ്കിലും നൽകൂ", fromList: "കസ്റ്റമർ ലിസ്റ്റിൽ നിന്ന് എടുക്കുക", mLoaded: "{d}-ലെ സേവ് ചെയ്ത അളവുകൾ നിറച്ചിട്ടുണ്ട്. മാറ്റം ഉണ്ടെങ്കിൽ തിരുത്തുക.", mNew: "ഈ ഡ്രസ്സിന് അളവുകൾ ഇല്ല. താഴെ നൽകുക.", styleH: "സ്റ്റൈൽ", advList: "അഡ്വാൻസും കിട്ടിയ പണവും", addAdvance: "അഡ്വാൻസ് ചേർക്കുക", date2: "തീയതി",
+  noRows: "ഒരു തുകയെങ്കിലും നൽകൂ", refPhotos: "റഫറൻസ് ഫോട്ടോകൾ", fromList: "കസ്റ്റമർ ലിസ്റ്റിൽ നിന്ന് എടുക്കുക", mLoaded: "{d}-ലെ സേവ് ചെയ്ത അളവുകൾ നിറച്ചിട്ടുണ്ട്. മാറ്റം ഉണ്ടെങ്കിൽ തിരുത്തുക.", mNew: "ഈ ഡ്രസ്സിന് അളവുകൾ ഇല്ല. താഴെ നൽകുക.", styleH: "സ്റ്റൈൽ", advList: "അഡ്വാൻസും കിട്ടിയ പണവും", addAdvance: "അഡ്വാൻസ് ചേർക്കുക", date2: "തീയതി",
 });
 const r3 = (v) => Math.round(num(v) * 1000) / 1000;
 const newAdv = () => ({ amount: "", date: isoDate(), account: "cash" });
@@ -4038,6 +4046,7 @@ function vIntake(p) {
     <div class="lrow mt"><label for="iNeck">${esc(t("neckType"))}</label><input class="input" id="iNeck" value="${esc(d.neck)}" placeholder="${esc(t("neckPh"))}"></div>
     <div class="lrow"><label for="iSleeve">${esc(t("sleeveType"))}</label><input class="input" id="iSleeve" value="${esc(d.sleeve)}" placeholder="${esc(t("sleevePh"))}"></div>
     <div class="field" style="margin-top:10px"><label for="iNotes">${esc(t("notes"))}</label><textarea class="input" id="iNotes" rows="2">${esc(d.notes)}</textarea></div>
+    <div class="field"><span class="flabel">${esc(t("refPhotos"))}</span><div class="photos">${(d.photos || []).map((u, i) => `<div class="ph" style="background-image:${esc(cssUrl(u))}"><button type="button" class="x" data-act="iDelPh" data-i="${i}" aria-label="${esc(t("delete"))}">${ICON.x}</button></div>`).join("")}<button type="button" class="ph add" data-act="iAddPh" aria-label="${esc(t("refPhotos"))}">${ICON.camera}</button></div></div>
   </section>
   <section class="glass card"><span class="flabel">${esc(t("orderPart"))}</span>
     <div class="grid2 mt"><div class="field"><label for="oDue">${esc(t("dueDate"))}</label><input class="input" type="date" id="oDue" value="${esc(d.due)}"></div>
@@ -4096,7 +4105,7 @@ function saveIntake(p) {
   const o = DB.put("orders", { id: uid(), createdAt: Date.now(), status: "new", customerId: c.id, garment: g, title: d.neck || d.sleeve ? [d.neck, d.sleeve].filter(Boolean).join(" · ") : "", due: d.due, trial: "",
     price: r3(d.price), advance: first ? first.amount : 0, advanceDate: first ? first.date : isoDate(), advanceAccount: first ? first.account : "cash",
     payments: rest, paid: rest.reduce((a, x) => a + x.amount, 0), neck: d.neck.trim(), sleeve: d.sleeve.trim(), notes: d.notes.trim(),
-    fabricPhotos: [], designPhotos: p.designImg ? [p.designImg] : [], measurementId: mid });
+    fabricPhotos: [], designPhotos: [...(p.designImg ? [p.designImg] : []), ...(d.photos || [])], measurementId: mid });
   d.exps.filter((e) => num(e.amount) > 0).forEach((e) => DB.put("txns", { id: uid(), createdAt: Date.now(), type: "expense", amount: r3(e.amount), date: e.date || isoDate(), account: "cash", category: e.category || "other", note: e.note.trim(), photo: "", orderId: o.id }));
   vibe(20); typeof confetti === "function" && confetti(); toast(t("saved"));
   R.stack.pop(); go("order", { id: o.id });
@@ -4173,6 +4182,8 @@ Object.assign(A, {
     if (cur().v === "expMulti") { p._rows = readRows(".mrow.exp", ["note", "amount", "date", "category"]); p._rows.splice(i, 1); }
     else { const d = iSync(p); d[k].splice(i, 1); }
     reR(); },
+  iAddPh: async () => { const p = cur().p; const d = iSync(p); const imgs = await pickImages({ multiple: true }); if (imgs && imgs.length) { d.photos = [...(d.photos || []), ...imgs]; reR(); } },
+  iDelPh: (el) => { const p = cur().p; const d = iSync(p); d.photos.splice(+el.dataset.i, 1); reR(); },
   emOpen: (el) => go("expMulti", { oid: el.dataset.id }),
 });
 
@@ -4323,4 +4334,109 @@ Object.assign(A, {
 });
 const _catView = A.catView;
 A.catView = (el) => { _catView(el); const id = el.dataset.id; if (!id.startsWith("d:")) return; const s = $(".sheet .btnrow"); if (s) s.insertAdjacentHTML("afterend", `<button class="btn danger block mt" data-act="catDel" data-id="${esc(id.slice(2))}">${ICON.trash}${esc(t("removeCat"))}</button>`); };
+/* ============ Catalogue photos: free on-phone AI cuts out the dress and places it on a clean liAnn studio background ============ */
+Object.assign(T.en, { cleanBg: "Clean background (AI)", cleanBgSub: "Cuts out the dress and puts it on a studio background", bgStyle: "Background", bgFirst: "First time only: downloading the free AI (about 55 MB)…", bgWorking: "Cleaning photo {i} of {n}…", bgFail: "Could not clean this photo, kept the original.", useOrig: "Use original photo", changeBg: "Change background", bgOnlyHosted: "Background cleaning works in the installed app." });
+Object.assign(T.ml, { cleanBg: "Background വൃത്തിയാക്കുക (AI)", cleanBgSub: "ഡ്രസ്സ് വെട്ടിയെടുത്ത് studio background-ൽ വെക്കും", bgStyle: "Background", bgFirst: "ആദ്യ തവണ മാത്രം: free AI ഡൗൺലോഡ് ചെയ്യുന്നു (ഏകദേശം 55 MB)…", bgWorking: "ഫോട്ടോ {i} / {n} വൃത്തിയാക്കുന്നു…", bgFail: "ഈ ഫോട്ടോ വൃത്തിയാക്കാൻ പറ്റിയില്ല, ഒറിജിനൽ സൂക്ഷിച്ചു.", useOrig: "ഒറിജിനൽ ഫോട്ടോ ഉപയോഗിക്കുക", changeBg: "Background മാറ്റുക", bgOnlyHosted: "Background വൃത്തിയാക്കൽ install ചെയ്ത app-ൽ മാത്രം." });
+const BG_STYLES = {
+  blush: { name: ["Blush", "ബ്ലഷ്"], top: "#fbe6ee", bot: "#efe6fb", floor: "rgba(201,77,118,.10)", sw: "linear-gradient(160deg,#fbe6ee,#efe6fb)" },
+  cream: { name: ["Cream", "ക്രീം"], top: "#fbf6ee", bot: "#f1e6d4", floor: "rgba(150,110,60,.12)", sw: "linear-gradient(160deg,#fbf6ee,#f1e6d4)" },
+  white: { name: ["White", "വെള്ള"], top: "#ffffff", bot: "#f3f1f4", floor: "rgba(40,20,40,.08)", sw: "linear-gradient(160deg,#ffffff,#eeeaf0)" },
+  sage: { name: ["Sage", "സേജ്"], top: "#eef3ec", bot: "#dfe8dc", floor: "rgba(40,80,50,.10)", sw: "linear-gradient(160deg,#eef3ec,#dfe8dc)" },
+  night: { name: ["Night", "നൈറ്റ്"], top: "#3a2d44", bot: "#1f1826", floor: "rgba(0,0,0,.35)", sw: "linear-gradient(160deg,#3a2d44,#1f1826)" },
+};
+const BG_DATA = "https://cdn.jsdelivr.net/npm/@imgly/background-removal-data@1.4.5/dist/";
+let bgLib = null;
+const bgLoad = () => (bgLib = bgLib || import(new URL("bgr.js", location.href).href).catch((e) => { bgLib = null; throw e; }));
+async function cutOut(dataUrl, onFirst) {
+  const lib = await bgLoad();
+  const blob = await (await fetch(dataUrl)).blob();
+  let first = !S.settings.bgReady; if (first && onFirst) onFirst();
+  const out = await lib.removeBackground(blob, { publicPath: BG_DATA, model: "small", output: { format: "image/png", quality: 0.9 } });
+  if (first) { S.settings.bgReady = 1; DB.saveSettings(); }
+  return await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(out); });
+}
+/* trim the transparent edges so placement is by the dress itself */
+function alphaBox(im) {
+  const w = im.naturalWidth, h = im.naturalHeight; const c = im._c; const x = c.getContext("2d");
+  const d = x.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 2) for (let xx = 0; xx < w; xx += 2) if (d[(y * w + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? { x: 0, y: 0, w, h } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+/* drop specks the AI left behind: keep only the big connected pieces (the dress and the person) */
+function cleanCut(im0) {
+  const sc = Math.min(1, 1000 / Math.max(im0.naturalWidth, im0.naturalHeight)); const w = Math.round(im0.naturalWidth * sc), h = Math.round(im0.naturalHeight * sc);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.drawImage(im0, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h); const d = id.data; const lab = new Int32Array(w * h); const sizes = [0]; const q = new Int32Array(w * h);
+  for (let k = 0; k < w * h; k++) {
+    if (lab[k] || d[k * 4 + 3] < 110) continue; const L = sizes.length; let qh = 0, qt = 0; q[qt++] = k; lab[k] = L; let n = 0;
+    while (qh < qt) { const j = q[qh++]; n++; const y = (j / w) | 0, xx = j - y * w;
+      if (xx > 0 && !lab[j - 1] && d[(j - 1) * 4 + 3] >= 110) { lab[j - 1] = L; q[qt++] = j - 1; }
+      if (xx < w - 1 && !lab[j + 1] && d[(j + 1) * 4 + 3] >= 110) { lab[j + 1] = L; q[qt++] = j + 1; }
+      if (y > 0 && !lab[j - w] && d[(j - w) * 4 + 3] >= 110) { lab[j - w] = L; q[qt++] = j - w; }
+      if (y < h - 1 && !lab[j + w] && d[(j + w) * 4 + 3] >= 110) { lab[j + w] = L; q[qt++] = j + w; } }
+    sizes.push(n);
+  }
+  const big = Math.max(0, ...sizes); if (!big) return c;
+  for (let k = 0; k < w * h; k++) { const L = lab[k]; if (!L ? d[k * 4 + 3] < 110 : sizes[L] < big * 0.08) d[k * 4 + 3] = 0; }
+  x.putImageData(id, 0, 0); return c;
+}
+async function placeOnBg(cutUrl, style = "blush") {
+  const st = BG_STYLES[style] || BG_STYLES.blush; const im1 = await loadImg(cutUrl); if (!im1) return ""; const cc = cleanCut(im1);
+  const im = { naturalWidth: cc.width, naturalHeight: cc.height, _c: cc };
+  const W = 900, H = 1200; const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, st.top); g.addColorStop(1, st.bot); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W / 2, H * 0.38, 40, W / 2, H * 0.38, W * 0.75); glow.addColorStop(0, style === "night" ? "rgba(255,255,255,.10)" : "rgba(255,255,255,.75)"); glow.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  const b = alphaBox(im); const s = Math.min((W * 0.8) / b.w, (H * 0.82) / b.h); const dw = b.w * s, dh = b.h * s; const dx = (W - dw) / 2, dy = H * 0.91 - dh;
+  const fl = x.createRadialGradient(W / 2, H * 0.915, 10, W / 2, H * 0.915, dw * 0.6); fl.addColorStop(0, st.floor); fl.addColorStop(1, "rgba(0,0,0,0)");
+  x.save(); x.translate(W / 2, H * 0.915); x.scale(1, 0.14); x.translate(-W / 2, -H * 0.915); x.fillStyle = fl; x.beginPath(); x.arc(W / 2, H * 0.915, dw * 0.6, 0, 7); x.fill(); x.restore();
+  x.save(); x.shadowColor = style === "night" ? "rgba(0,0,0,.5)" : "rgba(60,30,60,.22)"; x.shadowBlur = 30; x.shadowOffsetY = 14; x.drawImage(im._c, b.x, b.y, b.w, b.h, dx, dy, dw, dh); x.restore();
+  if (typeof drawLogoPlain === "function") { try { await logoReady(); x.globalAlpha = style === "night" ? 0.85 : 0.7; drawLogoPlain(x, W - 150, H - 120, 110, 80); x.globalAlpha = 1; } catch (e) {} }
+  return c.toDataURL("image/jpeg", 0.9);
+}
+/* ---------- add-photos sheet: AI toggle + style ---------- */
+let catBg = { on: true, style: "blush" };
+const bgPick = (act, cur0) => `<div class="bgpick">${Object.entries(BG_STYLES).map(([k, v]) => `<button type="button" data-act="${act}" data-s="${k}" class="${k === cur0 ? "on" : ""}"><i style="background:${v.sw}"></i><span>${esc(v.name[S.settings.lang === "ml" ? 1 : 0])}</span></button>`).join("")}</div>`;
+const _catAddSheet = catAddSheet;
+catAddSheet = function (g) {
+  _catAddSheet(g); if (!HOSTED()) return;
+  const btn = $('.sheet [data-act="catAddSave"]'); if (!btn) return;
+  btn.insertAdjacentHTML("beforebegin", `<div class="field bgopt"><label class="switchrow"><input type="checkbox" id="cwBg" ${catBg.on ? "checked" : ""}><span><b>${esc(t("cleanBg"))}</b><small>${esc(t("cleanBgSub"))}</small></span></label>
+    <div id="cwStyles" ${catBg.on ? "" : 'style="display:none"'}>${bgPick("catBgStyle", catBg.style)}</div><div class="sub" id="cwProg"></div></div>`);
+  $("#cwBg").onchange = (e) => { catBg.on = e.target.checked; $("#cwStyles").style.display = catBg.on ? "" : "none"; };
+};
+A.catBgStyle = (el) => { catBg.style = el.dataset.s; $$('.sheet [data-act="catBgStyle"]').forEach((b) => b.classList.toggle("on", b === el)); };
+A.catAddSave = async (el) => {
+  if (el.disabled) return; const g = el.dataset.g; const name = (($("#cwName") || {}).value || "").trim(); const now = Date.now();
+  const imgs = catPending.slice(); const useBg = HOSTED() && catBg.on && $("#cwBg"); const prog = $("#cwProg");
+  el.disabled = true; el.classList.add("shimmer"); let failed = 0;
+  for (let i = 0; i < imgs.length; i++) {
+    let image = imgs[i], cut = "";
+    if (useBg) {
+      if (prog) prog.textContent = fill(t("bgWorking"), { i: i + 1, n: imgs.length });
+      try { cut = await cutOut(imgs[i], () => { if (prog) prog.textContent = t("bgFirst"); }); image = (await placeOnBg(cut, catBg.style)) || imgs[i]; } catch (e) { console.warn(e); failed++; cut = ""; }
+    }
+    DB.put("designs", { id: uid(), createdAt: now - i, image, orig: cut ? imgs[i] : undefined, cut: cut || undefined, bg: cut ? catBg.style : undefined, title: name, category: g, source: "work" });
+  }
+  catPending = []; closeSheet(); vibe(); toast(failed ? t("bgFail") : `${t("saved")} · ${imgs.length}`); cur().p.g = "all"; R.dir = "none"; render();
+};
+/* ---------- in the photo viewer: change background, clean an older photo, or go back to the original ---------- */
+const _catViewB = A.catView;
+A.catView = (el) => {
+  _catViewB(el); const id = el.dataset.id; if (!id.startsWith("d:") || !HOSTED()) return;
+  const d = S.designs.find((x) => x.id === id.slice(2)); const del = $('.sheet [data-act="catDel"]'); if (!d || !del) return;
+  del.insertAdjacentHTML("beforebegin", `<div class="field mt"><span class="flabel">${esc(d.cut ? t("changeBg") : t("cleanBg"))}</span>${bgPick("catReBg", d.bg || "")}<div class="sub" id="cvProg"></div></div>
+    ${d.orig ? `<button class="btn ghost block" data-act="catOrig" data-id="${esc(d.id)}">${ICON.image}${esc(t("useOrig"))}</button>` : ""}`);
+  $$('.sheet [data-act="catReBg"]').forEach((b) => (b.dataset.id = d.id));
+};
+A.catReBg = async (el) => {
+  const d = S.designs.find((x) => x.id === el.dataset.id); if (!d || $(".sheet .bgpick.busy")) return;
+  const box = el.closest(".bgpick"); box.classList.add("busy"); const prog = $("#cvProg");
+  try {
+    if (!d.cut) { if (prog) prog.textContent = fill(t("bgWorking"), { i: 1, n: 1 }); d.orig = d.orig || d.image; d.cut = await cutOut(d.orig, () => { if (prog) prog.textContent = t("bgFirst"); }); }
+    const img = await placeOnBg(d.cut, el.dataset.s); if (img) { d.image = img; d.bg = el.dataset.s; DB.put("designs", d); const im = $(".sheet .catimg"); if (im) im.src = img; $$('.sheet [data-act="catReBg"]').forEach((b) => b.classList.toggle("on", b === el)); }
+    if (prog) prog.textContent = "";
+  } catch (e) { console.warn(e); if (prog) prog.textContent = t("bgFail"); }
+  box.classList.remove("busy"); R.dir = "none"; const keep = $(".sheet"); render(); keep && !$(".sheet") && document.body.append(keep);
+};
+A.catOrig = (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); if (!d || !d.orig) return; d.image = d.orig; d.bg = ""; DB.put("designs", d); closeSheet(); R.dir = "none"; render(); };
 </script></body></html>
