@@ -706,12 +706,15 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .bgpick.busy { opacity: .5; pointer-events: none; }
 .switchrow { display: flex; gap: 10px; align-items: flex-start; } .switchrow input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--rose); }
 .switchrow span { display: flex; flex-direction: column; } .switchrow small { color: var(--muted); font-size: 12px; }
+.scaninfo { text-align: center; margin: 4px 0 10px; }
+.dotpulse { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); margin-right: 6px; vertical-align: middle; animation: dotp 1s ease-in-out infinite; }
+@keyframes dotp { 50% { opacity: .25; transform: scale(.7); } }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "43 · 09.12.2026";
+const APP_VER = "44 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4451,55 +4454,122 @@ A.catReBg = async (el) => {
   box.classList.remove("busy"); R.dir = "none"; const keep = $(".sheet"); render(); keep && !$(".sheet") && document.body.append(keep);
 };
 A.catOrig = (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); if (!d || !d.orig) return; d.image = d.orig; d.bg = ""; DB.put("designs", d); closeSheet(); R.dir = "none"; render(); };
-/* ============ v43: faster, never-stuck book scan: smaller photo, AI "thinking" switched off, 40 s limit per try, live timer + cancel ============ */
-Object.assign(T.en, { scanSlow: "The AI took too long. Tap the photo button again, it is usually quick the second time.", scanReading: "Reading the page…" });
-Object.assign(T.ml, { scanSlow: "AI ഒരുപാട് സമയം എടുത്തു. ഒന്നുകൂടി ഫോട്ടോ ബട്ടൺ അമർത്തൂ, രണ്ടാമത്തെ തവണ സാധാരണ വേഗം കിട്ടും.", scanReading: "പേജ് വായിക്കുന്നു…" });
-const SCAN_MS = 30000;
-function scanThink(m) { return /2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}; }
+/* ============ v44: book scan with two AIs racing. A fast "lite" model shows results in seconds,
+   a stronger model double-checks in the background and quietly upgrades the result if she has not started editing. ============ */
+Object.assign(T.en, { scanSlow: "The AI is very busy right now. Please try again in a minute.", scanReading: "Reading the page…",
+  scanChecking: "Double-checking with the stronger AI…", scanUpgraded: "Checked again by the stronger AI ✓", scanBy: "Read in {s} s" });
+Object.assign(T.ml, { scanSlow: "AI ഇപ്പോൾ വളരെ തിരക്കിലാണ്. ഒരു മിനിറ്റ് കഴിഞ്ഞ് വീണ്ടും നോക്കൂ.", scanReading: "പേജ് വായിക്കുന്നു…",
+  scanChecking: "കൂടുതൽ ശക്തിയുള്ള AI വീണ്ടും പരിശോധിക്കുന്നു…", scanUpgraded: "ശക്തിയുള്ള AI വീണ്ടും പരിശോധിച്ചു ✓", scanBy: "{s} സെക്കൻഡിൽ വായിച്ചു" });
+const SCAN_FAST_MS = 25000, SCAN_STRONG_MS = 150000;
+const scanThink = (m) => /lite/.test(m) ? {} : /2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: "low" } } : {};
 async function scanShrink(dataUrl, max = 1600) {
   const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = dataUrl; });
   const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-  const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.25)"; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.82);
+  const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.2)"; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.85);
 }
-async function scanGemini(dataUrl, run) {
-  const key = cleanKey(S.settings.geminiKey);
-  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code === "bad_key" || e.code === "region") throw e; }
-  const full = models.filter((m) => !/lite/.test(m)), lite = models.filter((m) => /lite/.test(m));
-  const list = [...new Set([S.settings.scanModel, ...full, ...GEMINI_MODELS, ...lite].filter(Boolean))].slice(0, 4);
-  const b64 = (await scanShrink(dataUrl)).split(",")[1]; let lastErr;
-  for (const m of list) {
-    if (Sketch.scanRun !== run) throw Object.assign(new Error("cancel"), { code: "cancel" });
-    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), SCAN_MS); Sketch.scanAbort = ac;
-    let r, j;
-    try {
-      r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: scanPrompt() }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...scanThink(m) } }) });
-      j = await r.json().catch(() => ({}));
-    } catch (e) { clearTimeout(tm); if (Sketch.scanRun !== run) throw Object.assign(new Error("cancel"), { code: "cancel" }); lastErr = Object.assign(new Error(ac.signal.aborted ? "slow" : String(e.message || e)), { code: ac.signal.aborted ? "slow" : "net" }); if (lastErr.code === "net") throw lastErr; continue; }
-    clearTimeout(tm);
-    if (!r.ok) { const e = geminiErr(r.status, j); if (e.code === "bad_key" || e.code === "region" || e.code === "perm") throw e; lastErr = e; if (S.settings.scanModel === m) S.settings.scanModel = ""; continue; }
-    const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
-    if (S.settings.scanModel !== m) { S.settings.scanModel = m; DB.saveSettings(); }
-    return parseScan(txt);
+const scanScore = (items) => (items || []).reduce((a, c) => a + 3 + Object.keys(c.vals).length + (c.name ? 1 : 0) + (c.phone ? 1 : 0), 0);
+const scanCancelErr = () => Object.assign(new Error("cancel"), { code: "cancel" });
+/* one lane = a list of models tried one after another until one answers */
+async function scanLane(key, models, b64, capMs, ctl) {
+  const t0 = Date.now(); let lastErr;
+  for (const m of models) {
+    for (let withThink = 1; withThink >= 0; withThink--) {
+      if (ctl.stop) throw scanCancelErr();
+      const left = capMs - (Date.now() - t0); if (left < 3000) throw lastErr || Object.assign(new Error("slow"), { code: "slow" });
+      const ac = new AbortController(); ctl.acs.add(ac); const tm = setTimeout(() => ac.abort(), left);
+      const gen = { temperature: 0, responseMimeType: "application/json", ...(withThink ? scanThink(m) : {}) };
+      let r, j;
+      try {
+        r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: scanPrompt() }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }], generationConfig: gen }) });
+        j = await r.json().catch(() => ({}));
+      } catch (e) {
+        clearTimeout(tm); ctl.acs.delete(ac); if (ctl.stop) throw scanCancelErr();
+        throw Object.assign(new Error(ac.signal.aborted ? "slow" : String(e.message || e)), { code: ac.signal.aborted ? "slow" : "net" });
+      }
+      clearTimeout(tm); ctl.acs.delete(ac);
+      if (!r.ok) {
+        const e = geminiErr(r.status, j); if (e.code === "bad_key" || e.code === "region" || e.code === "perm") throw e; lastErr = e;
+        if (r.status === 400 && withThink && Object.keys(scanThink(m)).length) continue; // model does not know the "thinking" setting: same model again without it
+        break;
+      }
+      const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+      try { return { items: parseScan(txt), model: m, ms: Date.now() - ctl.t0 }; } catch (e) { lastErr = Object.assign(new Error("bad json"), { code: "model", raw: txt.slice(0, 120) }); break; }
+    }
   }
   throw lastErr || Object.assign(new Error("no model"), { code: "model" });
 }
-readPage = async function (dataUrl, run) {
-  if (Cap.sample && Cap.imgOk) { const blob = await (await fetch(await scanShrink(dataUrl))).blob(); return parseScan((await Cap.sample(scanPrompt(), { images: [blob], modelTier: "default" })).text); }
-  return scanGemini(dataUrl, run);
+async function scanRace(dataUrl, ctl, onLate) {
+  const key = cleanKey(S.settings.geminiKey);
+  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code === "bad_key" || e.code === "region") throw e; }
+  const lite = [...new Set([...models.filter((m) => /lite/.test(m)), "gemini-2.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.0-flash-lite"])].slice(0, 3);
+  const pref = S.settings.scanModel && !/lite/.test(S.settings.scanModel) ? S.settings.scanModel : "";
+  const strong = [...new Set([pref, ...models.filter((m) => !/lite/.test(m)), ...GEMINI_MODELS].filter(Boolean))].slice(0, 3);
+  const b64 = (await scanShrink(dataUrl)).split(",")[1];
+  const fastP = scanLane(key, lite, b64, SCAN_FAST_MS, ctl), strongP = scanLane(key, strong, b64, SCAN_STRONG_MS, ctl);
+  return new Promise((resolve, reject) => {
+    let done = false, pending = 2, empty = null; const errs = [];
+    const fin = () => { if (done || --pending > 0) return; done = true; if (empty) resolve(empty); else reject(errs.find((e) => e.code !== "slow" && e.code !== "cancel") || errs[0]); };
+    const ok = (res, strongLane) => {
+      if (done) return;
+      if (res.items.length) {
+        done = true; res.pending = !strongLane; resolve(res);
+        if (!strongLane) strongP.then((s) => onLate(s), () => onLate(null));
+        return;
+      }
+      if (!empty) empty = res; fin();
+    };
+    fastP.then((r) => ok(r, false), (e) => { errs.push(e); fin(); });
+    strongP.then((r) => { if (r.items.length) S.settings.scanModel = r.model; ok(r, true); }, (e) => { errs.push(e); fin(); });
+  });
+}
+readPage = async function (dataUrl, ctl, onLate) {
+  if (Cap.sample && Cap.imgOk) {
+    const blob = await (await fetch(await scanShrink(dataUrl))).blob();
+    return { items: parseScan((await Cap.sample(scanPrompt(), { images: [blob], modelTier: "default" })).text), ms: Date.now() - ctl.t0 };
+  }
+  return scanRace(dataUrl, ctl, onLate);
 };
+const scanStop = () => { const c = Sketch.scanCtl; if (!c) return; c.stop = true; c.acs.forEach((a) => { try { a.abort(); } catch (e) {} }); };
+const hideScanChk = () => { const b = document.getElementById("scanChk"); if (b) b.style.display = "none"; };
 A.scanShot = async (el) => {
   const p = cur().p; const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.className = "hidden-input"; if (el.dataset.cap) inp.setAttribute("capture", "environment");
-  const file = await new Promise((r) => { inp.onchange = () => r(inp.files[0]); document.body.appendChild(inp); inp.click(); }); inp.remove(); if (!file) return;
-  p.photo = await readImage(file, 2000, 0.85); p.busy = true; p.err = ""; p.started = Date.now(); const run = Sketch.scanRun = (Sketch.scanRun || 0) + 1; R.dir = "none"; render();
-  try { const items = await readPage(p.photo, run); if (Sketch.scanRun !== run) return; p.items = items; }
-  catch (e) { if (e && e.code === "cancel" || Sketch.scanRun !== run) return; console.warn(e); p.items = null; p.err = e && e.code === "slow" ? t("scanSlow") : aiErrText(e) + (e && e.raw ? " (" + String(e.raw).slice(0, 120) + ")" : ""); }
-  p.busy = false; if (cur().v === "scan") { R.dir = "none"; render(); }
+  const file = await new Promise((r) => { inp.onchange = () => r(inp.files[0]); document.body.appendChild(inp); inp.click(); }); inp.parentNode && inp.parentNode.removeChild(inp); if (!file) return;
+  scanStop();
+  const ctl = Sketch.scanCtl = { stop: false, acs: new Set(), t0: Date.now() };
+  p.photo = await readImage(file, 2000, 0.85); p.busy = true; p.err = ""; p.started = ctl.t0; p.touched = false; p.checking = false; p.secs = 0; R.dir = "none"; render();
+  const onLate = (s) => {
+    if (Sketch.scanCtl !== ctl || ctl.stop) return; p.checking = false;
+    if (s && s.items.length) {
+      S.settings.scanModel = s.model; DB.saveSettings();
+      if (!p.touched && cur().p === p && scanScore(s.items) >= scanScore(p.items)) { p.items = s.items; if (cur().v === "scan") { R.dir = "none"; render(); toast(t("scanUpgraded")); } return; }
+    }
+    hideScanChk();
+  };
+  try {
+    const res = await readPage(p.photo, ctl, onLate); if (Sketch.scanCtl !== ctl || ctl.stop) return;
+    p.items = res.items; p.secs = Math.round(res.ms / 1000); p.checking = !!res.pending; DB.saveSettings();
+  } catch (e) {
+    if ((e && e.code === "cancel") || Sketch.scanCtl !== ctl || ctl.stop) return; console.warn(e); p.items = null;
+    p.err = e && e.code === "slow" ? t("scanSlow") : aiErrText(e) + (e && e.raw ? " (" + String(e.raw).slice(0, 120) + ")" : "");
+  }
+  p.busy = false; if (cur().p === p) { R.dir = "none"; render(); }
 };
-A.scanCancel = () => { const p = cur().p; Sketch.scanRun = (Sketch.scanRun || 0) + 1; try { Sketch.scanAbort && Sketch.scanAbort.abort(); } catch (e) {} p.busy = false; p.err = ""; R.dir = "none"; render(); };
+A.scanCancel = () => { const p = cur().p; scanStop(); p.busy = false; p.checking = false; p.err = ""; R.dir = "none"; render(); };
+const _scanSaveF = A.scanSave; A.scanSave = (el) => { scanStop(); return _scanSaveF(el); };
+const _scanAgainF = A.scanAgain; A.scanAgain = (el) => { scanStop(); return _scanAgainF(el); };
 const _vScanF = VIEWS.scan;
-VIEWS.scan = (p) => { let h = _vScanF(p);
+VIEWS.scan = (p) => {
+  let h = _vScanF(p);
   if (p.busy) h = h.replace(`<p>${esc(t("scanReading"))}</p>`, `<p>${esc(t("scanReading"))} <b id="scanTimer">${Math.round((Date.now() - (p.started || Date.now())) / 1000)}${esc(t("secs"))}</b></p><button class="btn sm ghost mt" data-act="scanCancel">${ICON.x}${esc(t("aiCancel"))}</button>`);
-  return h; };
+  else if (p.items && p.items.length) h = h.replace(`<section class="glass card scancard`, `<p class="sub scaninfo">${p.secs ? esc(t("scanBy").replace("{s}", p.secs)) : ""}${p.checking && !p.touched ? `<span id="scanChk"> · <i class="dotpulse"></i>${esc(t("scanChecking"))}</span>` : ""}</p><section class="glass card scancard`);
+  return h;
+};
 setInterval(() => { const el = document.getElementById("scanTimer"); const p = cur().p; if (el && p && p.busy) el.textContent = Math.round((Date.now() - (p.started || Date.now())) / 1000) + t("secs"); }, 1000);
+const _afterSF = after;
+after = function (v, p) {
+  _afterSF(v, p);
+  if (v === "scan" && p.items) $$(".scancard input, .scancard select").forEach((f) => f.addEventListener("input", () => { if (!p.touched) { p.touched = true; hideScanChk(); } }));
+  if (v !== "scan") scanStop();
+};
 </script></body></html>
