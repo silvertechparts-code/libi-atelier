@@ -692,12 +692,18 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .intaketile .bigadd span { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .intaketile .bigadd small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .intaketile .bigadd b { font-size: 16px; } .intaketile .bigadd small { font-size: 11.5px; opacity: .85; font-weight: 600; }
 .intaketile .sketchbtn { flex: 0 0 70px; width: 70px; height: auto; flex-direction: column; gap: 2px; font-size: 11.5px; padding: 6px; }
+/* catalogue: add past work */
+.addwork { height: auto; padding: 14px 16px; justify-content: flex-start; gap: 12px; margin-bottom: 12px; text-align: left; }
+.addwork svg { width: 24px; height: 24px; flex: none; }
+.addwork span { display: flex; flex-direction: column; gap: 2px; } .addwork small { font-size: 11.5px; opacity: .85; font-weight: 600; }
+.catthumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.catthumbs div { aspect-ratio: 3/4; border-radius: 12px; background: #fff center/cover no-repeat; border: 1px solid var(--line); }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "38 · 09.12.2026";
+const APP_VER = "39 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4288,4 +4294,33 @@ orderCard = async function (o) {
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
   await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
 };
+/* ============ Catalogue: add photos of past work directly (no order needed) ============ */
+Object.assign(T.en, { addWork: "Add photos of past work", addWorkSub: "Pick many photos at once", workName: "Name (optional)", photosN: "{n} photos", removeCat: "Remove from catalogue" });
+Object.assign(T.ml, { addWork: "മുമ്പ് ചെയ്ത വർക്കുകളുടെ ഫോട്ടോ ചേർക്കുക", addWorkSub: "ഒരുപാട് ഫോട്ടോകൾ ഒരുമിച്ച് തിരഞ്ഞെടുക്കാം", workName: "പേര് (വേണമെങ്കിൽ)", photosN: "{n} ഫോട്ടോകൾ", removeCat: "കാറ്റലോഗിൽ നിന്ന് മാറ്റുക" });
+let catPending = [];
+const _vCatalogW = VIEWS.catalog;
+VIEWS.catalog = (p) => {
+  const btn = `<button class="btn block addwork" data-act="catAdd">${ICON.camera}<span><b>${esc(t("addWork"))}</b><small>${esc(t("addWorkSub"))}</small></span></button>`;
+  return _vCatalogW(p).replace(/(<div class="chips" style="margin-bottom:12px"><button data-act="catG")/, btn + "$1");
+};
+function catAddSheet(g) {
+  const b = sheet(`<h3>${esc(t("addWork"))}</h3><p class="sub" style="margin-top:-6px">${esc(fill(t("photosN"), { n: catPending.length }))}</p>
+    <div class="catthumbs">${catPending.slice(0, 12).map((u) => `<div style="background-image:${esc(cssUrl(u))}"></div>`).join("")}</div>
+    <div class="field mt"><span class="flabel">${esc(t("garment"))}</span><div class="chips">${DESIGN_CATS.map((k) => `<button type="button" data-act="catAddG" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div></div>
+    <div class="field"><label for="cwName">${esc(t("workName"))}</label><input class="input" id="cwName" placeholder="${esc(S.settings.lang === "ml" ? "ഉദാ: ബ്രൈഡൽ ഗൗൺ" : "e.g. Bridal gown")}"></div>
+    <button class="btn block" data-act="catAddSave" data-g="${esc(g)}">${ICON.check}${esc(t("save"))}</button>`);
+  b.classList.add("tall");
+}
+Object.assign(A, {
+  catAdd: async () => { const imgs = await pickImages({ multiple: true }); if (!imgs || !imgs.length) return; catPending = imgs; const g = cur().p.g && cur().p.g !== "all" ? cur().p.g : "other"; catAddSheet(g); },
+  catAddG: (el) => { const n = ($("#cwName") || {}).value || ""; closeSheet(); catAddSheet(el.dataset.g); if ($("#cwName")) $("#cwName").value = n; },
+  catAddSave: (el) => {
+    const g = el.dataset.g; const name = (($("#cwName") || {}).value || "").trim(); const now = Date.now();
+    catPending.forEach((u, i) => DB.put("designs", { id: uid(), createdAt: now - i, image: u, title: name, category: g, source: "work" }));
+    const n = catPending.length; catPending = []; closeSheet(); vibe(); toast(`${t("saved")} · ${n}`); cur().p.g = "all"; R.dir = "none"; render();
+  },
+  catDel: (el) => { if (!confirmTwice(el, "cd" + el.dataset.id)) return; DB.del("designs", el.dataset.id); closeSheet(); toast(t("deleted")); R.dir = "none"; render(); },
+});
+const _catView = A.catView;
+A.catView = (el) => { _catView(el); const id = el.dataset.id; if (!id.startsWith("d:")) return; const s = $(".sheet .btnrow"); if (s) s.insertAdjacentHTML("afterend", `<button class="btn danger block mt" data-act="catDel" data-id="${esc(id.slice(2))}">${ICON.trash}${esc(t("removeCat"))}</button>`); };
 </script></body></html>
