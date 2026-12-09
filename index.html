@@ -718,12 +718,13 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .dsrow span { display: block; font-size: 11px; font-weight: 700; margin-top: 3px; }
 .flattools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 2px; }
 .fitmode { margin: 10px auto 0; max-width: 340px; }
+.canvas-wrap.isback::after { content: "BACK"; position: absolute; top: 10px; left: 12px; font: 700 11px/1 inherit; letter-spacing: .12em; color: #7d62cc; background: rgba(125,98,204,.1); padding: 5px 8px; border-radius: 8px; pointer-events: none; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "48 · 09.12.2026";
+const APP_VER = "49 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1194,7 +1195,7 @@ function vCustForm(p) {
 const FIG_CROQUIS = `<ellipse class="body" cx="100" cy="22" rx="11" ry="15"/><path class="body" d="M104,38 L104,49 C110,52 120,52 126,55 C128,60 125,68 121,76 C121,86 118,96 113,108 C118,120 123,130 122,142 C121,165 117,200 113,230 C112,260 110,290 108,312 L110,328 L101,328 L102,312 C102,285 103,255 104,230 C104,200 102,175 100,162 C98,175 96,200 96,230 C97,255 98,285 98,312 L99,328 L90,328 L92,312 C90,290 88,260 87,230 C83,200 79,165 78,142 C77,130 82,120 87,108 C82,96 79,86 79,76 C75,68 72,60 74,55 C80,52 90,52 96,49 L96,38 Z"/><path class="body" d="M126,55 C131,60 132,72 131,84 C131,96 132,108 133,116 C135,132 137,148 138,160 C139,166 138,172 135,176 C133,172 133,166 133,160 C131,148 128,132 127,118 C125,106 123,92 121,78 Z"/><path class="body" d="M74,55 C69,60 68,72 69,84 C69,96 68,108 67,116 C65,132 63,148 62,160 C61,166 62,172 65,176 C67,172 67,166 67,160 C69,148 72,132 73,118 C75,106 77,92 79,78 Z"/>`;
 /* child croquis (about 6 heads) for kids' frocks */
 const FIG_KID = `<ellipse class="body" cx="100" cy="34" rx="20" ry="27"/><path class="body" d="M107,61 L107,70 C113,72 122,72 128,76 C131,82 129,92 126,100 C126,115 124,128 123,140 C125,150 126,160 125,172 C124,200 120,230 118,255 C117,280 116,300 115,315 L118,328 L103,328 L103,315 C103,295 104,275 104,255 C104,230 102,205 100,192 C98,205 96,230 96,255 C96,275 97,295 97,315 L97,328 L82,328 L85,315 C84,300 83,280 82,255 C80,230 76,200 75,172 C74,160 75,150 77,140 C76,128 74,115 74,100 C71,92 69,82 72,76 C78,72 87,72 93,70 L93,61 Z"/><path class="body" d="M128,76 C134,82 136,96 136,110 C137,125 138,140 139,152 C140,162 141,172 140,180 C138,188 132,186 132,178 C132,168 131,158 130,150 C129,138 127,124 126,110 C125,104 125,100 126,96 Z"/><path class="body" d="M72,76 C66,82 64,96 64,110 C63,125 62,140 61,152 C60,162 59,172 60,180 C62,188 68,186 68,178 C68,168 69,158 70,150 C71,138 73,124 74,110 C75,104 75,100 74,96 Z"/>`;
-const figNow = () => (Sketch.fig === "kid" ? FIG_KID : FIG_CROQUIS);
+let figNow = () => (Sketch.fig === "kid" ? FIG_KID : FIG_CROQUIS);
 const FIG_BODY = `<circle class="body" cx="100" cy="24" r="13"/><path class="body" d="M94 36h12v12H94z"/>
 <path class="body" d="M94,47 L106,47 C112,54 132,54 146,60 C150,64 147,76 143,86 C145,100 142,118 132,138 C140,155 145,170 142,186 C140,230 132,280 128,322 L112,322 C112,280 106,230 102,200 L98,200 C94,230 88,280 88,322 L72,322 C68,280 60,230 58,186 C55,170 60,155 68,138 C58,118 55,100 57,86 C53,76 50,64 54,60 C68,54 88,54 94,47 Z"/>
 <path class="body" d="M54,60 C44,66 40,80 38,100 C36,120 34,140 33,155 L41,156 C43,140 46,120 48,104 C50,94 53,90 57,86 Z"/>
@@ -3626,7 +3627,7 @@ function sketchPaths() {
   }
   return out;
 }
-const hasRealSketch = () => Sketch.strokes.some((s) => !s.er && !s.img && s.pts && s.pts.length > 1);
+let hasRealSketch = () => Sketch.strokes.some((s) => !s.er && !s.img && s.pts && s.pts.length > 1);
 designPrompt2 = function (withImg, notes) {
   const lang = S.settings.lang === "ml" ? "Malayalam" : "English"; const g = GARMENTS[Sketch.garment].en; const paths = sketchPaths();
   return `You are a fashion illustrator for a ladies' boutique tailor in Kerala, India. Your job is to colour and finish the designer's own drawing, NOT to invent a new design.
@@ -5023,6 +5024,61 @@ VIEWS.studio = (p) => {
   const mode = `<div class="toggle fitmode"><button data-act="flatMode" data-m="fit" class="${fit ? "on" : ""}">${esc(t("fitFitted"))}</button><button data-act="flatMode" data-m="drawn" class="${fit ? "" : "on"}">${esc(t("fitDrawn"))}</button></div>`;
   h = h.replace('<div class="flattools">', mode + '<div class="flattools">');
   if (fit) h = h.replace(/<button class="btn sm[^"]*" data-act="flatSym">[^<]*<\/button>/, "");
+  return h;
+};
+/* ============ v49: Front / Back. Each side has its own drawing on the same figure; the back figure shows hair and the centre-back line.
+   When both sides are drawn, the 2D result shows front and back side by side. ============ */
+Object.assign(T.en, { vFront: "Front", vBack: "Back" });
+Object.assign(T.ml, { vFront: "മുൻവശം", vBack: "പുറകുവശം" });
+Sketch.view = Sketch.view || "front";
+Sketch.sides = Sketch.sides || { front: null, back: [] };
+const BACK_EXTRA = {
+  woman: `<path d="M88,16 C90,4 110,4 112,16 C114,28 110,36 100,37 C90,36 86,28 88,16 Z" fill="#6b4a3e" fill-opacity=".38" stroke="#9a7a86" stroke-width="1"/><circle cx="100" cy="33" r="5.5" fill="#6b4a3e" fill-opacity=".45" stroke="#9a7a86" stroke-width="1"/><path d="M100,50 L100,158" fill="none" stroke="#b98a9a" stroke-width="1" stroke-dasharray="3 3"/><path d="M88,70 C92,78 92,86 88,92 M112,70 C108,78 108,86 112,92" fill="none" stroke="#c9a99a" stroke-width=".8"/>`,
+  kid: `<path d="M80,30 C80,6 120,6 120,30 C122,48 114,60 100,61 C86,60 78,48 80,30 Z" fill="#6b4a3e" fill-opacity=".38" stroke="#9a7a86" stroke-width="1"/><path d="M100,72 L100,188" fill="none" stroke="#b98a9a" stroke-width="1" stroke-dasharray="3 3"/>`,
+};
+const _figNow29 = figNow;
+figNow = () => _figNow29() + (Sketch.view === "back" ? BACK_EXTRA[Sketch.fig === "kid" ? "kid" : "woman"] : "");
+/* switch sides: keep each side's drawing */
+A.skView = (el) => {
+  const v = el.dataset.v; if (v === Sketch.view) return;
+  Sketch.sides[Sketch.view] = Sketch.strokes; Sketch.view = v; Sketch.strokes = Sketch.sides[v] || []; Sketch.guide = true; R.dir = "none"; render();
+};
+const sideStrokes = (v) => (v === Sketch.view ? Sketch.strokes : Sketch.sides[v] || []);
+const drawn = (list) => (list || []).some((s) => !s.er && !s.img && s.pts && s.pts.length > 1);
+/* hasRealSketch counts either side */
+const _hasReal29 = hasRealSketch;
+hasRealSketch = () => _hasReal29() || drawn(sideStrokes(Sketch.view === "front" ? "back" : "front"));
+const _flatRender29 = flatRender;
+flatRender = async function (opts) {
+  const fr = sideStrokes("front"), bk = sideStrokes("back");
+  if (!(drawn(fr) && drawn(bk))) {
+    if (drawn(Sketch.strokes)) return _flatRender29(opts);
+    /* only the other side has a drawing: show that one */
+    const other = Sketch.view === "front" ? "back" : "front"; const keepS = Sketch.strokes, keepV = Sketch.view;
+    Sketch.strokes = sideStrokes(other); Sketch.view = other; try { return await _flatRender29(opts); } finally { Sketch.strokes = keepS; Sketch.view = keepV; }
+  }
+  const keepS = Sketch.strokes, keepV = Sketch.view; const imgs = {};
+  let filled = true;
+  try {
+    for (const v of ["front", "back"]) { Sketch.view = v; Sketch.strokes = v === keepV ? keepS : Sketch.sides[v]; const r = await _flatRender29(opts); imgs[v] = r.image; filled = filled && r.filled; }
+  } finally { Sketch.strokes = keepS; Sketch.view = keepV; }
+  const load = (u) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = u; });
+  const [a, b] = await Promise.all([load(imgs.front), load(imgs.back)]);
+  const c = document.createElement("canvas"); c.width = 1500; c.height = 1100; const x = c.getContext("2d");
+  const bg = x.createLinearGradient(0, 0, 0, 1100); bg.addColorStop(0, "#fbf4f1"); bg.addColorStop(1, "#f1e4ea"); x.fillStyle = bg; x.fillRect(0, 0, 1500, 1100);
+  /* each side is 900 x 1200; crop the empty margins and place them next to each other */
+  x.drawImage(a, 100, 0, 700, 1150, 40, 0, 669, 1100); x.drawImage(b, 100, 0, 700, 1150, 791, 0, 669, 1100);
+  x.font = "600 30px 'DM Serif Display', serif"; x.fillStyle = "rgba(90,60,85,.75)"; x.textAlign = "center";
+  x.fillText(t("vFront"), 375, 1075); x.fillText(t("vBack"), 1125, 1075);
+  x.strokeStyle = "rgba(150,110,140,.25)"; x.setLineDash([6, 8]); x.beginPath(); x.moveTo(750, 60); x.lineTo(750, 1040); x.stroke();
+  return { image: c.toDataURL("image/jpeg", 0.9), filled };
+};
+const _vStudio29 = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudio29(p); if ((p.tab || "sketch") !== "sketch") return h;
+  const back = Sketch.view === "back"; const has = (v) => (drawn(sideStrokes(v)) ? " ✓" : "");
+  const tog = `<div class="toggle viewpick" style="margin-bottom:10px"><button data-act="skView" data-v="front" class="${back ? "" : "on"}">${esc(t("vFront"))}${has("front")}</button><button data-act="skView" data-v="back" class="${back ? "on" : ""}">${esc(t("vBack"))}${has("back")}</button></div>`;
+  h = h.replace('<div class="canvas-wrap" id="skWrap">', tog + `<div class="canvas-wrap${back ? " isback" : ""}" id="skWrap">`);
   return h;
 };
 </script></body></html>
