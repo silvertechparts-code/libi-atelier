@@ -711,7 +711,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "42 · 09.12.2026";
+const APP_VER = "43 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -3300,7 +3300,7 @@ function parseScan(txt) {
   }).filter((c) => c.name || Object.keys(c.vals).length);
 }
 const canScan = () => !!((Cap.sample && Cap.imgOk) || (HOSTED() && S.settings.geminiKey));
-async function readPage(dataUrl) {
+let readPage = async function (dataUrl) {
   const blob = await (await fetch(dataUrl)).blob();
   if (Cap.sample && Cap.imgOk) return parseScan((await Cap.sample(scanPrompt(), { images: [blob], modelTier: "default" })).text);
   return parseScan(await gemini([{ text: scanPrompt() }, { inline_data: { mime_type: "image/jpeg", data: await blobToB64(blob) } }], { temperature: 0.1 }));
@@ -4451,4 +4451,55 @@ A.catReBg = async (el) => {
   box.classList.remove("busy"); R.dir = "none"; const keep = $(".sheet"); render(); keep && !$(".sheet") && document.body.append(keep);
 };
 A.catOrig = (el) => { const d = S.designs.find((x) => x.id === el.dataset.id); if (!d || !d.orig) return; d.image = d.orig; d.bg = ""; DB.put("designs", d); closeSheet(); R.dir = "none"; render(); };
+/* ============ v43: faster, never-stuck book scan: smaller photo, AI "thinking" switched off, 40 s limit per try, live timer + cancel ============ */
+Object.assign(T.en, { scanSlow: "The AI took too long. Tap the photo button again, it is usually quick the second time.", scanReading: "Reading the page…" });
+Object.assign(T.ml, { scanSlow: "AI ഒരുപാട് സമയം എടുത്തു. ഒന്നുകൂടി ഫോട്ടോ ബട്ടൺ അമർത്തൂ, രണ്ടാമത്തെ തവണ സാധാരണ വേഗം കിട്ടും.", scanReading: "പേജ് വായിക്കുന്നു…" });
+const SCAN_MS = 30000;
+function scanThink(m) { return /2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-3/.test(m) ? { thinkingConfig: { thinkingLevel: "minimal" } } : {}; }
+async function scanShrink(dataUrl, max = 1600) {
+  const im = await new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = dataUrl; });
+  const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+  const x = c.getContext("2d"); x.filter = "grayscale(1) contrast(1.25)"; x.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.82);
+}
+async function scanGemini(dataUrl, run) {
+  const key = cleanKey(S.settings.geminiKey);
+  let models = []; try { models = await geminiModels(key); } catch (e) { if (e.code === "bad_key" || e.code === "region") throw e; }
+  const full = models.filter((m) => !/lite/.test(m)), lite = models.filter((m) => /lite/.test(m));
+  const list = [...new Set([S.settings.scanModel, ...full, ...GEMINI_MODELS, ...lite].filter(Boolean))].slice(0, 4);
+  const b64 = (await scanShrink(dataUrl)).split(",")[1]; let lastErr;
+  for (const m of list) {
+    if (Sketch.scanRun !== run) throw Object.assign(new Error("cancel"), { code: "cancel" });
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), SCAN_MS); Sketch.scanAbort = ac;
+    let r, j;
+    try {
+      r = await gfetch(`${GBASE}/models/${m}:generateContent`, key, { method: "POST", signal: ac.signal, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: scanPrompt() }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json", ...scanThink(m) } }) });
+      j = await r.json().catch(() => ({}));
+    } catch (e) { clearTimeout(tm); if (Sketch.scanRun !== run) throw Object.assign(new Error("cancel"), { code: "cancel" }); lastErr = Object.assign(new Error(ac.signal.aborted ? "slow" : String(e.message || e)), { code: ac.signal.aborted ? "slow" : "net" }); if (lastErr.code === "net") throw lastErr; continue; }
+    clearTimeout(tm);
+    if (!r.ok) { const e = geminiErr(r.status, j); if (e.code === "bad_key" || e.code === "region" || e.code === "perm") throw e; lastErr = e; if (S.settings.scanModel === m) S.settings.scanModel = ""; continue; }
+    const txt = ((j.candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (S.settings.scanModel !== m) { S.settings.scanModel = m; DB.saveSettings(); }
+    return parseScan(txt);
+  }
+  throw lastErr || Object.assign(new Error("no model"), { code: "model" });
+}
+readPage = async function (dataUrl, run) {
+  if (Cap.sample && Cap.imgOk) { const blob = await (await fetch(await scanShrink(dataUrl))).blob(); return parseScan((await Cap.sample(scanPrompt(), { images: [blob], modelTier: "default" })).text); }
+  return scanGemini(dataUrl, run);
+};
+A.scanShot = async (el) => {
+  const p = cur().p; const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.className = "hidden-input"; if (el.dataset.cap) inp.setAttribute("capture", "environment");
+  const file = await new Promise((r) => { inp.onchange = () => r(inp.files[0]); document.body.appendChild(inp); inp.click(); }); inp.remove(); if (!file) return;
+  p.photo = await readImage(file, 2000, 0.85); p.busy = true; p.err = ""; p.started = Date.now(); const run = Sketch.scanRun = (Sketch.scanRun || 0) + 1; R.dir = "none"; render();
+  try { const items = await readPage(p.photo, run); if (Sketch.scanRun !== run) return; p.items = items; }
+  catch (e) { if (e && e.code === "cancel" || Sketch.scanRun !== run) return; console.warn(e); p.items = null; p.err = e && e.code === "slow" ? t("scanSlow") : aiErrText(e) + (e && e.raw ? " (" + String(e.raw).slice(0, 120) + ")" : ""); }
+  p.busy = false; if (cur().v === "scan") { R.dir = "none"; render(); }
+};
+A.scanCancel = () => { const p = cur().p; Sketch.scanRun = (Sketch.scanRun || 0) + 1; try { Sketch.scanAbort && Sketch.scanAbort.abort(); } catch (e) {} p.busy = false; p.err = ""; R.dir = "none"; render(); };
+const _vScanF = VIEWS.scan;
+VIEWS.scan = (p) => { let h = _vScanF(p);
+  if (p.busy) h = h.replace(`<p>${esc(t("scanReading"))}</p>`, `<p>${esc(t("scanReading"))} <b id="scanTimer">${Math.round((Date.now() - (p.started || Date.now())) / 1000)}${esc(t("secs"))}</b></p><button class="btn sm ghost mt" data-act="scanCancel">${ICON.x}${esc(t("aiCancel"))}</button>`);
+  return h; };
+setInterval(() => { const el = document.getElementById("scanTimer"); const p = cur().p; if (el && p && p.busy) el.textContent = Math.round((Date.now() - (p.started || Date.now())) / 1000) + t("secs"); }, 1000);
 </script></body></html>
