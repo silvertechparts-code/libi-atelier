@@ -717,12 +717,13 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .dsrow img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; display: block; }
 .dsrow span { display: block; font-size: 11px; font-weight: 700; margin-top: 3px; }
 .flattools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0 2px; }
+.fitmode { margin: 10px auto 0; max-width: 340px; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "47 · 09.12.2026";
+const APP_VER = "48 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4893,6 +4894,135 @@ VIEWS.studio = (p) => {
     h = h.replace('<div class="recol">', tools + '<div class="recol">');
     h = h.replace(/<button class="btn ghost block mt" data-act="aiPhoto">[\s\S]*?<\/button>/, "");
   }
+  return h;
+};
+/* ============ v48: "Fitted" 2D dress. Her sketch is measured (neckline depth and shape, sleeve length and width, where the waist sits,
+   flare, hem length, seam and border lines) and a clean, symmetric garment with exactly those measurements is built on the croquis body.
+   "As drawn" keeps her raw lines. ============ */
+Object.assign(T.en, { fitFitted: "Fitted to body", fitDrawn: "As drawn" });
+Object.assign(T.ml, { fitFitted: "ബോഡിക്ക് ഫിറ്റ്", fitDrawn: "വരച്ചപോലെ" });
+Sketch.flatMode = Sketch.flatMode || "fit";
+const FK = 1200 / 340, FOX = (900 - 240 * FK) / 2, FCX = FOX + 120 * FK;
+const fX = (vx) => FOX + (vx + 20) * FK, fY = (vy) => vy * FK;
+/* right half of each figure, in the figure's own 200 x 340 box */
+const FIT_FIG = {
+  woman: { neckY: 50, sh: [126, 55], arm: 76, waist: 108,
+    torso: [[76, 121], [90, 119], [108, 113], [125, 119], [142, 122], [165, 121], [200, 117], [230, 113], [270, 111], [312, 108], [330, 108]],
+    outer: [[55, 126], [84, 131], [116, 133], [160, 138], [176, 136]], inner: [[78, 121], [106, 125], [118, 127], [148, 131], [176, 134]] },
+  kid: { neckY: 70, sh: [128, 76], arm: 96, waist: 140,
+    torso: [[96, 126], [120, 124], [140, 123], [160, 126], [172, 125], [200, 123], [255, 118], [315, 115], [330, 115]],
+    outer: [[76, 128], [96, 135], [110, 136], [152, 139], [182, 140]], inner: [[96, 126], [110, 126], [150, 130], [182, 133]] },
+};
+const lerpTab = (tab, y) => { if (y <= tab[0][0]) return tab[0][1]; for (let i = 1; i < tab.length; i++) if (y <= tab[i][0]) { const [y0, x0] = tab[i - 1], [y1, x1] = tab[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0 || 1); } return tab[tab.length - 1][1]; };
+function fitFigure() {
+  const f = FIT_FIG[Sketch.fig === "kid" ? "kid" : "woman"];
+  const conv = (tab) => tab.map(([vy, vx]) => [fY(vy), fX(vx)]);
+  return { neckY: fY(f.neckY), shX: fX(f.sh[0]), shY: fY(f.sh[1]), armY: fY(f.arm), waistY: fY(f.waist), torso: conv(f.torso), outer: conv(f.outer), inner: conv(f.inner) };
+}
+/* read her drawing: rows of the filled shape */
+function fitMeasure(strokes) {
+  const R2 = flatRegions(strokes); if (!R2) return null;
+  const { w, h, lab } = R2; const sc = 1 / FLAT_S; const rows = [];
+  for (let y = 0; y < h; y++) { const runs = []; let s = -1; for (let x = 0; x < w; x++) { const on = lab[y * w + x] !== -1; if (on && s < 0) s = x; if ((!on || x === w - 1) && s >= 0) { runs.push([s * sc, (on ? x : x - 1) * sc]); s = -1; } } rows.push(runs); }
+  let top = rows.findIndex((r) => r.length), bot = h - 1; while (bot > 0 && !rows[bot].length) bot--; if (top < 0 || bot - top < 20) return null;
+  return { rows, gapPx: R2.gap * sc, top: top * sc, bot: bot * sc, rowAt: (y) => rows[Math.max(0, Math.min(h - 1, Math.round(y * FLAT_S)))] || [] };
+}
+function fitStrokes(raw) {
+  const m = fitMeasure(raw); if (!m) return null; const F = fitFigure(); const cx = FCX;
+  const torsoX = (y) => lerpTab(F.torso, y), outerX = (y) => lerpTab(F.outer, y), innerX = (y) => lerpTab(F.inner, y);
+  const shHalf = F.shX - cx; const ease = Sketch.fig === "kid" ? 10 : 12;
+  /* neckline */
+  const gapAt = (y) => { const r = m.rowAt(y); let l = null, rr = null; for (const [a, b] of r) { if (b < cx) l = b; if (a > cx && rr === null) rr = a; } if (r.some(([a, b]) => a <= cx && b >= cx)) return 0; return l !== null && rr !== null ? (rr - l) / 2 : 0; };
+  let neckBot = m.top; for (let y = m.top; y < m.bot; y += 2) { if (m.rowAt(y).some(([a, b]) => a <= cx && b >= cx)) { neckBot = y; break; } }
+  /* neckline profile from her own pen points: how deep is the neck at each distance from the centre */
+  const dens = (pts) => { const o = []; for (let i = 0; i < pts.length; i++) { o.push(pts[i]); if (i < pts.length - 1) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; const n = Math.floor(Math.hypot(x1 - x0, y1 - y0) / 3); for (let k = 1; k < n; k++) o.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]); } } return o; };
+  const topPts = raw.filter((st) => !st.er).flatMap((st) => dens(st.pts)).filter(([x, y]) => y < neckBot + 25 && y > m.top - 20 && Math.abs(x - cx) < shHalf * 1.05);
+  const depthAt = (d) => { let best = -1; for (const [x, y] of topPts) if (Math.abs(Math.abs(x - cx) - d) < 4 && y > best) best = y; return best < 0 ? null : best; };
+  const yTopLine = Math.min(...topPts.map((p) => p[1]).concat([m.top]));
+  const d0 = depthAt(0); let nd = (d0 !== null ? d0 : neckBot) - yTopLine, nw = 0;
+  for (let d = 6; d < shHalf; d += 3) { const yy = depthAt(d); if (yy === null) continue; if (yy - yTopLine < Math.max(10, nd * 0.2)) { nw = d; break; } }
+  if (!nw) nw = shHalf * 0.45;
+  nw = Math.max(shHalf * 0.3, Math.min(shHalf * 0.8, nw));
+  const dm = depthAt(nw / 2); const ratio = dm !== null && nd > 0 ? (dm - yTopLine) / nd : 0.8;
+  nd = Math.max(18, Math.min(F.waistY - F.neckY - 40, nd));
+  const shape = ratio < 0.68 ? "v" : nd < nw * 0.5 ? "boat" : "round";
+  /* hem: same length and flare as her drawing */
+  const hemY = Math.max(F.waistY + 30, Math.min(1180, m.bot - m.gapPx / 2));
+  const lastRows = [0, 6, 12, 18].map((d) => m.rowAt(hemY - d)).filter((r) => r.length);
+  let hemHalf = lastRows.length ? lastRows.reduce((a, r) => a + Math.max(cx - r[0][0], r[r.length - 1][1] - cx), 0) / lastRows.length : torsoX(hemY) - cx + 40;
+  hemHalf = Math.max(torsoX(hemY) - cx + ease, hemHalf);
+  /* sleeves: rows where something hangs outside the body beside the arm */
+  let sEnd = 0, sW = 0;
+  for (let y = F.shY; y < Math.min(m.bot - 10, lerpTab(F.outer.map(([a]) => [a, a]), 9999)); y += 4) {
+    const r = m.rowAt(y); if (!r.length) continue; const right = r.filter(([a, b]) => b > cx);
+    const outer = right.length > 1 ? right[right.length - 1] : null;
+    const tx = torsoX(Math.max(y, F.armY));
+    if (outer && outer[0] > tx - 10) { sEnd = y; sW = outer[1] - outer[0]; }
+    else if (y < F.armY + 45 && right.length && right[right.length - 1][1] > tx + 26) { sEnd = y; sW = right[right.length - 1][1] - tx; }
+    else if (sEnd && y > sEnd + 40) break;
+  }
+  const armEnd = F.outer[F.outer.length - 1][0];
+  const hasSleeve = sEnd > F.shY + 12; sEnd = Math.min(sEnd, armEnd);
+  const natW = outerX(sEnd) - innerX(sEnd); const bell = hasSleeve ? Math.max(0, Math.min(60, sW - natW - 18)) : 0;
+  const halfAt = (y) => { const r = m.rowAt(y).filter(([a, b]) => b > cx); if (!r.length) return 0; const run = r.find(([a, b]) => a <= cx + 5) || r[0]; return run[1] - cx; };
+  /* waist: fitted if her sketch narrows in the middle or she drew a waist seam */
+  const seams = raw.filter((s) => !s.er && s.pts.length > 2).map((s) => { const xs = s.pts.map((p) => p[0]), ys = s.pts.map((p) => p[1]); return { s, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), y: ys.reduce((a, b) => a + b, 0) / ys.length }; })
+    .filter((o) => o.w > Math.max(60, halfAt(o.y) * 1.1) && o.h < (hemY - m.top) * 0.08 && o.y > neckBot + 15 && o.y < hemY - 30);
+  let minHalf = Infinity, minY = F.waistY; for (let y = F.armY + 20; y < hemY - (hemY - F.armY) * 0.3; y += 4) { const hh = halfAt(y); if (hh && hh < minHalf) { minHalf = hh; minY = y; } }
+  const waistSeam = seams.find((o) => Math.abs(o.y - F.waistY) < 70);
+  const fitted = !!waistSeam || minHalf < hemHalf * 0.72;
+  const wY = waistSeam ? waistSeam.y : fitted ? Math.max(F.armY + 40, Math.min(F.waistY + 50, minY)) : F.waistY;
+  /* build the right half */
+  const P = [];
+  const nTopY = F.neckY + 4, nBotY = nTopY + nd;
+  P.push([cx, nBotY]);
+  for (let i = 1; i <= 8; i++) { const t = i / 8; const x = cx + nw * (shape === "v" ? t : Math.sin(t * Math.PI / 2)); const y = nBotY - nd * (shape === "v" ? t : shape === "boat" ? Math.pow(t, 0.7) : 1 - Math.cos(t * Math.PI / 2)); P.push([x, y]); }
+  const sp = [F.shX + 6, F.shY + 2]; P.push([cx + nw + (sp[0] - cx - nw) * 0.5, (nTopY + sp[1]) / 2 - 2], sp);
+  if (hasSleeve) {
+    const n = 10; for (let i = 1; i <= n; i++) { const y = F.shY + (sEnd - F.shY) * i / n; P.push([outerX(y) + 8 + bell * Math.pow(i / n, 2), y]); }
+    const endIn = sEnd > F.armY ? innerX(sEnd) - 5 : torsoX(F.armY) + 2;
+    P.push([endIn - (sEnd > F.armY ? bell * 0.3 : 0), sEnd + 2]);
+    if (sEnd > F.armY) for (let i = 1; i <= 6; i++) { const y = sEnd - (sEnd - F.armY) * i / 6; P.push([innerX(y) - 5, y]); }
+  } else P.push([F.shX - 2, F.shY + 20]);
+  const ax = torsoX(F.armY) + ease * 0.6; P.push([ax, F.armY + 4]);
+  if (fitted) {
+    for (let i = 1; i <= 6; i++) { const y = F.armY + (wY - F.armY) * i / 6; P.push([torsoX(y) + ease, y]); }
+    const wx = torsoX(wY) + ease;
+    for (let i = 1; i <= 14; i++) { const t = i / 14; const y = wY + (hemY - wY) * t; const lin = wx + (cx + hemHalf - wx) * Math.pow(t, 0.8); P.push([Math.max(torsoX(y) + ease, lin), y]); }
+  } else {
+    for (let i = 1; i <= 16; i++) { const t = i / 16; const y = F.armY + (hemY - F.armY) * t; const lin = ax + (cx + hemHalf - ax) * t; P.push([Math.max(torsoX(y) + ease, lin), y]); }
+  }
+  P.push([cx + hemHalf * 0.5, hemY + 6], [cx, hemY + 8]);
+  const outline = [...P, ...P.slice(0, -1).reverse().map(([x, y]) => [2 * cx - x, y]), P[0]];
+  /* where the new outline crosses a height (inner side, not the sleeve) */
+  const sideX = (y) => { let best = null; for (let i = 0; i < P.length - 1; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1]; if ((y0 - y) * (y1 - y) <= 0 && y0 !== y1) { const x = x0 + (x1 - x0) * (y - y0) / (y1 - y0); if (y > F.armY ? (best === null || x < best) : (best === null || x > best)) best = x; } } return best; };
+  const out = [{ c: "#2a1c2c", w: 4, pts: chaikin(outline, 1) }];
+  for (const o of seams) { const y = Math.max(nBotY + 6, Math.min(hemY - 8, o.y)); const sx = sideX(y); if (!sx) continue; out.push({ c: o.s.c, w: 4, pts: Array.from({ length: 13 }, (_, i) => { const x = 2 * cx - sx + (2 * (sx - cx)) * i / 12; return [x, y + Math.sin(i / 12 * Math.PI) * 4]; }) }); }
+  /* small details she drew inside (pleats, panels, embroidery) move with the new shape */
+  const seamSet = new Set(seams.map((o) => o.s));
+  for (const s of raw) {
+    if (s.er || seamSet.has(s)) continue; const avgY = s.pts.reduce((t, p) => t + p[1], 0) / s.pts.length; if (avgY > hemY - 25 || avgY < nBotY) continue;
+    const inside = s.pts.filter(([x, y]) => { const r = m.rowAt(y).find(([a, b]) => x >= a + 18 && x <= b - 18); return !!r; }).length;
+    if (inside < s.pts.length * 0.85) continue;
+    out.push({ ...s, pts: s.pts.map(([x, y]) => { const oh = halfAt(y) || 1, nh = (sideX(y) || cx + oh) - cx; return [cx + (x - cx) * Math.max(0.5, Math.min(1.6, nh / oh)), y]; }) });
+  }
+  return out;
+}
+const _flatStrokes28 = flatStrokes;
+flatStrokes = function (sym) {
+  const raw = _flatStrokes28(false);
+  if (Sketch.flatMode !== "drawn") { try { const f = fitStrokes(raw); if (f) return f; } catch (e) { console.warn("fit", e); } }
+  return sym ? _flatStrokes28(true) : raw;
+};
+A.flatMode = async (el) => { Sketch.flatMode = el.dataset.m; await flatRedo(); };
+const _vStudio28 = VIEWS.studio;
+VIEWS.studio = (p) => {
+  let h = _vStudio28(p); if ((p.tab || "sketch") !== "sketch") return h;
+  const r = Sketch.result; if (!r || r.src !== "flat") return h;
+  const fit = Sketch.flatMode !== "drawn";
+  const mode = `<div class="toggle fitmode"><button data-act="flatMode" data-m="fit" class="${fit ? "on" : ""}">${esc(t("fitFitted"))}</button><button data-act="flatMode" data-m="drawn" class="${fit ? "" : "on"}">${esc(t("fitDrawn"))}</button></div>`;
+  h = h.replace('<div class="flattools">', mode + '<div class="flattools">');
+  if (fit) h = h.replace(/<button class="btn sm[^"]*" data-act="flatSym">[^<]*<\/button>/, "");
   return h;
 };
 </script></body></html>
