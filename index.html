@@ -711,7 +711,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "40 · 09.12.2026";
+const APP_VER = "41 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1150,10 +1150,8 @@ function vCustomer(p) {
     const m = list[0], prev = list[1];
     return `<div class="glass card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
       <b>${esc(gName(g))}</b><span class="sub">${esc(fmtDate(m.date))} · ${esc(m.unit === "cm" ? t("cm") : t("inch"))}</span></div>
-      ${c.kid && prev ? `<div class="sub" style="margin-bottom:8px">${esc(t("kidsGrowth"))} (${esc(fmtDate(prev.date))})</div>` : ""}
       <div class="mtable">${(GARMENTS[g] || GARMENTS.other).keys.filter((k) => m.values[k]).map((k) => {
-        const dv = prev && prev.values[k] ? +(num(m.values[k]) - num(prev.values[k])).toFixed(1) : 0;
-        return `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b>${dv ? `<i class="${dv > 0 ? "up" : "down"}">${dv > 0 ? "+" : ""}${dv}</i>` : ""}</div>`;
+        return `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b></div>`;
       }).join("")}</div>
       ${m.notes ? `<p class="muted mb0" style="margin-top:10px">${esc(m.notes)}</p>` : ""}
       <div class="btnrow mt"><button class="btn sm ghost" data-act="go" data-v="measure" data-cid="${esc(c.id)}" data-mid="${esc(m.id)}">${ICON.pen}${esc(t("edit"))}</button>
