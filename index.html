@@ -722,7 +722,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "46 · 09.12.2026";
+const APP_VER = "47 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1191,6 +1191,9 @@ function vCustForm(p) {
 /* ============ MEASUREMENTS ============ */
 /* slim 10-head fashion croquis for the Studio sketch guide */
 const FIG_CROQUIS = `<ellipse class="body" cx="100" cy="22" rx="11" ry="15"/><path class="body" d="M104,38 L104,49 C110,52 120,52 126,55 C128,60 125,68 121,76 C121,86 118,96 113,108 C118,120 123,130 122,142 C121,165 117,200 113,230 C112,260 110,290 108,312 L110,328 L101,328 L102,312 C102,285 103,255 104,230 C104,200 102,175 100,162 C98,175 96,200 96,230 C97,255 98,285 98,312 L99,328 L90,328 L92,312 C90,290 88,260 87,230 C83,200 79,165 78,142 C77,130 82,120 87,108 C82,96 79,86 79,76 C75,68 72,60 74,55 C80,52 90,52 96,49 L96,38 Z"/><path class="body" d="M126,55 C131,60 132,72 131,84 C131,96 132,108 133,116 C135,132 137,148 138,160 C139,166 138,172 135,176 C133,172 133,166 133,160 C131,148 128,132 127,118 C125,106 123,92 121,78 Z"/><path class="body" d="M74,55 C69,60 68,72 69,84 C69,96 68,108 67,116 C65,132 63,148 62,160 C61,166 62,172 65,176 C67,172 67,166 67,160 C69,148 72,132 73,118 C75,106 77,92 79,78 Z"/>`;
+/* child croquis (about 6 heads) for kids' frocks */
+const FIG_KID = `<ellipse class="body" cx="100" cy="34" rx="20" ry="27"/><path class="body" d="M107,61 L107,70 C113,72 122,72 128,76 C131,82 129,92 126,100 C126,115 124,128 123,140 C125,150 126,160 125,172 C124,200 120,230 118,255 C117,280 116,300 115,315 L118,328 L103,328 L103,315 C103,295 104,275 104,255 C104,230 102,205 100,192 C98,205 96,230 96,255 C96,275 97,295 97,315 L97,328 L82,328 L85,315 C84,300 83,280 82,255 C80,230 76,200 75,172 C74,160 75,150 77,140 C76,128 74,115 74,100 C71,92 69,82 72,76 C78,72 87,72 93,70 L93,61 Z"/><path class="body" d="M128,76 C134,82 136,96 136,110 C137,125 138,140 139,152 C140,162 141,172 140,180 C138,188 132,186 132,178 C132,168 131,158 130,150 C129,138 127,124 126,110 C125,104 125,100 126,96 Z"/><path class="body" d="M72,76 C66,82 64,96 64,110 C63,125 62,140 61,152 C60,162 59,172 60,180 C62,188 68,186 68,178 C68,168 69,158 70,150 C71,138 73,124 74,110 C75,104 75,100 74,96 Z"/>`;
+const figNow = () => (Sketch.fig === "kid" ? FIG_KID : FIG_CROQUIS);
 const FIG_BODY = `<circle class="body" cx="100" cy="24" r="13"/><path class="body" d="M94 36h12v12H94z"/>
 <path class="body" d="M94,47 L106,47 C112,54 132,54 146,60 C150,64 147,76 143,86 C145,100 142,118 132,138 C140,155 145,170 142,186 C140,230 132,280 128,322 L112,322 C112,280 106,230 102,200 L98,200 C94,230 88,280 88,322 L72,322 C68,280 60,230 58,186 C55,170 60,155 68,138 C58,118 55,100 57,86 C53,76 50,64 54,60 C68,54 88,54 94,47 Z"/>
 <path class="body" d="M54,60 C44,66 40,80 38,100 C36,120 34,140 33,155 L41,156 C43,140 46,120 48,104 C50,94 53,90 57,86 Z"/>
@@ -1313,7 +1316,8 @@ function vStudio(p) {
 function vSketch() {
   const r = Sketch.result;
   return `<div class="chips" style="margin-bottom:10px">${Object.keys(GARMENTS).map((k) => `<button data-act="skGarment" data-g="${k}" class="${k === Sketch.garment ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
-  <div class="canvas-wrap" id="skWrap">${Sketch.guide ? `<svg class="guide" viewBox="-20 0 240 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${FIG_CROQUIS.replace(/class="body"/g, 'fill="none" stroke="#7d62cc" stroke-width="1.4"')}</svg>` : ""}<canvas id="sk" width="900" height="1200" aria-label="${esc(t("sketchPad"))}"></canvas></div>
+  <div class="toggle figpick" style="margin-bottom:10px"><button data-act="skFig" data-f="woman" class="${Sketch.fig !== "kid" ? "on" : ""}">${esc(t("figWoman"))}</button><button data-act="skFig" data-f="kid" class="${Sketch.fig === "kid" ? "on" : ""}">${esc(t("figKid"))}</button></div>
+  <div class="canvas-wrap" id="skWrap">${Sketch.guide ? `<svg class="guide" viewBox="-20 0 240 340" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${figNow().replace(/class="body"/g, 'fill="none" stroke="#7d62cc" stroke-width="1.4"')}</svg>` : ""}<canvas id="sk" width="900" height="1200" aria-label="${esc(t("sketchPad"))}"></canvas></div>
   <div class="tools">
     ${INKS.map((c) => `<button class="swatch ${!Sketch.erase && Sketch.color === c ? "on" : ""}" style="background:${c}" data-act="skColor" data-c="${c}" aria-label="ink ${c}"></button>`).join("")}
     <span class="sep"></span>
@@ -1698,7 +1702,8 @@ const A = {
   viewImg: (el) => viewer(el.dataset.src),
   // studio
   sTab: (el) => { cur().p.tab = el.dataset.tab; R.dir = "none"; render(); },
-  skGarment: (el) => { Sketch.garment = el.dataset.g; R.dir = "none"; render(); },
+  skGarment: (el) => { const g = el.dataset.g; if (g === "frock") Sketch.fig = "kid"; else if (Sketch.garment === "frock") Sketch.fig = "woman"; Sketch.garment = g; R.dir = "none"; render(); },
+  skFig: (el) => { Sketch.fig = el.dataset.f; Sketch.guide = true; R.dir = "none"; render(); },
   skColor: (el) => { Sketch.color = el.dataset.c; Sketch.erase = false; R.dir = "none"; render(); },
   skErase: () => { Sketch.erase = !Sketch.erase; R.dir = "none"; render(); },
   skSize: (el) => { Sketch.size = +el.dataset.s; R.dir = "none"; render(); },
@@ -4733,8 +4738,8 @@ VIEWS.studio = (p) => {
 /* ============ v46: "2D dress" made on the phone from her exact lines (no AI, instant).
    Her strokes are smoothed, the closed shapes she drew are filled as fabric (main colour), narrow bands become borders (accent colour + motif),
    parts outlined in coloured ink take that ink's colour, then fabric folds, shading and clean seams are added on the slim croquis. ============ */
-Object.assign(T.en, { srcFlat: "2D dress from your exact sketch", flatSym: "Make both sides equal", flatModel: "Photo on a model (AI)", flatOpen: "Close the outline so the dress can be filled" });
-Object.assign(T.ml, { srcFlat: "നിങ്ങളുടെ സ്കെച്ചിൽ നിന്ന് അതേപോലെ 2D ഡ്രസ്സ്", flatSym: "രണ്ട് വശവും ഒരുപോലെ ആക്കുക", flatModel: "മോഡൽ ധരിച്ച ഫോട്ടോ (AI)", flatOpen: "ഡ്രസ്സിൽ നിറം നിറയ്ക്കാൻ ഔട്ട്‌ലൈൻ അടച്ച് വരയ്ക്കൂ" });
+Object.assign(T.en, { figWoman: "Woman figure", figKid: "Kids figure", srcFlat: "2D dress from your exact sketch", flatSym: "Make both sides equal", flatModel: "Photo on a model (AI)", flatOpen: "Close the outline so the dress can be filled" });
+Object.assign(T.ml, { figWoman: "സ്ത്രീ ഫിഗർ", figKid: "കുട്ടികളുടെ ഫിഗർ", srcFlat: "നിങ്ങളുടെ സ്കെച്ചിൽ നിന്ന് അതേപോലെ 2D ഡ്രസ്സ്", flatSym: "രണ്ട് വശവും ഒരുപോലെ ആക്കുക", flatModel: "മോഡൽ ധരിച്ച ഫോട്ടോ (AI)", flatOpen: "ഡ്രസ്സിൽ നിറം നിറയ്ക്കാൻ ഔട്ട്‌ലൈൻ അടച്ച് വരയ്ക്കൂ" });
 const FLAT_W = 900, FLAT_H = 1200, FLAT_S = 0.5; // region work is done at half size for speed
 const hexRgb = (h) => { h = String(h || "#000").replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -4788,7 +4793,7 @@ function flatRegions(strokes) {
   return null;
 }
 async function croquisImage() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FLAT_W}" height="${FLAT_H}" viewBox="-20 0 240 340" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#f3d9c9"/><stop offset=".5" stop-color="#f8e6da"/><stop offset="1" stop-color="#efd2c0"/></linearGradient></defs>${FIG_CROQUIS.replace(/class="body"/g, 'fill="url(#sk)" stroke="#d9b7a3" stroke-width=".7"')}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FLAT_W}" height="${FLAT_H}" viewBox="-20 0 240 340" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="sk" x1="0" x2="1"><stop offset="0" stop-color="#f3d9c9"/><stop offset=".5" stop-color="#f8e6da"/><stop offset="1" stop-color="#efd2c0"/></linearGradient></defs>${figNow().replace(/class="body"/g, 'fill="url(#sk)" stroke="#d9b7a3" stroke-width=".7"')}</svg>`;
   return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = svgToUrl(svg); });
 }
 async function flatRender({ main, accent, sym }) {
