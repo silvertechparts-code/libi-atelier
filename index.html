@@ -724,7 +724,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "49 · 09.12.2026";
+const APP_VER = "50 · 09.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4951,7 +4951,7 @@ function fitStrokes(raw) {
   const hemY = Math.max(F.waistY + 30, Math.min(1180, m.bot - m.gapPx / 2));
   const lastRows = [0, 6, 12, 18].map((d) => m.rowAt(hemY - d)).filter((r) => r.length);
   let hemHalf = lastRows.length ? lastRows.reduce((a, r) => a + Math.max(cx - r[0][0], r[r.length - 1][1] - cx), 0) / lastRows.length : torsoX(hemY) - cx + 40;
-  hemHalf = Math.max(torsoX(hemY) - cx + ease, hemHalf);
+  hemHalf = Math.max(torsoX(hemY) - cx + ease, hemHalf - m.gapPx / 2);
   /* sleeves: rows where something hangs outside the body beside the arm */
   let sEnd = 0, sW = 0;
   for (let y = F.shY; y < Math.min(m.bot - 10, lerpTab(F.outer.map(([a]) => [a, a]), 9999)); y += 4) {
@@ -4973,27 +4973,45 @@ function fitStrokes(raw) {
   const waistSeam = seams.find((o) => Math.abs(o.y - F.waistY) < 70);
   const fitted = !!waistSeam || minHalf < hemHalf * 0.72;
   const wY = waistSeam ? waistSeam.y : fitted ? Math.max(F.armY + 40, Math.min(F.waistY + 50, minY)) : F.waistY;
+  /* her silhouette, both sides averaged */
+  const herHalf = (y) => { const r = m.rowAt(y); const run = r.find(([a, b]) => a <= cx && b >= cx); return run ? (run[1] - run[0]) / 2 - m.gapPx / 2 : null; };
+  const smoothHalf = (y) => { let t = 0, n = 0; for (let d = -30; d <= 30; d += 5) { const v = herHalf(y + d); if (v !== null) { t += v; n++; } } return n ? t / n : null; };
+  const herOuter = (y) => { const r = m.rowAt(y); if (!r.length) return null; return cx + ((r[r.length - 1][1] - cx) + (cx - r[0][0])) / 2 - m.gapPx / 2; };
+  const bottomAt = (d) => { let yb = null; for (const sx of [cx + d, cx - d]) { for (let y = m.bot; y > hemY - 160; y -= 2) { if (m.rowAt(y).some(([a, b]) => sx >= a && sx <= b)) { yb = yb === null ? y : (yb + y) / 2; break; } } } return yb === null ? hemY : yb - m.gapPx / 2; };
   /* build the right half */
   const P = [];
   const nTopY = F.neckY + 4, nBotY = nTopY + nd;
-  P.push([cx, nBotY]);
-  for (let i = 1; i <= 8; i++) { const t = i / 8; const x = cx + nw * (shape === "v" ? t : Math.sin(t * Math.PI / 2)); const y = nBotY - nd * (shape === "v" ? t : shape === "boat" ? Math.pow(t, 0.7) : 1 - Math.cos(t * Math.PI / 2)); P.push([x, y]); }
+  /* her own neckline, mirrored and smoothed: V stays V, round stays round, square, sweetheart and keyhole keep their shape */
+  let prof = []; for (let d = 0; d <= nw + 0.1; d += 3) { const yy = depthAt(d); prof.push(yy === null ? null : yy - yTopLine); }
+  const known = prof.filter((v) => v !== null).length;
+  if (known >= 4 && prof[0] !== null && prof[0] > 8) {
+    for (let i = 0; i < prof.length; i++) if (prof[i] === null) { let a = i - 1, b = i + 1; while (b < prof.length && prof[b] === null) b++; prof[i] = b < prof.length ? prof[a] + (prof[b] - prof[a]) * (i - a) / (b - a) : prof[a]; }
+    prof = prof.map((v, i) => i === 0 || i === prof.length - 1 ? v : (prof[i - 1] + 2 * v + prof[i + 1]) / 4);
+    prof = prof.map((v, i) => i === 0 || i === prof.length - 1 ? v : (prof[i - 1] + 2 * v + prof[i + 1]) / 4);
+    const k = nd / Math.max(1, prof[0]); prof[prof.length - 1] = Math.min(prof[prof.length - 1], 6);
+    prof.forEach((v, i) => P.push([cx + Math.min(nw, i * 3), nTopY + Math.max(0, v * Math.min(1, k))]));
+  } else {
+    P.push([cx, nBotY]);
+    for (let i = 1; i <= 8; i++) { const t = i / 8; const x = cx + nw * (shape === "v" ? t : Math.sin(t * Math.PI / 2)); const y = nBotY - nd * (shape === "v" ? t : shape === "boat" ? Math.pow(t, 0.7) : 1 - Math.cos(t * Math.PI / 2)); P.push([x, y]); }
+  }
   const sp = [F.shX + 6, F.shY + 2]; P.push([cx + nw + (sp[0] - cx - nw) * 0.5, (nTopY + sp[1]) / 2 - 2], sp);
   if (hasSleeve) {
-    const n = 10; for (let i = 1; i <= n; i++) { const y = F.shY + (sEnd - F.shY) * i / n; P.push([outerX(y) + 8 + bell * Math.pow(i / n, 2), y]); }
+    const n = 10; for (let i = 1; i <= n; i++) { const y = F.shY + (sEnd - F.shY) * i / n; const ho = herOuter(y); P.push([Math.max(outerX(y) + 6, Math.min(outerX(y) + 90, ho === null ? outerX(y) + 8 + bell * Math.pow(i / n, 2) : ho)), y]); }
     const endIn = sEnd > F.armY ? innerX(sEnd) - 5 : torsoX(F.armY) + 2;
     P.push([endIn - (sEnd > F.armY ? bell * 0.3 : 0), sEnd + 2]);
     if (sEnd > F.armY) for (let i = 1; i <= 6; i++) { const y = sEnd - (sEnd - F.armY) * i / 6; P.push([innerX(y) - 5, y]); }
   } else P.push([F.shX - 2, F.shY + 20]);
   const ax = torsoX(F.armY) + ease * 0.6; P.push([ax, F.armY + 4]);
-  if (fitted) {
-    for (let i = 1; i <= 6; i++) { const y = F.armY + (wY - F.armY) * i / 6; P.push([torsoX(y) + ease, y]); }
-    const wx = torsoX(wY) + ease;
-    for (let i = 1; i <= 14; i++) { const t = i / 14; const y = wY + (hemY - wY) * t; const lin = wx + (cx + hemHalf - wx) * Math.pow(t, 0.8); P.push([Math.max(torsoX(y) + ease, lin), y]); }
-  } else {
-    for (let i = 1; i <= 16; i++) { const t = i / 16; const y = F.armY + (hemY - F.armY) * t; const lin = ax + (cx + hemHalf - ax) * t; P.push([Math.max(torsoX(y) + ease, lin), y]); }
+  /* sides: her own silhouette; the bodice snaps to the body when she meant it fitted */
+  const steps = 26;
+  for (let i = 1; i <= steps; i++) {
+    const y = F.armY + 8 + (hemY - 14 - F.armY - 8) * i / steps; const body = torsoX(y) - cx + ease; const hh = smoothHalf(y);
+    let half = hh === null ? body : hh; if (y < wY && (fitted || half < body + 30)) half = Math.min(half, body); if (y < wY && fitted) half = body;
+    P.push([cx + Math.max(body, half), y]);
   }
-  P.push([cx + hemHalf * 0.5, hemY + 6], [cx, hemY + 8]);
+  /* hem: her own hem line (straight, curved, high-low) */
+  for (let d = hemHalf; d >= 0; d -= Math.max(6, hemHalf / 14)) P.push([cx + d, bottomAt(d)]);
+  P.push([cx, bottomAt(0)]);
   const outline = [...P, ...P.slice(0, -1).reverse().map(([x, y]) => [2 * cx - x, y]), P[0]];
   /* where the new outline crosses a height (inner side, not the sleeve) */
   const sideX = (y) => { let best = null; for (let i = 0; i < P.length - 1; i++) { const [x0, y0] = P[i], [x1, y1] = P[i + 1]; if ((y0 - y) * (y1 - y) <= 0 && y0 !== y1) { const x = x0 + (x1 - x0) * (y - y0) / (y1 - y0); if (y > F.armY ? (best === null || x < best) : (best === null || x > best)) best = x; } } return best; };
