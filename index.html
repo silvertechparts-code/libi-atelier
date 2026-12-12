@@ -753,7 +753,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "54 · 12.12.2026";
+const APP_VER = "55 · 12.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5507,5 +5507,61 @@ orderCard = async function (arg) {
   window.__lastCard = cv;
   const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
   await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
+};
+/* v55: a measurement in the book that the app does not know yet becomes a new measurement field (not a note).
+   Saved in settings.customM = [{ k, en, g: [garments] }]; added to that garment's list so it shows everywhere like the built-in ones. */
+const customM = () => (S.settings.customM = Array.isArray(S.settings.customM) ? S.settings.customM : []);
+const BUILTIN_MK = new Set(Object.keys(MLABEL));
+function applyCustomM() {
+  customM().forEach((c) => {
+    if (!BUILTIN_MK.has(c.k)) MLABEL[c.k] = [c.en, c.en];
+    (c.g || []).forEach((g) => { if (GARMENTS[g] && !GARMENTS[g].keys.includes(c.k)) GARMENTS[g].keys.push(c.k); });
+  });
+}
+const _render34 = render;
+render = function () { applyCustomM(); return _render34.apply(this, arguments); };
+
+const mSlug = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+const niceLabel = (s) => { const t2 = String(s || "").replace(/[_]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\s+/g, " ").trim().slice(0, 30); return t2.charAt(0).toUpperCase() + t2.slice(1); };
+/* find the field for a label: a built-in one with that name, one made earlier, or a new one */
+function ensureMeasure(label, g) {
+  const slug = mSlug(label); if (!slug) return "";
+  let k = Object.keys(MLABEL).find((x) => mSlug(x) === slug || mSlug(MLABEL[x][0]) === slug || mSlug(MLABEL[x][1]) === slug);
+  if (!k) k = "x_" + slug.slice(0, 24);
+  let c = customM().find((x) => x.k === k);
+  if (!c && !(BUILTIN_MK.has(k) && GARMENTS[g].keys.includes(k))) { c = { k, en: BUILTIN_MK.has(k) ? MLABEL[k][0] : niceLabel(label), g: [] }; customM().push(c); }
+  if (c && !c.g.includes(g)) c.g.push(g);
+  applyCustomM(); DB.saveSettings(); return k;
+}
+
+const _scanPrompt34 = scanPrompt;
+scanPrompt = function () {
+  const known = Object.keys(MLABEL).filter((k) => !BUILTIN_MK.has(k)).map((k) => MLABEL[k][0]);
+  return _scanPrompt34()
+    .replace(`"measurements":{"key":number}}]}`, `"measurements":{"key":number},"extra":{"Label":number}}]}`)
+    .replace("- notes: anything else useful for that customer (style, colour, price, remarks), short.",
+      `- extra: EVERY other measurement written for that customer that has no key above, as {"Short English label": number}, e.g. {"Elbow round": 11, "Shoulder to bust": 9.5}.${known.length ? ` Reuse these labels when they fit: ${known.join(", ")}.` : ""} A number with a measurement name is never a note.
+- notes: only style, colour, price or remarks that are not measurements, short.`);
+};
+
+parseScan = function (txt) {
+  const s = String(txt || ""); const j = JSON.parse(s.slice(s.indexOf("{"), s.lastIndexOf("}") + 1));
+  const mk = Object.keys(MLABEL);
+  return (j.customers || []).map((c) => {
+    const g = GARMENTS[c.garment] ? c.garment : "other"; const vals = {};
+    const put = (k, v) => { const n = fracNum(v); if (k && n > 0 && n < 400) vals[k] = String(Math.round(n * 100) / 100); };
+    Object.entries(c.measurements || {}).forEach(([k, v]) => { if (mk.includes(k)) put(k, v); else if (fracNum(v) > 0) put(ensureMeasure(k, g), v); });
+    Object.entries(c.extra || {}).forEach(([k, v]) => { if (fracNum(v) > 0 && fracNum(v) < 400) put(ensureMeasure(k, g), v); });
+    Object.keys(vals).forEach((k) => { if (!GARMENTS[g].keys.includes(k)) ensureMeasure(MLABEL[k] ? MLABEL[k][0] : k, g); });
+    return { on: true, name: String(c.name || "").trim().slice(0, 60), phone: String(c.phone || "").replace(/[^\d+]/g, "").slice(0, 16), notes: String(c.notes || "").slice(0, 300),
+      garment: g, unit: c.unit === "cm" ? "cm" : "in", date: /^\d{4}-\d{2}-\d{2}$/.test(c.date || "") ? c.date : isoDate(), vals };
+  }).filter((c) => c.name || Object.keys(c.vals).length);
+};
+applyCustomM();
+/* any measurement saved with a new field (also after she changes the garment) gets that field on its garment */
+const _dbPut34 = DB.put.bind(DB);
+DB.put = function (store, rec) {
+  if (store === "measurements" && rec && rec.values && GARMENTS[rec.garment]) Object.keys(rec.values).forEach((k) => { if (rec.values[k] !== "" && !GARMENTS[rec.garment].keys.includes(k) && MLABEL[k]) ensureMeasure(MLABEL[k][0], rec.garment); });
+  return _dbPut34(store, rec);
 };
 </script></body></html>
