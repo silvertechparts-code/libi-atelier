@@ -736,12 +736,24 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .phpick.none span { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; font-weight: 700; font-size: 13px; color: var(--ink); }
 .phlbl { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .65; margin: 12px 0 0; }
 .toast.sticky { pointer-events: auto; cursor: pointer; max-width: 88vw; white-space: normal; text-align: center; }
+.mulist { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.murow { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: var(--glass, rgba(255,255,255,.6)); border: 1.5px solid transparent; }
+.murow.on { border-color: var(--rose, #c94d76); }
+.mucheck { flex: none; width: 30px; height: 30px; border-radius: 9px; border: 2px solid var(--rose, #c94d76); background: transparent; color: #fff; display: grid; place-items: center; padding: 0; }
+.murow.on .mucheck { background: var(--rose, #c94d76); }
+.mucheck:disabled { opacity: .75; }
+.mucheck svg { width: 18px; height: 18px; }
+.mumeta { flex: 1; min-width: 0; }
+.mumeta b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mumeta small { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
+.muph { flex: none; width: 54px; height: 72px; border-radius: 10px; overflow: hidden; padding: 0; border: 1.5px dashed var(--rose, #c94d76); background: transparent; font-size: 11px; font-weight: 700; color: var(--rose, #c94d76); }
+.muph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "53 · 09.12.2026";
+const APP_VER = "54 · 12.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5325,4 +5337,175 @@ function stickyNote(msg) {
 }
 const _toast53 = toast;
 toast = function (msg) { if (msg === t("bgFail") && bgLastErr) return stickyNote(fill(t("bgErr"), { e: bgLastErr })); return _toast53(msg); };
+/* v54: one bill and one order card for several orders of the same customer, each order with its own photo */
+Object.assign(T.en, { muTitle: "Bill / order card", muOrders: "Orders on this bill", muMore: "Tick the other orders of this customer to add them", muPhoto: "Photo", muAddPh: "+ Photo", muPickFor: "Photo for {g}", muBack: "Back", muAllTotal: "All orders", muAdvPaid: "Advance paid", muOrderN: "Order {n}", muDel: "Delivery" });
+Object.assign(T.ml, { muTitle: "ബിൽ / ഓർഡർ കാർഡ്", muOrders: "ഈ ബില്ലിലെ ഓർഡറുകൾ", muMore: "ഇതേ കസ്റ്റമറുടെ മറ്റ് ഓർഡറുകൾ ചേർക്കാൻ ടിക്ക് ചെയ്യൂ", muPhoto: "ഫോട്ടോ", muAddPh: "+ ഫോട്ടോ", muPickFor: "{g} – ഫോട്ടോ", muBack: "തിരികെ", muAllTotal: "എല്ലാ ഓർഡറുകളും", muAdvPaid: "അഡ്വാൻസ്", muOrderN: "ഓർഡർ {n}", muDel: "ഡെലിവറി" });
+
+const MU = { kind: "card", main: null, ids: [], photos: {}, pickFor: null };
+const muOrder = (id) => S.orders.find((x) => x.id === id);
+const muAdv = (o) => num(o.advance) + num(o.paid);
+const muCands = (o) => S.orders.filter((x) => x.customerId === o.customerId).sort((a, b) => (a.id === o.id ? -1 : b.id === o.id ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 15);
+function muSheet() {
+  const o = MU.main; const list = muCands(o);
+  const row = (x) => { const on = MU.ids.includes(x.id); const ph = MU.photos[x.id];
+    return `<div class="murow${on ? " on" : ""}"><button class="mucheck" data-act="muTog" data-id="${esc(x.id)}" ${x.id === o.id ? "disabled" : ""} aria-label="${esc(gName(x.garment))}">${on ? ICON.check || "✓" : ""}</button>
+      <div class="mumeta"><b>${esc(gName(x.garment))}${x.title ? ` · ${esc(x.title)}` : ""}</b><small>${esc(t("muDel"))}: ${esc(x.due ? fmtDate(x.due) : "—")} · ${esc(t("balance"))} ${esc(rupee(balance(x)))}</small></div>
+      <button class="muph" data-act="muPick" data-id="${esc(x.id)}">${ph ? `<img src="${esc(ph)}" alt="">` : `<span>${esc(t("muAddPh"))}</span>`}</button></div>`; };
+  const b = sheet(`<h3>${esc(t("muTitle"))}</h3><p class="phlbl">${esc(t("muOrders"))}</p>${list.length > 1 ? `<p class="sub" style="margin:2px 0 6px">${esc(t("muMore"))}</p>` : ""}
+    <div class="mulist">${list.map(row).join("")}</div>
+    <button class="btn block mt" data-act="muGo">${MU.kind === "bill" ? ICON.doc : ICON.share}${esc(t(MU.kind === "bill" ? "phMakeBill" : "phMakeCard"))}</button>`);
+  b.classList.add("tall");
+}
+function muPickSheet(id) {
+  MU.pickFor = id; const x = muOrder(id); const cur0 = MU.photos[id] || "";
+  const ordPh = (x.designPhotos || []).filter(Boolean);
+  const cat = S.designs.filter((d) => d.source === "work" && d.image).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 60).map((d) => d.image);
+  const extra = cur0 && !ordPh.includes(cur0) && !cat.includes(cur0) ? [cur0] : [];
+  const th = (u) => `<button class="phpick${u === cur0 ? " on" : ""}" data-act="muSet" data-u="${esc(u)}"><img src="${esc(u)}" alt="" loading="lazy"></button>`;
+  sheet(`<h3>${esc(fill(t("muPickFor"), { g: gName(x.garment) }))}</h3>
+    <div class="phgrid"><button class="phpick none${cur0 ? "" : " on"}" data-act="muSet" data-u=""><span>${esc(t("phNone"))}</span></button><button class="phpick none" data-act="muPhone"><span>${ICON.image}${esc(t("phPhone"))}</span></button>${extra.map(th).join("")}</div>
+    ${ordPh.length ? `<p class="phlbl">${esc(t("phOrder"))}</p><div class="phgrid">${ordPh.map(th).join("")}</div>` : ""}
+    ${cat.length ? `<p class="phlbl">${esc(t("phCat"))}</p><div class="phgrid">${cat.map(th).join("")}</div>` : ""}
+    <button class="btn ghost block mt" data-act="muBack">${esc(t("muBack"))}</button>`).classList.add("tall");
+}
+function muOpen(o, kind) { MU.main = o; MU.kind = kind; MU.ids = [o.id]; MU.photos = {}; muCands(o).forEach((x) => { if (x.cardPhoto) MU.photos[x.id] = x.cardPhoto; }); muSheet(); }
+A.muTog = (el) => { const id = el.dataset.id; MU.ids = MU.ids.includes(id) ? MU.ids.filter((i) => i !== id) : [...MU.ids, id]; muSheet(); };
+A.muPick = (el) => muPickSheet(el.dataset.id);
+A.muSet = (el) => { const id = MU.pickFor; if (el.dataset.u) MU.photos[id] = el.dataset.u; else delete MU.photos[id]; if (!MU.ids.includes(id)) MU.ids.push(id); muSheet(); };
+A.muPhone = async () => { const [u] = await pickImages({}); if (!u) return; MU.photos[MU.pickFor] = u; if (!MU.ids.includes(MU.pickFor)) MU.ids.push(MU.pickFor); muSheet(); };
+A.muBack = () => muSheet();
+A.muGo = async () => {
+  const keep = muCands(MU.main).filter((x) => MU.ids.includes(x.id)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  keep.forEach((x) => { const p = MU.photos[x.id] || ""; if (p !== (x.cardPhoto || "")) { if (p) x.cardPhoto = p; else delete x.cardPhoto; DB.put("orders", x); } });
+  closeSheet();
+  if (MU.kind === "bill") await billPdf(keep).catch((e) => { console.warn(e); toast("PDF failed"); }); else await orderCard(keep);
+};
+A.shareCard = (el) => { const o = muOrder(el.dataset.id); if (o) muOpen(o, "card"); };
+A.billPdf = (el) => { const o = muOrder(el.dataset.id); if (o) muOpen(o, "bill"); };
+
+/* photo drawn cover-fit inside a rounded box */
+async function muPhoto(x, url, X, Y, w, h, r) {
+  const im = url ? await loadImg(url) : null; if (!im) return false;
+  x.save(); x.shadowColor = "rgba(60,30,80,.16)"; x.shadowBlur = 18; roundRect(x, X, Y, w, h, r); x.fillStyle = "#fff"; x.fill(); x.restore();
+  x.save(); roundRect(x, X, Y, w, h, r); x.clip(); const s = Math.max(w / im.width, h / im.height); x.drawImage(im, X + (w - im.width * s) / 2, Y + (h - im.height * s) / 2, im.width * s, im.height * s); x.restore(); return true;
+}
+const muFit = (x, s, maxW) => { let t2 = s; while (x.measureText(t2).width > maxW && t2.length > 4) t2 = t2.slice(0, -2); return t2 === s ? s : t2 + "…"; };
+
+/* ---------- bill (PDF): customer, then each order with its photo and lines, then the totals ---------- */
+billPdf = async function (arg) {
+  const os = (Array.isArray(arg) ? arg : [arg]).filter(Boolean); if (!os.length) return; const o0 = os[0];
+  toast(t("making"));
+  if (!o0.billNo) { S.settings.billSeq = (S.settings.billSeq || 0) + 1; DB.saveSettings(); o0.billNo = "LA-" + String(S.settings.billSeq).padStart(4, "0"); DB.put("orders", o0); }
+  os.slice(1).forEach((x) => { if (x.billNo !== o0.billNo) { x.billNo = o0.billNo; DB.put("orders", x); } });
+  await document.fonts.ready;
+  const c = custById(o0.customerId); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', Manrope, sans-serif" : "Manrope, sans-serif"; const serif = "'DM Serif Display', Georgia, serif";
+  const W = 1240, lh = 56; const multi = os.length > 1;
+  const blocks = os.map((o) => { const { ex, adv } = billRows(o); return { o, ex, adv, h: 190 + (1 + ex.length) * lh + 70 + (adv.length ? 40 + adv.length * lh : 0) + 80 }; });
+  const H = Math.max(1754, 560 + blocks.reduce((a, b) => a + b.h + 30, 0) + (multi ? 330 : 0) + 200);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
+  const band = x.createLinearGradient(0, 0, W, 0); band.addColorStop(0, "#fbe3ec"); band.addColorStop(1, "#ece5fc"); x.fillStyle = band; x.fillRect(0, 0, W, 300);
+  await logoReady(); const lw = drawLogoPlain(x, 90, 55, 240, 190);
+  const contact = [S.settings.shopPhone, S.settings.shopAddr].filter(Boolean); x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`;
+  contact.forEach((l, i) => x.fillText(l, 90 + lw + 40, 150 - (contact.length - 1) * 20 + i * 40));
+  x.textAlign = "right"; x.fillStyle = "#c94d76"; x.font = `800 34px ${sans}`; x.fillText(t("bill").toUpperCase(), W - 90, 120);
+  x.fillStyle = "#2a1c2c"; x.font = `700 26px ${sans}`; x.fillText(`${t("billNo")} ${o0.billNo}`, W - 90, 165); x.fillStyle = "#7a687c"; x.fillText(fmtDate(isoDate()), W - 90, 205); x.textAlign = "left";
+  let y = 380;
+  x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(t("billTo").toUpperCase(), 90, y);
+  x.fillStyle = "#2a1c2c"; x.font = `700 40px ${sans}`; x.fillText(c ? c.name : "—", 90, y + 52);
+  if (multi) { x.textAlign = "right"; x.fillStyle = "#7a687c"; x.font = `700 24px ${sans}`; x.fillText(t("muOrders").toUpperCase(), W - 90, y); x.fillStyle = "#2a1c2c"; x.font = `400 44px ${serif}`; x.fillText(String(os.length), W - 90, y + 52); x.textAlign = "left"; }
+  y += 120;
+  const money = (v, X, Y, size, color) => { x.textAlign = "right"; x.fillStyle = color || "#2a1c2c"; x.font = `400 ${size}px ${serif}`; x.fillText(v, X, Y); x.textAlign = "left"; };
+  for (let i = 0; i < blocks.length; i++) {
+    const { o, ex, adv } = blocks[i];
+    /* order header: photo + garment + delivery */
+    x.fillStyle = "#f8f3f7"; roundRect(x, 70, y, W - 140, 170, 22); x.fill();
+    const hasPh = await muPhoto(x, o.cardPhoto, 92, y + 14, 106, 142, 14); const tx = hasPh ? 230 : 100;
+    x.fillStyle = "#c94d76"; x.font = `800 20px ${sans}`; x.fillText((multi ? fill(t("muOrderN"), { n: i + 1 }) + " · " : "") + t("garment").toUpperCase(), tx, y + 50);
+    x.fillStyle = "#2a1c2c"; x.font = `700 36px ${sans}`; x.fillText(muFit(x, gName(o.garment) + (o.title ? " · " + o.title : ""), 560), tx, y + 96);
+    x.textAlign = "right"; x.fillStyle = "#7a687c"; x.font = `700 20px ${sans}`; x.fillText(t("dueDate").toUpperCase(), W - 100, y + 50); x.fillStyle = "#2a1c2c"; x.font = `700 32px ${sans}`; x.fillText(o.due ? fmtDate(o.due) : "—", W - 100, y + 96); x.textAlign = "left";
+    y += 170 + 52;
+    const row = (date, label, sub, v, color) => { x.fillStyle = "#7a687c"; x.font = `600 24px ${sans}`; x.fillText(date ? fmtDate(date) : "", 100, y);
+      x.fillStyle = "#2a1c2c"; x.font = `700 28px ${sans}`; const s = muFit(x, label, 520); x.fillText(s, 330, y);
+      if (sub) { const w = x.measureText(s).width; x.fillStyle = "#a08ea2"; x.font = `600 20px ${sans}`; x.fillText(" · " + sub, 330 + w, y); }
+      money(v, W - 100, y, 34, color); y += lh; };
+    row(isoDate(new Date(o.createdAt || Date.now())), t("stitchCharge"), "", rupee(o.price).slice(4));
+    ex.forEach((e) => row(e.date, e.note || t("c_" + e.category), e.note ? t("c_" + e.category) : "", rupee(e.amount).slice(4)));
+    x.strokeStyle = "#eadfe8"; x.lineWidth = 2; x.beginPath(); x.moveTo(640, y - lh + 22); x.lineTo(W - 90, y - lh + 22); x.stroke();
+    x.fillStyle = "#7a687c"; x.font = `800 26px ${sans}`; x.fillText(t("billTotal"), 640, y); money(rupee(orderTotal(o)).slice(4), W - 100, y, 40); y += lh + 10;
+    if (adv.length) { x.fillStyle = "#a08ea2"; x.font = `800 20px ${sans}`; x.fillText(t("advList").toUpperCase(), 100, y - 14); y += 26; adv.forEach((a) => row(a.date, t("advance") + " · " + accName(a.account), "", "− " + rupee(a.amount).slice(4), "#2b8a62")); }
+    x.fillStyle = "#7a687c"; x.font = `700 28px ${sans}`; x.fillText(t("balance"), 640, y); money(rupee(balance(o)), W - 100, y, multi ? 40 : 54, balance(o) ? "#c94d76" : "#2b8a62");
+    y += 80;
+  }
+  if (multi) {
+    const tot = os.reduce((a, o) => a + orderTotal(o), 0), adv = os.reduce((a, o) => a + muAdv(o), 0), bal = os.reduce((a, o) => a + balance(o), 0);
+    x.fillStyle = "#2a1c2c"; roundRect(x, 70, y, W - 140, 280, 28); x.fill();
+    x.fillStyle = "#e9c9d6"; x.font = `800 22px ${sans}`; x.fillText(t("muAllTotal").toUpperCase() + ` (${os.length})`, 110, y + 56);
+    const sl = (k, v, yy, size, col) => { x.fillStyle = "#cbbccc"; x.font = `700 28px ${sans}`; x.fillText(k, 110, yy); money(v, W - 110, yy, size, col); };
+    sl(t("billTotal"), rupee(tot), y + 112, 38, "#fff"); sl(t("muAdvPaid"), "− " + rupee(adv), y + 166, 38, "#8fe0b4"); sl(t("balance"), rupee(bal), y + 238, 58, bal ? "#ffb3cb" : "#8fe0b4");
+    y += 310;
+  }
+  const allPaid = os.every((o) => !balance(o));
+  if (allPaid) { x.save(); x.translate(260, y - 60); x.rotate(-0.18); x.strokeStyle = "#2b8a62"; x.lineWidth = 6; roundRect(x, -150, -50, 300, 90, 20); x.stroke(); x.fillStyle = "#2b8a62"; x.font = `800 34px ${sans}`; x.textAlign = "center"; x.fillText(t("paidFull").toUpperCase(), 0, 10); x.restore(); x.textAlign = "left"; }
+  x.fillStyle = band; x.fillRect(0, H - 160, W, 160);
+  x.fillStyle = "#c94d76"; x.font = "italic 500 44px 'Bodoni Moda', Georgia, serif"; x.textAlign = "center"; x.fillText(t("thanks"), W / 2, H - 92);
+  x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText([S.settings.shop || "liAnn", igHandle() ? "Instagram @" + igHandle() : ""].filter(Boolean).join("  ·  "), W / 2, H - 52); x.textAlign = "left";
+  window.__lastBill = cv;
+  const jpg = new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
+  const pdf = jpegToPdf(jpg, W, H);
+  await shareFile(pdf, `${o0.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`, `${S.settings.shop} · ${t("bill")} ${o0.billNo}`);
+};
+
+/* ---------- order card: customer, then one block per order (photo, garment, delivery, amounts), then totals ---------- */
+orderCard = async function (arg) {
+  const os = (Array.isArray(arg) ? arg : [arg]).filter(Boolean); if (!os.length) return; const o0 = os[0]; const multi = os.length > 1;
+  const c = custById(o0.customerId); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', sans-serif" : "Manrope, sans-serif"; const serif = "'DM Serif Display', Georgia, serif";
+  await document.fonts.ready;
+  const W = 1080, lh = 46;
+  const blocks = os.map((o) => { const { ex, adv } = billRows(o); const n = 1 + ex.length + 1 + adv.length; const start = Math.max(62 + (multi ? 34 : 0) + 184 + 10, o.cardPhoto ? 376 : 0); return { o, ex, adv, h: start + n * lh + 14 + 34 }; });
+  const H = Math.max(1350, 520 + blocks.reduce((a, b) => a + b.h + 30, 0) + (multi ? 260 : 0) + 170);
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "rgba(255,255,255,.62)"; roundRect(x, 70, 70, W - 140, H - 140, 56); x.fill();
+  x.strokeStyle = "rgba(201,77,118,.5)"; x.setLineDash([14, 12]); x.lineWidth = 3; roundRect(x, 96, 96, W - 192, H - 192, 40); x.stroke(); x.setLineDash([]);
+  await logoReady(); drawLogoPlain(x, 150, 130, 220, 150);
+  x.fillStyle = "#c94d76"; x.font = `800 26px ${sans}`; x.fillText(ml ? "ഓർഡർ കാർഡ്" : "ORDER CARD", 150, 335);
+  if (multi) { x.textAlign = "right"; x.fillStyle = "#7a687c"; x.font = `700 22px ${sans}`; x.fillText(`${os.length} × ${ml ? "ഓർഡർ" : "ORDERS"}`, W - 150, 335); x.textAlign = "left"; }
+  x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(150, 360, W - 300, 2);
+  x.fillStyle = "#7a687c"; x.font = `700 20px ${sans}`; x.fillText(t("customer").toUpperCase(), 150, 418);
+  x.fillStyle = "#2a1c2c"; x.font = `700 40px ${sans}`; x.fillText(muFit(x, c ? c.name : "—", W - 300), 150, 466);
+  let y = 510;
+  const money = (v, X, Y, size, color) => { x.textAlign = "right"; x.fillStyle = color || "#2a1c2c"; x.font = `400 ${size}px ${serif}`; x.fillText(v, X, Y); x.textAlign = "left"; };
+  for (let i = 0; i < blocks.length; i++) {
+    const { o, ex, adv, h } = blocks[i];
+    x.fillStyle = "rgba(255,255,255,.88)"; roundRect(x, 130, y, W - 260, h, 30); x.fill();
+    const hasPh = await muPhoto(x, o.cardPhoto, W - 165 - 225, y + 30, 225, 290, 20);
+    let iy = y + 62; const infoW = hasPh ? 440 : 700;
+    const info = (k, v, big) => { x.fillStyle = "#7a687c"; x.font = `700 19px ${sans}`; x.fillText(k.toUpperCase(), 165, iy); x.fillStyle = "#2a1c2c"; x.font = `700 ${big ? 32 : 28}px ${sans}`; x.fillText(muFit(x, v, infoW), 165, iy + 38); iy += 92; };
+    if (multi) { x.fillStyle = "#c94d76"; x.font = `800 19px ${sans}`; x.fillText(fill(t("muOrderN"), { n: i + 1 }).toUpperCase(), 165, iy - 4); iy += 34; }
+    info(t("garment"), gName(o.garment) + (o.title ? " · " + o.title : ""), true);
+    info(t("dueDate"), o.due ? new Date(o.due + "T00:00:00").toLocaleDateString(ml ? "ml-IN" : "en-IN", { day: "numeric", month: "long", year: "numeric" }) : "—");
+    let yy = Math.max(iy + 10, hasPh ? y + 30 + 290 + 56 : 0);
+    const line = (d, label, v, color, bold) => { x.fillStyle = "#7a687c"; x.font = `600 21px ${sans}`; x.fillText(d ? fmtDate(d) : "", 165, yy);
+      x.fillStyle = "#2a1c2c"; x.font = `${bold ? 800 : 700} 25px ${sans}`; x.fillText(muFit(x, label, 430), 355, yy); money(v, W - 165, yy, bold ? 34 : 29, color); yy += lh; };
+    line(isoDate(new Date(o.createdAt || Date.now())), t("stitchCharge"), rupee(o.price).slice(4));
+    ex.forEach((e) => line(e.date, e.note || t("c_" + e.category), "+ " + rupee(e.amount).slice(4)));
+    line("", t("billTotal"), rupee(orderTotal(o)).slice(4), "#2a1c2c", true);
+    adv.forEach((a) => line(a.date, t("advance") + " · " + accName(a.account), "− " + rupee(a.amount).slice(4), "#2b8a62"));
+    x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(165, yy - 28, W - 330, 2); yy += 14;
+    line("", t("balance"), rupee(balance(o)), "#b98a34", true);
+    y += h + 30;
+  }
+  if (multi) {
+    const tot = os.reduce((a, o) => a + orderTotal(o), 0), adv = os.reduce((a, o) => a + muAdv(o), 0), bal = os.reduce((a, o) => a + balance(o), 0);
+    x.fillStyle = "#2a1c2c"; roundRect(x, 130, y, W - 260, 230, 30); x.fill();
+    x.fillStyle = "#e9c9d6"; x.font = `800 20px ${sans}`; x.fillText(t("muAllTotal").toUpperCase() + ` (${os.length})`, 165, y + 50);
+    const sl = (k, v, yy, size, col) => { x.fillStyle = "#cbbccc"; x.font = `700 25px ${sans}`; x.fillText(k, 165, yy); money(v, W - 165, yy, size, col); };
+    sl(t("billTotal"), rupee(tot), y + 100, 32, "#fff"); sl(t("muAdvPaid"), "− " + rupee(adv), y + 148, 32, "#8fe0b4"); sl(t("balance"), rupee(bal), y + 204, 46, bal ? "#ffd27a" : "#8fe0b4");
+  }
+  x.fillStyle = "#7a687c"; x.font = `600 26px ${sans}`; x.fillText(ml ? "നന്ദി 🌸" : "Thank you 🌸", 150, H - 150);
+  window.__lastCard = cv;
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  await saveFile(`order-${(c ? c.name : "card").replace(/\W+/g, "-").toLowerCase()}.png`, blob, "image/png");
+};
 </script></body></html>
