@@ -748,12 +748,52 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .mumeta small { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
 .muph { flex: none; width: 54px; height: 72px; border-radius: 10px; overflow: hidden; padding: 0; border: 1.5px dashed var(--rose, #c94d76); background: transparent; font-size: 11px; font-weight: 700; color: var(--rose, #c94d76); }
 .muph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.topbar:has(.versecard) { flex-wrap: wrap; row-gap: 10px; }
+.versecard { flex: 1 0 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px 12px 12px; border-radius: 18px; cursor: pointer;
+  background: linear-gradient(135deg, color-mix(in srgb, #fbe3ec 78%, transparent), color-mix(in srgb, #efe6fb 78%, transparent));
+  border: 1px solid rgba(201,77,118,.18); box-shadow: 0 8px 22px -12px rgba(120,60,110,.35), inset 0 1px 0 rgba(255,255,255,.7); color: var(--ink); font: inherit; position: relative; overflow: hidden; }
+.versecard::after { content: ""; position: absolute; right: -30px; top: -40px; width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle, rgba(230,185,90,.28), transparent 70%); pointer-events: none; }
+.vmark { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: linear-gradient(160deg, #e9c46a, #c9963a); box-shadow: 0 4px 10px -4px rgba(170,120,30,.6); }
+.vmark svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; }
+.vbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.vtxt { font-family: var(--f-ml); font-size: 14.5px; line-height: 1.45; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.versecard.open .vtxt { -webkit-line-clamp: unset; display: block; }
+.vref { font-family: var(--f-ml); font-size: 12px; font-weight: 700; color: var(--rose, #c94d76); letter-spacing: .01em; }
+:root[data-theme="dark"] .versecard { background: linear-gradient(135deg, rgba(90,50,80,.55), rgba(60,45,95,.55)); border-color: rgba(255,255,255,.1); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .versecard { background: linear-gradient(135deg, rgba(90,50,80,.55), rgba(60,45,95,.55)); border-color: rgba(255,255,255,.1); } }
+.askbtn { background: linear-gradient(140deg,#4f7cf7,#9b5de5 55%,#e1306c) !important; color: #fff !important; border: 0 !important; box-shadow: 0 10px 22px -10px rgba(90,60,200,.7); }
+.askhead { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.askhead > i { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(140deg,#4f7cf7,#9b5de5 55%,#e1306c); color: #fff; }
+.askhead > i svg { width: 20px; height: 20px; }
+.askhead h3 { margin: 0; } .askhead small { display: block; font-size: 12px; opacity: .65; } .askhead .grow { flex: 1; min-width: 0; }
+.askhead .iconbtn.sm { width: 36px; height: 36px; border-radius: 12px; }
+.askspk.on { background: rgba(201,77,118,.14); color: #c94d76; }
+.chat { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 10px; }
+.bub { max-width: 86%; padding: 10px 13px; border-radius: 18px; font-size: 14.5px; line-height: 1.5; font-family: var(--f-ml); word-wrap: break-word; }
+.bub.me { align-self: flex-end; background: linear-gradient(140deg,#c94d76,#8a5cd6); color: #fff; border-bottom-right-radius: 6px; }
+.bub.ai { align-self: flex-start; background: color-mix(in srgb, var(--bg) 70%, #fff); border: 1px solid rgba(120,80,140,.14); border-bottom-left-radius: 6px; color: var(--ink); }
+.bub.ai b { color: #c94d76; } .bub.err { border-color: rgba(200,80,60,.4); }
+.bub.typing { display: flex; gap: 5px; padding: 14px 16px; }
+.bub.typing i { width: 7px; height: 7px; border-radius: 50%; background: #b48ab8; animation: askdot 1s infinite ease-in-out; }
+.bub.typing i:nth-child(2) { animation-delay: .15s; } .bub.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes askdot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+.askchips { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 10px; scrollbar-width: none; }
+.askchips::-webkit-scrollbar { display: none; }
+.askchips button { flex: none; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(201,77,118,.08); color: #a63a62; border: 1px solid rgba(201,77,118,.2); font-family: var(--f-ml); }
+.askbar { display: flex; gap: 8px; align-items: center; position: sticky; bottom: 0; padding: 6px 0 2px; }
+.askbar .input { flex: 1; min-width: 0; }
+.asksend { width: 46px; height: 46px; }
+.mic { flex: none; width: 48px; height: 48px; border-radius: 16px; border: 0; display: grid; place-items: center; background: linear-gradient(140deg,#e1306c,#9b5de5); color: #fff; box-shadow: 0 0 0 6px rgba(225,48,108,.12); }
+.mic svg { width: 22px; height: 22px; }
+.mic.live { animation: micpulse 1.1s infinite; }
+@keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 6px rgba(225,48,108,.15); } 50% { box-shadow: 0 0 0 14px rgba(225,48,108,.05); } }
+.askheard { min-height: 18px; margin: 4px 2px 0; font-family: var(--f-ml); }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "55 · 12.12.2026";
+const APP_VER = "56 · 13.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5564,4 +5604,172 @@ DB.put = function (store, rec) {
   if (store === "measurements" && rec && rec.values && GARMENTS[rec.garment]) Object.keys(rec.values).forEach((k) => { if (rec.values[k] !== "" && !GARMENTS[rec.garment].keys.includes(k) && MLABEL[k]) ensureMeasure(MLABEL[k][0], rec.garment); });
   return _dbPut34(store, rec);
 };
+/* v56: a daily Bible verse in Malayalam (POC style) on Home, under the greeting; it stays at the top while Home scrolls */
+const VERSES = [
+  ["സങ്കീർത്തനങ്ങൾ 90:17", "ഞങ്ങളുടെ ദൈവമായ കർത്താവിന്റെ പ്രസാദം ഞങ്ങളുടെമേൽ ഉണ്ടായിരിക്കട്ടെ; ഞങ്ങളുടെ കൈകളുടെ പ്രവൃത്തിയെ ഫലമണിയിക്കണമേ."],
+  ["സുഭാഷിതങ്ങൾ 31:25", "ശക്തിയും മഹിമയുമാണ് അവളുടെ വസ്ത്രം; ഭാവിയെ അവൾ പുഞ്ചിരിയോടെ നേരിടുന്നു."],
+  ["സങ്കീർത്തനങ്ങൾ 23:1", "കർത്താവാണ് എന്റെ ഇടയൻ; എനിക്കു യാതൊന്നിനും കുറവുണ്ടാവുകയില്ല."],
+  ["ഫിലിപ്പി 4:13", "എന്നെ ശക്തിപ്പെടുത്തുന്നവനിലൂടെ എനിക്ക് എല്ലാം ചെയ്യാൻ സാധിക്കും."],
+  ["ജറെമിയാ 29:11", "നിങ്ങളെക്കുറിച്ചുള്ള എന്റെ പദ്ധതി നിങ്ങളുടെ നാശത്തിനല്ല, ക്ഷേമത്തിനുള്ളതാണ്; നിങ്ങൾക്കു ശുഭമായ ഭാവിയും പ്രത്യാശയും നൽകുന്ന പദ്ധതി - കർത്താവ് അരുളിച്ചെയ്യുന്നു."],
+  ["മത്തായി 11:28", "അധ്വാനിക്കുന്നവരും ഭാരം വഹിക്കുന്നവരുമായ നിങ്ങളെല്ലാവരും എന്റെ അടുക്കൽ വരുവിൻ; ഞാൻ നിങ്ങളെ ആശ്വസിപ്പിക്കാം."],
+  ["ഏശയ്യാ 41:10", "ഭയപ്പെടേണ്ടാ, ഞാൻ നിന്നോടുകൂടെയുണ്ട്; പരിഭ്രമിക്കേണ്ടാ, ഞാനാണ് നിന്റെ ദൈവം. ഞാൻ നിന്നെ ശക്തിപ്പെടുത്തും; ഞാൻ നിന്നെ സഹായിക്കും."],
+  ["സുഭാഷിതങ്ങൾ 3:5", "പൂർണഹൃദയത്തോടെ കർത്താവിൽ ആശ്രയിക്കുക; സ്വന്തം ബുദ്ധിയിൽ ഊന്നരുത്."],
+  ["മത്തായി 6:28-29", "വയലിലെ ലില്ലികൾ എങ്ങനെ വളരുന്നു എന്നു നോക്കുവിൻ. അവ അധ്വാനിക്കുന്നില്ല; നൂൽ നൂൽക്കുന്നുമില്ല. എങ്കിലും സോളമൻപോലും തന്റെ സർവമഹത്വത്തിലും ഇവയിൽ ഒന്നിനെപ്പോലെ അലങ്കരിക്കപ്പെട്ടിരുന്നില്ല."],
+  ["യോഹന്നാൻ 3:16", "തന്റെ ഏകജാതനിൽ വിശ്വസിക്കുന്ന ഏവനും നശിച്ചുപോകാതെ നിത്യജീവൻ പ്രാപിക്കേണ്ടതിന് അവിടുന്ന് അവനെ നൽകാൻ തക്കവിധം ദൈവം ലോകത്തെ അത്രമാത്രം സ്നേഹിച്ചു."],
+  ["റോമാ 8:28", "ദൈവത്തെ സ്നേഹിക്കുന്നവർക്ക് എല്ലാം നന്മയ്ക്കായി പരിണമിക്കുന്നു എന്നു നമുക്കറിയാം."],
+  ["സങ്കീർത്തനങ്ങൾ 46:1", "ദൈവമാണു നമ്മുടെ അഭയവും ശക്തിയും; കഷ്ടതകളിൽ അവിടുന്നു സുനിശ്ചിതമായ തുണയാണ്."],
+  ["1 കോറിന്തോസ് 13:4", "സ്നേഹം ദീർഘക്ഷമയും ദയയുമുള്ളതാണ്. സ്നേഹം അസൂയപ്പെടുന്നില്ല; ആത്മപ്രശംസ ചെയ്യുന്നില്ല; അഹങ്കരിക്കുന്നില്ല."],
+  ["മത്തായി 6:34", "നാളെയെക്കുറിച്ച് ആകുലരാകേണ്ടാ. നാളത്തെ ദിവസം അതിനെക്കുറിച്ച് ആകുലപ്പെട്ടുകൊള്ളും. ഓരോ ദിവസത്തിനും അതതിന്റെ ക്ലേശം മതി."],
+  ["സങ്കീർത്തനങ്ങൾ 118:24", "കർത്താവ് ഉണ്ടാക്കിയ ദിവസമാണിത്; നമുക്ക് ഇന്നു സന്തോഷിച്ചുല്ലസിക്കാം."],
+  ["ഏശയ്യാ 40:31", "കർത്താവിൽ പ്രത്യാശ വയ്ക്കുന്നവർ വീണ്ടും ശക്തി പ്രാപിക്കും; അവർ കഴുകന്മാരെപ്പോലെ ചിറകടിച്ചുയരും; ഓടിയാലും ക്ഷീണിക്കുകയില്ല; നടന്നാലും തളരുകയില്ല."],
+  ["ഫിലിപ്പി 4:6", "ഒന്നിനെക്കുറിച്ചും ആകുലരാകേണ്ടാ; പ്രാർഥനയിലൂടെയും അപേക്ഷയിലൂടെയും കൃതജ്ഞതാസ്തോത്രങ്ങളോടെ നിങ്ങളുടെ ആവശ്യങ്ങൾ ദൈവസന്നിധിയിൽ അറിയിക്കുവിൻ."],
+  ["സങ്കീർത്തനങ്ങൾ 37:5", "നിന്റെ ജീവിതം കർത്താവിനു സമർപ്പിക്കുക; അവിടുന്നിൽ ആശ്രയിക്കുക; അവിടുന്നു നിനക്കുവേണ്ടി പ്രവർത്തിക്കും."],
+  ["മത്തായി 5:14", "നിങ്ങൾ ലോകത്തിന്റെ പ്രകാശമാണ്. മലമുകളിൽ പണിതുയർത്തിയ പട്ടണത്തിനു മറഞ്ഞിരിക്കാൻ സാധിക്കുകയില്ല."],
+  ["യോഹന്നാൻ 14:27", "ഞാൻ നിങ്ങൾക്കു സമാധാനം തന്നിട്ടു പോകുന്നു; എന്റെ സമാധാനം ഞാൻ നിങ്ങൾക്കു നൽകുന്നു. നിങ്ങളുടെ ഹൃദയം അസ്വസ്ഥമാകേണ്ടാ; നിങ്ങൾ ഭയപ്പെടുകയും വേണ്ടാ."],
+  ["സങ്കീർത്തനങ്ങൾ 121:2", "എനിക്കു സഹായം കർത്താവിൽനിന്നു വരുന്നു; ആകാശവും ഭൂമിയും സൃഷ്ടിച്ച കർത്താവിൽനിന്ന്."],
+  ["കൊളോസോസ് 3:23", "നിങ്ങൾ എന്തു ചെയ്താലും അതു മനുഷ്യർക്കുവേണ്ടിയെന്നതിനെക്കാൾ കർത്താവിനുവേണ്ടി എന്നപോലെ ഹൃദയപൂർവം ചെയ്യുവിൻ."],
+  ["സുഭാഷിതങ്ങൾ 16:3", "നിന്റെ പ്രവൃത്തികൾ കർത്താവിനു സമർപ്പിക്കുക; നിന്റെ പദ്ധതികൾ വിജയിക്കും."],
+  ["ലൂക്കാ 1:37", "ദൈവത്തിന് ഒന്നും അസാധ്യമല്ല."],
+  ["മത്തായി 7:7", "ചോദിക്കുവിൻ, നിങ്ങൾക്കു ലഭിക്കും; അന്വേഷിക്കുവിൻ, നിങ്ങൾ കണ്ടെത്തും; മുട്ടുവിൻ, നിങ്ങൾക്കു തുറന്നുകിട്ടും."],
+  ["സങ്കീർത്തനങ്ങൾ 27:1", "കർത്താവ് എന്റെ പ്രകാശവും രക്ഷയുമാണ്; ഞാൻ ആരെ ഭയപ്പെടണം?"],
+  ["1 പത്രോസ് 5:7", "നിങ്ങളുടെ ഉത്കണ്ഠകളെല്ലാം അവിടുത്തെ ഏൽപിക്കുവിൻ; അവിടുന്നു നിങ്ങളെക്കുറിച്ചു ശ്രദ്ധാലുവാണ്."],
+  ["വിലാപങ്ങൾ 3:22-23", "കർത്താവിന്റെ കാരുണ്യം ഒരിക്കലും അവസാനിക്കുന്നില്ല; അവിടുത്തെ കരുണ തീർന്നുപോകുന്നില്ല; പ്രഭാതംതോറും അവ പുതിയതാണ്."],
+  ["ജോഷ്വ 1:9", "ശക്തനും ധീരനുമായിരിക്കുക; ഭയപ്പെടുകയോ പരിഭ്രമിക്കുകയോ വേണ്ടാ; നീ പോകുന്നിടത്തെല്ലാം നിന്റെ ദൈവമായ കർത്താവ് നിന്നോടുകൂടെയുണ്ട്."],
+  ["സങ്കീർത്തനങ്ങൾ 34:8", "കർത്താവ് എത്ര നല്ലവനെന്ന് രുചിച്ചറിയുവിൻ; അവിടുന്നിൽ അഭയം തേടുന്നവൻ ഭാഗ്യവാൻ."],
+  ["ഗലാത്തിയാ 6:9", "നന്മ ചെയ്യുന്നതിൽ നമുക്കു മടുപ്പു തോന്നാതിരിക്കട്ടെ; തളരാതിരുന്നാൽ തക്കസമയത്തു നമുക്കു വിളവെടുക്കാം."],
+  ["സഭാപ്രസംഗകൻ 3:11", "അവിടുന്ന് എല്ലാറ്റിനെയും അതതിന്റെ സമയത്ത് മനോഹരമാക്കിയിരിക്കുന്നു."],
+  ["സങ്കീർത്തനങ്ങൾ 139:14", "ഞാൻ അങ്ങയെ സ്തുതിക്കുന്നു; എന്തെന്നാൽ, അദ്ഭുതകരമായി ഞാൻ സൃഷ്ടിക്കപ്പെട്ടിരിക്കുന്നു."],
+  ["1 തെസലോനിക്കാ 5:16-18", "എപ്പോഴും സന്തോഷിക്കുവിൻ. ഇടവിടാതെ പ്രാർഥിക്കുവിൻ. എല്ലാ കാര്യങ്ങളിലും നന്ദി പറയുവിൻ."],
+  ["റോമാ 12:12", "പ്രത്യാശയിൽ സന്തോഷിക്കുവിൻ; ക്ലേശങ്ങളിൽ സഹിഷ്ണുത കാണിക്കുവിൻ; പ്രാർഥനയിൽ സ്ഥിരതയുള്ളവരായിരിക്കുവിൻ."],
+  ["സങ്കീർത്തനങ്ങൾ 55:22", "നിന്റെ ഭാരം കർത്താവിനെ ഏൽപിക്കുക; അവിടുന്നു നിന്നെ താങ്ങിക്കൊള്ളും."],
+  ["എഫേസോസ് 2:10", "നാം ദൈവത്തിന്റെ കരവേലയാണ്; സത്പ്രവൃത്തികൾക്കായി യേശുക്രിസ്തുവിൽ സൃഷ്ടിക്കപ്പെട്ടവർ."],
+  ["സംഖ്യ 6:24-26", "കർത്താവു നിന്നെ അനുഗ്രഹിക്കുകയും കാത്തുസൂക്ഷിക്കുകയും ചെയ്യട്ടെ! കർത്താവു നിന്നിൽ പ്രസാദിക്കുകയും നിന്നോടു കരുണ കാണിക്കുകയും ചെയ്യട്ടെ! കർത്താവു നിനക്കു സമാധാനം നൽകട്ടെ!"],
+  ["ഏശയ്യാ 43:1", "ഭയപ്പെടേണ്ടാ, ഞാൻ നിന്നെ വീണ്ടെടുത്തിരിക്കുന്നു; പേരുചൊല്ലി ഞാൻ നിന്നെ വിളിച്ചു; നീ എന്റേതാണ്."],
+  ["സങ്കീർത്തനങ്ങൾ 37:4", "കർത്താവിൽ ആനന്ദിക്കുക; അവിടുന്നു നിന്റെ ഹൃദയാഭിലാഷങ്ങൾ സാധിച്ചുതരും."],
+];
+const verseToday = () => { const d = new Date(); const doy = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); return VERSES[(doy + d.getFullYear() * 7) % VERSES.length]; };
+const verseHtml = () => { const [ref, txt] = verseToday();
+  return `<button class="versecard" data-act="verseOpen"><span class="vmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M7 8.5h10"/></svg></span>
+    <span class="vbody"><span class="vtxt">“${esc(txt)}”</span><span class="vref">${esc(ref)}</span></span></button>`; };
+const _vHome35 = VIEWS.home;
+VIEWS.home = (p) => _vHome35(p).replace(/(<header class="topbar">[\s\S]*?)<\/header>/, (m, a) => `${a}${verseHtml()}</header>`);
+A.verseOpen = (el) => el.classList.toggle("open");
+/* v56: "liAnn സഹായി" – a chat helper inside the app (type or speak). Uses the free Gemini key on the phone (Claude in the artifact copy).
+   It knows how the app works and gets a short summary of her orders and money (names, garments, dates, amounts; never phone numbers). */
+Object.assign(T.en, { askTitle: "liAnn helper", askSub: "Ask by typing or by voice", askPh: "Type your question…", askThinking: "Thinking…", askNeedKey: "Add the free Gemini key in Settings → AI to use the helper.",
+  askListen: "Listening… speak now", askSpeakOn: "Read answers aloud", askClear: "New chat", askQ1: "What should I do today?", askQ2: "Who still owes money?", askQ3: "This month's profit", askQ4: "How do I use the app?" });
+Object.assign(T.ml, { askTitle: "liAnn സഹായി", askSub: "ചോദിക്കൂ, ടൈപ്പ് ചെയ്തോ ശബ്ദത്തിലോ", askPh: "ചോദ്യം ടൈപ്പ് ചെയ്യൂ…", askThinking: "ആലോചിക്കുന്നു…", askNeedKey: "സഹായി ഉപയോഗിക്കാൻ Settings → AI-ൽ free Gemini key ചേർക്കണം.",
+  askListen: "കേൾക്കുന്നു… പറഞ്ഞോളൂ", askSpeakOn: "ഉത്തരം ഉറക്കെ വായിക്കുക", askClear: "പുതിയ ചാറ്റ്", askQ1: "ഇന്ന് എന്ത് ചെയ്യണം?", askQ2: "ബാക്കി പൈസ ആരൊക്കെ തരാനുണ്ട്?", askQ3: "ഈ മാസത്തെ ലാഭം", askQ4: "ആപ്പ് എങ്ങനെ ഉപയോഗിക്കാം?" });
+
+const ASK_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
+const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const SEND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg>';
+const SPK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const Ask = { msgs: [], busy: false, rec: null, voice: false };
+
+const APP_GUIDE = `liAnn app guide (bottom bar: Home, Customers, + (new customer & order), Orders, Money):
+- New customer & order: one screen. Name/phone (or pick an existing customer), garment, that garment's measurements (saved ones fill in), neck type, sleeve type, notes, reference photos, delivery date, stitching charge, advances (each dated, cash/bank), expenses (each dated). Nothing is required to save.
+- Balance = stitching charge + order expenses − advances and payments.
+- Order page: change status (new, cutting, stitching, ready, delivered), add payment, add expense or "Add several", WhatsApp messages (confirm, reminder, ready, payment), Order card image and PDF bill. Card/bill: pick other orders of the same customer to put several on one bill, one photo per order.
+- Customers page: list, search, "Scan from book" reads an old measurement book photo with AI (new measurement types become new fields). Customer page shows the latest measurements per garment, "+ New measurements", orders.
+- Money: cash and bank balances, income (advances/payments come in automatically), expenses (order expenses come in automatically, as cash), categories, this month / all time, reports.
+- Studio (pen icon): draw a sketch on a woman or kids figure, front and back; "2D" makes a flat dress exactly from the sketch, "Fitted to body" or "As drawn"; "Photo on a model (AI)" makes a photo.
+- Catalogue (Tools): photos of past work, automatic background cut-out with a studio background; Showcase card for Instagram post or Story/WhatsApp Status.
+- Tools: Calendar, Stock, Pricing calculator, Reports, Catalogue. Settings: language, theme, PIN/fingerprint, shop details, Gemini key, cloud backup, WhatsApp templates, "Check for update".`;
+
+function askData() {
+  const today = isoDate(); const month = today.slice(0, 7);
+  const open = S.orders.filter((o) => o.status !== "delivered" || balance(o) > 0).sort((a, b) => (a.due || "9").localeCompare(b.due || "9")).slice(0, 60);
+  const rows = open.map((o) => { const c = custById(o.customerId);
+    return `- ${c ? c.name : "?"} | ${GARMENTS[o.garment] ? GARMENTS[o.garment].en : o.garment}${o.title ? " (" + o.title + ")" : ""} | due ${o.due || "-"} | ${o.status} | total ${orderTotal(o).toFixed(3)} | paid ${(num(o.advance) + num(o.paid)).toFixed(3)} | balance ${balance(o).toFixed(3)}`; });
+  let inc = 0, exp = 0; const cats = {};
+  try { ledger().forEach((e) => { if (!String(e.date || "").startsWith(month)) return; if (e.type === "income") inc += e.amount; else if (e.type === "expense") { exp += e.amount; cats[e.category] = (cats[e.category] || 0) + e.amount; } }); } catch (e) {}
+  return `Today: ${today}. Currency OMR (3 decimals). Customers: ${S.customers.length}. Orders: ${S.orders.length}, not yet delivered: ${S.orders.filter((o) => o.status !== "delivered").length}.
+This month (${month}): income ${inc.toFixed(3)}, expenses ${exp.toFixed(3)}, profit ${(inc - exp).toFixed(3)}. Expenses by category: ${Object.entries(cats).map(([k, v]) => k + " " + v.toFixed(3)).join(", ") || "none"}.
+Open orders and unpaid balances (customer | garment | due | status | total | paid | balance):
+${rows.join("\n") || "none"}`;
+}
+function askPrompt(q) {
+  const hist = Ask.msgs.slice(-8, -1).map((m) => (m.me ? "Libiya: " : "Helper: ") + m.text).join("\n");
+  return `You are "liAnn സഹായി", the friendly helper inside the liAnn tailoring app used by Libiya, a fashion designer in Oman who stitches churidars, tops, gowns and kids' frocks.
+Answer in the same language as her question (Malayalam if she writes or speaks Malayalam; simple, warm, short). Use short lines or • bullets, **bold** for key numbers. No long essays.
+For questions about her business, use only the data below; if it is not there, say so. For how-to questions, use the app guide; give the exact buttons to tap. For general tailoring, fabric, design or customer-message questions, help from your own knowledge.
+${APP_GUIDE}
+
+Her data now:
+${askData()}
+${hist ? "\nConversation so far:\n" + hist : ""}
+
+Libiya: ${q}
+Helper:`;
+}
+async function askAI(q) {
+  if (HOSTED() && S.settings.geminiKey) return (await gemini([{ text: askPrompt(q) }], { json: false, temperature: 0.5 })).trim();
+  if (Cap.sample) return String((await Cap.sample(askPrompt(q), { modelTier: "default" })).text || "").trim();
+  throw Object.assign(new Error("nokey"), { code: "nokey" });
+}
+const askFmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[*-]\s+/gm, "• ").replace(/\n/g, "<br>");
+function askChatHtml() {
+  return Ask.msgs.map((m) => `<div class="bub ${m.me ? "me" : "ai"}${m.err ? " err" : ""}">${m.me ? esc(m.text) : askFmt(m.text)}</div>`).join("") + (Ask.busy ? `<div class="bub ai typing"><i></i><i></i><i></i></div>` : "");
+}
+function askPaint() { const c = $("#askChat"); if (!c) return; c.innerHTML = askChatHtml(); const sh = c.closest(".sheet"); requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; if (sh) sh.scrollTop = sh.scrollHeight; }); }
+function askOpen() {
+  const ok = (HOSTED() && S.settings.geminiKey) || Cap.sample;
+  const qs = ["askQ1", "askQ2", "askQ3", "askQ4"].map((k) => `<button type="button" data-act="askQuick" data-q="${esc(t(k))}">${esc(t(k))}</button>`).join("");
+  const b = sheet(`<div class="askhead"><i>${ASK_ICON}</i><div class="grow"><h3>${esc(t("askTitle"))}</h3><small>${esc(t("askSub"))}</small></div>
+      <button class="iconbtn sm askspk${S.settings.askSpeak ? " on" : ""}" data-act="askSpeak" aria-label="${esc(t("askSpeakOn"))}" title="${esc(t("askSpeakOn"))}">${SPK_ICON}</button>
+      ${Ask.msgs.length ? `<button class="iconbtn sm" data-act="askClear" aria-label="${esc(t("askClear"))}" title="${esc(t("askClear"))}">${ICON.x}</button>` : ""}</div>
+    ${ok ? "" : `<p class="warnline">${esc(t("askNeedKey"))}</p><button class="btn block mt" data-act="go" data-v="settings">${esc(t("scanGoSet"))}</button>`}
+    <div class="chat" id="askChat">${askChatHtml()}</div>
+    <div class="askchips">${qs}</div>
+    <form class="askbar" id="askForm"><input class="input" id="askIn" placeholder="${esc(t("askPh"))}" autocomplete="off" enterkeyhint="send">
+      <button type="submit" class="iconbtn asksend" aria-label="send">${SEND_ICON}</button><button type="button" class="mic" data-act="askMic" aria-label="mic">${MIC_ICON}</button></form>
+    <p class="sub askheard" id="askHeard"></p>`);
+  b.classList.add("tall", "asksheet");
+  $("#askForm").onsubmit = (e) => { e.preventDefault(); const i = $("#askIn"); const q = i.value.trim(); if (q) { i.value = ""; askSend(q); } };
+  askPaint();
+}
+async function askSend(q, byVoice) {
+  if (Ask.busy) return; Ask.msgs.push({ me: true, text: q }); Ask.busy = true; askPaint();
+  let a = "", err = false;
+  try { a = await askAI(q); if (!a) throw new Error("empty"); }
+  catch (e) { err = true; a = e.code === "nokey" ? t("askNeedKey") : (typeof aiErrText === "function" ? aiErrText(e) : String(e.message || e)); }
+  Ask.busy = false; Ask.msgs.push({ me: false, text: a, err }); askPaint();
+  if (!err && (byVoice || S.settings.askSpeak)) askSay(a);
+}
+function askSay(text) {
+  try {
+    if (!("speechSynthesis" in window)) return; speechSynthesis.cancel();
+    const plain = String(text).replace(/\*\*/g, "").replace(/[•*#]/g, " ").slice(0, 900);
+    const ml = /[ഀ-ൿ]/.test(plain); const u = new SpeechSynthesisUtterance(plain); u.lang = ml ? "ml-IN" : "en-IN";
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(ml ? "ml" : "en-in")) || null; if (v) u.voice = v;
+    u.rate = 1; speechSynthesis.speak(u);
+  } catch (e) {}
+}
+A.askOpen = () => askOpen();
+A.askQuick = (el) => askSend(el.dataset.q);
+A.askClear = () => { Ask.msgs = []; try { speechSynthesis.cancel(); } catch (e) {} askOpen(); };
+A.askSpeak = (el) => { S.settings.askSpeak = !S.settings.askSpeak; DB.saveSettings(); el.classList.toggle("on", !!S.settings.askSpeak); if (!S.settings.askSpeak) try { speechSynthesis.cancel(); } catch (e) {} };
+A.askMic = (el) => {
+  const heard = $("#askHeard"); const ml = true;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Cap.dictation) {
+    if (Cap.dictation.active()) { Cap.dictation.stop().catch(() => {}); return; }
+    Cap.dictation.onPartial(({ text }) => { if (heard) heard.textContent = text; });
+    Cap.dictation.onFinal(({ text }) => { if (heard) heard.textContent = ""; if (text && text.trim()) askSend(text.trim(), true); });
+    Cap.dictation.onState(({ state }) => el.classList.toggle("live", state === "listening" || state === "starting"));
+    Cap.dictation.start({ language: "ml" }).catch(() => { if (heard) heard.textContent = t("voiceOff"); }); return;
+  }
+  if (Ask.rec) { Ask.rec.stop(); return; }
+  if (!SR) { if (heard) heard.textContent = t("voiceOff"); return; }
+  let fin = ""; const r = (Ask.rec = new SR()); r.lang = ml ? "ml-IN" : "en-IN"; r.interimResults = true; r.continuous = false;
+  r.onresult = (e) => { let tmp = ""; fin = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (tmp += e.results[i][0].transcript)); if (heard) heard.textContent = fin || tmp; };
+  r.onstart = () => { el.classList.add("live"); if (heard) heard.textContent = t("askListen"); };
+  r.onend = () => { el.classList.remove("live"); Ask.rec = null; if (heard) heard.textContent = ""; if (fin.trim()) askSend(fin.trim(), true); };
+  r.onerror = (e) => { if (heard) heard.textContent = e && e.error === "not-allowed" ? "Mic അനുവദിക്കണം (Settings → Chrome → Microphone)" : t("voiceOff"); };
+  try { r.start(); } catch (e) { Ask.rec = null; }
+};
+/* the ✨ button sits in the Home top bar, next to the pen */
+const _vHome36 = VIEWS.home;
+VIEWS.home = (p) => _vHome36(p).replace(/(<header class="topbar">[\s\S]*?)(<button class="iconbtn")/, (m, a, b) => `${a}<button class="iconbtn askbtn" data-act="askOpen" aria-label="${esc(t("askTitle"))}">${ASK_ICON}</button>${b}`);
 </script></body></html>
