@@ -795,7 +795,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "58 · 14.12.2026";
+const APP_VER = "59 · 14.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5851,5 +5851,46 @@ saveIntake = function (p) {
   });
   vibe(20); typeof confetti === "function" && confetti(); toast(made.length > 1 ? fill(t("dressesSaved"), { n: made.length }) : t("saved"));
   R.stack.pop(); if (made.length > 1) go("customer", { id: c.id }); else go("order", { id: made[0].id });
+};
+/* v59: every photo picker offers Camera or Gallery */
+Object.assign(T.en, { camTake: "Take photo (camera)", camGal: "Choose from gallery", camMore: "Take another photo", camDone: "Done", camCancel: "Cancel", camCount: "{n} photo(s) added" });
+Object.assign(T.ml, { camTake: "ക്യാമറയിൽ ഫോട്ടോ എടുക്കുക", camGal: "ഗാലറിയിൽ നിന്ന് എടുക്കുക", camMore: "മറ്റൊരു ഫോട്ടോ എടുക്കുക", camDone: "കഴിഞ്ഞു", camCancel: "വേണ്ട", camCount: "{n} ഫോട്ടോ ചേർത്തു" });
+
+function camFile(multiple, capture) {
+  return new Promise((res) => {
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = multiple; inp.className = "hidden-input";
+    if (capture) inp.setAttribute("capture", "environment");
+    let done = false;
+    inp.onchange = async () => { done = true; const out = []; for (const f of inp.files) { try { out.push(await readImage(f)); } catch (e) {} } inp.remove(); res(out); };
+    inp.addEventListener("cancel", () => { if (!done) { inp.remove(); res([]); } });
+    document.body.appendChild(inp); inp.click();
+  });
+}
+function camAsk(taken, multiple) {
+  return new Promise((res) => {
+    const ov = document.createElement("div"); ov.className = "cam-ov";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(20,10,20,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px";
+    const box = document.createElement("div"); box.className = "glass";
+    box.style.cssText = "width:100%;max-width:420px;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--card,#fff)";
+    const b = (cls, label, v) => { const x = document.createElement("button"); x.type = "button"; x.className = "btn block " + cls; x.textContent = label; x.onclick = () => { ov.remove(); res(v); }; box.appendChild(x); };
+    if (taken) { const p = document.createElement("p"); p.className = "sub"; p.style.margin = "0"; p.textContent = t("camCount").replace("{n}", taken); box.appendChild(p); }
+    b("primary", t(taken ? "camMore" : "camTake"), "cam");
+    if (multiple || !taken) b("", t("camGal"), "gal");
+    b("ghost", t(taken ? "camDone" : "camCancel"), "end");
+    ov.onclick = (e) => { if (e.target === ov) { ov.remove(); res("end"); } };
+    ov.appendChild(box); document.body.appendChild(ov);
+  });
+}
+pickImages = async function ({ multiple = false } = {}) {
+  const out = [];
+  for (;;) {
+    const c = await camAsk(out.length, multiple);
+    if (c === "end") break;
+    if (c === "gal") { out.push(...(await camFile(multiple, false))); break; }
+    const got = await camFile(false, true);
+    out.push(...got);
+    if (!multiple) break;
+  }
+  return out;
 };
 </script></body></html>
