@@ -793,7 +793,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "56 · 13.12.2026";
+const APP_VER = "57 · 14.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -898,27 +898,37 @@ const MK = {
   thigh: { t: "h", y: 208, x1: 62, x2: 99 }, knee: { t: "h", y: 262, x1: 70, x2: 97 },
   ankle: { t: "h", y: 318, x1: 72, x2: 92 }, flare: { t: "h", y: 330, x1: 36, x2: 164 },
   neckRound: { t: "c", cx: 100, cy: 43, r: 8 },
+  bust: { t: "h", y: 104, x1: 58, x2: 142 }, shoulderBust: { t: "v", x: 118, y1: 60, y2: 104 }, shoulderWaist: { t: "v", x: 122, y1: 60, y2: 138 },
+  shoulderSlit: { t: "v", x: 126, y1: 60, y2: 190 }, shoulderHip: { t: "v", x: 130, y1: 60, y2: 182 }, shoulderUnderbust: { t: "v", x: 114, y1: 60, y2: 114 },
+  armMuscle: { t: "h", y: 92, x1: 40, x2: 56 }, bottomWaist: { t: "h", y: 140, x1: 69, x2: 131 }, bottomHip: { t: "h", y: 184, x1: 60, x2: 140 },
+  crotch: { t: "v", x: 100, y1: 138, y2: 200 }, bustToBust: { t: "h", y: 108, x1: 84, x2: 116 }, shoulderWidth: { t: "h", y: 58, x1: 70, x2: 130 },
 };
 const MLABEL = {
-  topLength: ["Top length", "ടോപ്പ് നീളം"], fullLength: ["Full length", "മുഴുവൻ നീളം"], shoulder: ["Shoulder", "ഷോൾഡർ"],
-  upperChest: ["Upper chest", "മേൽ ചെസ്റ്റ്"], chest: ["Chest", "ചെസ്റ്റ്"], underBust: ["Under bust", "അണ്ടർ ബസ്റ്റ്"],
-  waist: ["Waist", "വെയ്സ്റ്റ്"], hip: ["Hip / seat", "ഹിപ്പ്"], armhole: ["Armhole", "ആംഹോൾ"],
-  sleeveLen: ["Sleeve length", "കൈ നീളം"], sleeveRound: ["Sleeve round", "കൈ വണ്ണം"], neckFront: ["Front neck", "മുൻ കഴുത്ത്"],
-  neckBack: ["Back neck", "പിൻ കഴുത്ത്"], slit: ["Slit", "സ്ലിറ്റ്"], yoke: ["Yoke length", "യോക്ക് നീളം"],
-  bottomLength: ["Bottom length", "പാന്റ് നീളം"], thigh: ["Thigh", "തുട"], knee: ["Knee", "മുട്ട്"], ankle: ["Ankle", "കണങ്കാൽ"],
+  topLength: ["Length", "നീളം"], fullLength: ["Full length", "മുഴുവൻ നീളം"], shoulder: ["Shoulder", "ഷോൾഡർ"],
+  upperChest: ["Upper chest", "മേൽ ചെസ്റ്റ്"], chest: ["Chest", "ചെസ്റ്റ്"], bust: ["Bust", "ബസ്റ്റ്"], underBust: ["Under bust", "അണ്ടർ ബസ്റ്റ്"],
+  waist: ["Waist", "വെയ്സ്റ്റ്"], hip: ["Hip", "ഹിപ്പ്"], armhole: ["Armhole", "ആംഹോൾ"],
+  sleeveLen: ["Sleeve length", "കൈ നീളം"], sleeveRound: ["Sleeve width", "കൈ വണ്ണം"], neckFront: ["Front neck", "മുൻ കഴുത്ത്"],
+  neckBack: ["Back neck", "പിൻ കഴുത്ത്"], slit: ["Slit width", "സ്ലിറ്റ് വീതി"], yoke: ["Yoke length", "യോക്ക് നീളം"],
+  shoulderBust: ["Shoulder to bust", "തോൾ മുതൽ ബസ്റ്റ്"], shoulderWaist: ["Shoulder to waist", "തോൾ മുതൽ അര"], shoulderSlit: ["Shoulder to slit", "തോൾ മുതൽ സ്ലിറ്റ്"],
+  shoulderHip: ["Shoulder to hip", "തോൾ മുതൽ ഹിപ്പ്"], shoulderUnderbust: ["Shoulder to underbust", "തോൾ മുതൽ അണ്ടർബസ്റ്റ്"], bustToBust: ["Bust to bust", "ബസ്റ്റ് ടു ബസ്റ്റ്"],
+  shoulderWidth: ["Shoulder width", "ഷോൾഡർ വീതി"], armMuscle: ["Arm muscle", "കൈ മസിൽ"],
+  bottomLength: ["Bottom length", "പാന്റ് നീളം"], bottomWaist: ["Bottom waist", "പാന്റ് അര"], bottomHip: ["Bottom hip", "പാന്റ് ഹിപ്പ്"],
+  thigh: ["Thighs round", "തുട വണ്ണം"], knee: ["Knee", "മുട്ട്"], ankle: ["Ankle round", "കണങ്കാൽ വണ്ണം"], crotch: ["Crotch", "ക്രോച്ച്"],
   flare: ["Flare", "ഫ്ലെയർ"], neckRound: ["Neck round", "കഴുത്ത് വണ്ണം"],
 };
 const GARMENTS = {
-  churidar: { en: "Churidar", ml: "ചുരിദാർ", keys: ["topLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack", "slit", "bottomLength", "thigh", "knee", "ankle"] },
-  top: { en: "Top / Kurti", ml: "ടോപ്പ് / കുർത്തി", keys: ["topLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack"] },
-  gown: { en: "Gown", ml: "ഗൗൺ", keys: ["fullLength", "shoulder", "upperChest", "chest", "underBust", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack", "yoke", "flare"] },
-  frock: { en: "Kids’ frock", ml: "കുട്ടികളുടെ ഫ്രോക്ക്", keys: ["fullLength", "shoulder", "chest", "waist", "armhole", "sleeveLen", "sleeveRound", "neckRound", "yoke", "flare"] },
-  other: { en: "Other", ml: "മറ്റുള്ളവ", keys: ["fullLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack"] },
+  churidar: { en: "Churidar", ml: "ചുരിദാർ", keys: ["topLength", "shoulderBust", "shoulderWaist", "shoulderSlit", "shoulderHip", "shoulder", "chest", "bust", "waist", "slit", "hip", "neckFront", "neckBack", "sleeveLen", "sleeveRound", "armhole", "armMuscle", "bottomLength", "bottomWaist", "bottomHip", "thigh", "ankle", "crotch"] },
+  top: { en: "Kurti", ml: "കുർത്തി", keys: ["topLength", "shoulderBust", "shoulderWaist", "shoulderSlit", "shoulderHip", "shoulder", "chest", "bust", "waist", "slit", "hip", "neckFront", "neckBack", "sleeveLen", "sleeveRound", "armhole", "armMuscle"] },
+  gown: { en: "Gown / Frock", ml: "ഗൗൺ / ഫ്രോക്ക്", keys: ["fullLength", "shoulderBust", "shoulderWaist", "yoke", "shoulder", "chest", "bust", "waist", "neckFront", "neckBack", "sleeveLen", "sleeveRound", "armhole", "armMuscle"] },
+  blouse: { en: "Saree blouse", ml: "സാരി ബ്ലൗസ്", keys: ["topLength", "shoulder", "armhole", "armMuscle", "chest", "bust", "waist", "shoulderBust", "bustToBust", "shoulderUnderbust", "sleeveLen", "sleeveRound", "neckFront", "neckBack", "shoulderWidth"] },
+  frock: { en: "Kids’ gown / frock", ml: "കുട്ടികളുടെ ഗൗൺ / ഫ്രോക്ക്", keys: ["fullLength", "shoulderBust", "shoulderWaist", "yoke", "shoulder", "chest", "bust", "waist", "neckFront", "neckBack", "sleeveLen", "sleeveRound", "armhole", "armMuscle"] },
+  other: { en: "Others", ml: "മറ്റുള്ളവ", keys: ["fullLength", "shoulder", "chest", "waist", "hip", "armhole", "sleeveLen", "sleeveRound", "neckFront", "neckBack"] },
 };
 const gName = (g) => (GARMENTS[g] || GARMENTS.other)[S.settings.lang === "ml" ? "ml" : "en"];
+const mShown = (g, vals) => { const ks = (GARMENTS[g] || GARMENTS.other).keys; vals = vals || {}; return [...ks.filter((k) => vals[k]), ...Object.keys(vals).filter((k) => vals[k] && !ks.includes(k))]; };
 const mLabel = (k) => (MLABEL[k] || [k, k])[S.settings.lang === "ml" ? 1 : 0];
 const STATUSES = ["new", "cutting", "stitching", "ready", "delivered"];
-const DESIGN_CATS = ["churidar", "top", "gown", "frock", "other"];
+const DESIGN_CATS = ["churidar", "top", "gown", "blouse", "frock", "other"];
 
 /* ---------- store: IndexedDB, local-first ---------- */
 const DATA_STORES = ["customers", "measurements", "orders", "designs", "txns", "stock"];
@@ -1232,7 +1242,7 @@ function vCustomer(p) {
     const m = list[0], prev = list[1];
     return `<div class="glass card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px">
       <b>${esc(gName(g))}</b><span class="sub">${esc(fmtDate(m.date))} · ${esc(m.unit === "cm" ? t("cm") : t("inch"))}</span></div>
-      <div class="mtable">${(GARMENTS[g] || GARMENTS.other).keys.filter((k) => m.values[k]).map((k) => {
+      <div class="mtable">${mShown(g, m.values).map((k) => {
         return `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b></div>`;
       }).join("")}</div>
       ${m.notes ? `<p class="muted mb0" style="margin-top:10px">${esc(m.notes)}</p>` : ""}
@@ -1282,7 +1292,7 @@ function vMeasure(p) {
   const unit = p.unit || (existing && existing.unit) || S.settings.unit;
   const prev = S.measurements.filter((m) => m.customerId === c.id && m.garment === g && (!existing || m.id !== existing.id)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const vals = p._vals || (existing ? existing.values : {});
-  const keys = GARMENTS[g].keys;
+  const keys = [...GARMENTS[g].keys, ...Object.keys(vals).filter((k) => vals[k] && MLABEL[k] && !GARMENTS[g].keys.includes(k))];
   return `${topbar(esc(t("measurements")))}
   <div class="sub" style="margin:-4px 2px 10px">${esc(c.name)}</div>
   <div class="chips" style="margin-bottom:12px">${Object.keys(GARMENTS).map((k) => `<button data-act="mGarment" data-g="${k}" class="${k === g ? "on" : ""}">${esc(gName(k))}</button>`).join("")}</div>
@@ -1341,7 +1351,7 @@ function vOrder(p) {
     ${(o.fabricPhotos || []).length ? `<span class="flabel">${esc(t("fabric"))}</span><div class="photos mt">${o.fabricPhotos.map((u) => `<button class="ph" data-act="viewImg" data-src="${esc(u)}" style="background-image:${esc(cssUrl(u))}"></button>`).join("")}</div>` : ""}
   </section>` : ""}
   ${m ? `<section class="glass card"><div style="display:flex;justify-content:space-between;gap:8px"><span class="flabel">${esc(t("measureUsed"))} · ${esc(m.unit === "cm" ? t("cm") : t("inch"))}</span><button class="link" data-act="go" data-v="measure" data-cid="${esc(o.customerId)}" data-mid="${esc(m.id)}">${esc(t("edit"))}</button></div>
-    <div class="mtable mt">${GARMENTS[m.garment].keys.filter((k) => m.values[k]).map((k) => `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b></div>`).join("")}</div></section>` : ""}
+    <div class="mtable mt">${mShown(m.garment, m.values).map((k) => `<div><small>${esc(mLabel(k))}</small><b>${esc(m.values[k])}</b></div>`).join("")}</div></section>` : ""}
   ${o.notes ? `<section class="glass card"><span class="flabel">${esc(t("notes"))}</span><p class="mb0">${esc(o.notes)}</p></section>` : ""}
   <div class="btnrow">
     <button class="btn ghost" data-act="shareCard" data-id="${esc(o.id)}">${ICON.share}${esc(t("shareCard"))}</button>
@@ -2564,7 +2574,7 @@ function speechDate(s) { // returns [iso, matchedText] or null
   }
   return null;
 }
-const G_WORDS = { churidar: ["churidar", "chudidar", "ചുരിദാർ", "ചുരിദാര്"], top: ["kurti", "kurta", "top", "കുർത്തി", "ടോപ്പ്"], gown: ["gown", "ഗൗൺ", "ഗൌൺ"], frock: ["frock", "ഫ്രോക്ക്"] };
+const G_WORDS = { churidar: ["churidar", "chudidar", "ചുരിദാർ", "ചുരിദാര്"], top: ["kurti", "kurta", "top", "കുർത്തി", "ടോപ്പ്"], blouse: ["saree blouse", "blouse", "ബ്ലൗസ്", "ബ്ലൗസ്"], gown: ["gown", "ഗൗൺ", "ഗൌൺ"], frock: ["frock", "ഫ്രോക്ക്"] };
 function applyOrderSpeech(text) {
   let s = " " + wordsToNums(text.toLowerCase()) + " "; const out = {};
   const take = (re, key, fn = (m) => m[2]) => { const m = s.match(re); if (m) { out[key] = fn(m); s = s.replace(m[0], " "); } };
@@ -3363,14 +3373,14 @@ const ALL_MKEYS = [...new Set(Object.values(GARMENTS).flatMap((g) => g.keys))];
 function scanPrompt() {
   return `You are reading a photo of a ladies' tailor's handwritten measurement notebook from Kerala/Oman. Text may be English, Malayalam or mixed, with abbreviations.
 Find EVERY customer entry on the page. Reply with JSON only, in this exact shape:
-{"customers":[{"name":"","phone":"","notes":"","garment":"churidar|top|gown|frock|other","unit":"in|cm","date":"YYYY-MM-DD or empty","measurements":{"key":number}}]}
+{"customers":[{"name":"","phone":"","notes":"","garment":"churidar|top|gown|blouse|frock|other","unit":"in|cm","date":"YYYY-MM-DD or empty","measurements":{"key":number}}]}
 Rules:
 - name: as written; if written in Malayalam, give it in English letters (e.g. ഫാത്തിമ -> Fathima).
 - phone: digits only, as written (Oman numbers are often 8 digits). Empty if none.
-- garment: churidar (churidar/salwar/pant set), top (top/kurti/blouse-top), gown (gown/anarkali/long frock for adults), frock (kids' frock), else other.
+- garment: churidar (churidar/salwar/pant set), top (kurti/top), gown (gown/anarkali/long frock for adults), blouse (saree blouse/choli), frock (kids' gown or frock), else other.
 - unit: "in" unless clearly centimetres.
 - measurements: only these keys: ${ALL_MKEYS.join(", ")}.
-  Common abbreviations: L / Len / നീളം = topLength (fullLength for gown or frock); Sh / തോൾ = shoulder; Ch / B / Bust / ചെസ്റ്റ് = chest; UB = underBust; W / അര = waist; H / Seat / ഹിപ്പ് = hip; AH / Arm = armhole; SL / കൈ നീളം = sleeveLen; SR / Sl.R / കൈ വണ്ണം = sleeveRound; FN / F.Neck = neckFront; BN / B.Neck = neckBack; N = neckRound; Pant L / Bottom = bottomLength; Th = thigh; K = knee; Ankle / Mohri / Bottom round = ankle.
+  Common abbreviations: L / Len / നീളം = topLength (fullLength for gown or frock); Sh / തോൾ = shoulder; Ch / B / Bust / ചെസ്റ്റ് = chest; UB = underBust; W / അര = waist; H / Seat / ഹിപ്പ് = hip; AH / Arm = armhole; SL / കൈ നീളം = sleeveLen; SR / Sl.R / കൈ വണ്ണം = sleeveRound; FN / F.Neck = neckFront; BN / B.Neck = neckBack; N = neckRound; Pant L / Bottom = bottomLength; Th / Thighs = thigh; K = knee; Ankle / Mohri / Bottom round = ankle; Bust = bust (chest is the upper chest round, bust the full bust round; if only one is written use chest); Sh to bust = shoulderBust; Sh to waist = shoulderWaist; Sh to slit = shoulderSlit; Sh to hip = shoulderHip; Sh to underbust = shoulderUnderbust; Arm muscle / bicep / കൈ മസിൽ = armMuscle; Bust to bust / BP = bustToBust; Shoulder width (saree blouse) = shoulderWidth; Slit width = slit; Pant waist = bottomWaist; Pant hip = bottomHip; Crotch / rise = crotch. Length of a churidar top, kurti or blouse = topLength.
   Fractions like 32½ or 32 1/2 become 32.5. Skip any value you cannot read; do not guess.
 - notes: anything else useful for that customer (style, colour, price, remarks), short.
 If there is no customer on the page, reply {"customers":[]}.`;
@@ -5601,7 +5611,7 @@ applyCustomM();
 /* any measurement saved with a new field (also after she changes the garment) gets that field on its garment */
 const _dbPut34 = DB.put.bind(DB);
 DB.put = function (store, rec) {
-  if (store === "measurements" && rec && rec.values && GARMENTS[rec.garment]) Object.keys(rec.values).forEach((k) => { if (rec.values[k] !== "" && !GARMENTS[rec.garment].keys.includes(k) && MLABEL[k]) ensureMeasure(MLABEL[k][0], rec.garment); });
+  if (store === "measurements" && rec && rec.values && GARMENTS[rec.garment]) Object.keys(rec.values).forEach((k) => { if (rec.values[k] !== "" && !GARMENTS[rec.garment].keys.includes(k) && /^x_/.test(k) && MLABEL[k]) ensureMeasure(MLABEL[k][0], rec.garment); });
   return _dbPut34(store, rec);
 };
 /* v56: a daily Bible verse in Malayalam (POC style) on Home, under the greeting; it stays at the top while Home scrolls */
