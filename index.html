@@ -790,12 +790,21 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .askheard { min-height: 18px; margin: 4px 2px 0; font-family: var(--f-ml); }
 .adddress { margin: 4px 0 12px; border-style: dashed; }
 .dresstabs .chips { margin-bottom: 2px; }
+.mudiscrow { display: flex; gap: 6px; margin-top: 6px; }
+.mudiscrow .input { height: 34px; padding: 4px 8px; font-size: 13px; min-width: 0; }
+.mudiscrow .mudisc { width: 38%; flex: none; }
+.mudiscrow .mudr { flex: 1; }
+.payrecv { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.payrecv b { display: block; font-size: 15px; }
+.payrecv small { opacity: .7; font-size: 12px; }
+.payrecv.ok { border: 1.5px solid var(--ok, #2b8a62); }
+.payrecv.pend { border: 1.5px solid var(--gold, #b98a34); }
 </style></head><body>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "59 · 14.12.2026";
+const APP_VER = "60 · 14.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -1136,7 +1145,7 @@ const TABS = { home: "home", customers: "customers", customer: "customers", cust
 const custById = (id) => S.customers.find((c) => c.id === id);
 const initials = (n) => String(n || "?").trim().split(/\s+/).filter((w) => /^\p{L}/u.test(w)).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase() || "?";
 const ava = (c, cls = "") => c && c.photo ? `<div class="ava ${cls}" style="background-image:${esc(cssUrl(c.photo))}"></div>` : `<div class="ava ${cls}">${esc(initials(c && c.name))}</div>`;
-const orderTotal = (o) => num(o.price) + (typeof orderExpSum === "function" ? orderExpSum(o.id) : 0);
+const orderTotal = (o) => Math.max(0, num(o.price) + (typeof orderExpSum === "function" ? orderExpSum(o.id) : 0) - num(o.discount));
 const balance = (o) => Math.max(0, orderTotal(o) - num(o.advance) - num(o.paid));
 const activeOrders = () => S.orders.filter((o) => o.status !== "delivered");
 const sampleTag = (x) => (x && x.sample ? `<span class="sample-tag">${esc(t("sampleTag"))}</span>` : "");
@@ -2972,7 +2981,7 @@ after = function (v, p) {
 const _exportB = A.exportB;
 Object.assign(A, {
   exportB: (el) => { S.settings.lastExport = Date.now(); DB.saveSettings(); return _exportB(el); },
-  billPdf: (el) => billPdf(S.orders.find((x) => x.id === el.dataset.id)).catch((e) => { console.warn(e); toast("PDF failed"); }),
+  billPdf: (el) => billPdf(S.orders.find((x) => x.id === el.dataset.id)).catch((e) => { console.warn(e); toast("Bill failed"); }),
   catG: (el) => { cur().p.g = el.dataset.g; R.dir = "none"; render(); },
   catView: (el) => {
     const it = catItems().find((x) => x.id === el.dataset.id); if (!it) return;
@@ -5352,7 +5361,7 @@ A.phGo = async () => {
   const o = phState.o; if (!o) return;
   if (phState.sel) o.cardPhoto = phState.sel; else delete o.cardPhoto;
   DB.put("orders", o); closeSheet();
-  if (phState.kind === "bill") await billPdf(o).catch((e) => { console.warn(e); toast("PDF failed"); }); else await orderCard(o);
+  if (phState.kind === "bill") await billPdf(o).catch((e) => { console.warn(e); toast("Bill failed"); }); else await orderCard(o);
 };
 A.shareCard = (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o) phSheet(o, "card"); };
 A.billPdf = (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o) phSheet(o, "bill"); };
@@ -5393,15 +5402,18 @@ toast = function (msg) { if (msg === t("bgFail") && bgLastErr) return stickyNote
 Object.assign(T.en, { muTitle: "Bill / order card", muOrders: "Orders on this bill", muMore: "Tick the other orders of this customer to add them", muPhoto: "Photo", muAddPh: "+ Photo", muPickFor: "Photo for {g}", muBack: "Back", muAllTotal: "All orders", muAdvPaid: "Advance paid", muOrderN: "Order {n}", muDel: "Delivery" });
 Object.assign(T.ml, { muTitle: "ബിൽ / ഓർഡർ കാർഡ്", muOrders: "ഈ ബില്ലിലെ ഓർഡറുകൾ", muMore: "ഇതേ കസ്റ്റമറുടെ മറ്റ് ഓർഡറുകൾ ചേർക്കാൻ ടിക്ക് ചെയ്യൂ", muPhoto: "ഫോട്ടോ", muAddPh: "+ ഫോട്ടോ", muPickFor: "{g} – ഫോട്ടോ", muBack: "തിരികെ", muAllTotal: "എല്ലാ ഓർഡറുകളും", muAdvPaid: "അഡ്വാൻസ്", muOrderN: "ഓർഡർ {n}", muDel: "ഡെലിവറി" });
 
-const MU = { kind: "card", main: null, ids: [], photos: {}, pickFor: null };
+const MU = { kind: "card", main: null, ids: [], photos: {}, pickFor: null, disc: {} };
+function muSyncDisc() { $$(".mudisc").forEach((i) => { const id = i.dataset.id; const r = $(`.mudr[data-id="${id}"]`); MU.disc[id] = { a: i.value, r: r ? r.value : "" }; }); }
 const muOrder = (id) => S.orders.find((x) => x.id === id);
 const muAdv = (o) => num(o.advance) + num(o.paid);
 const muCands = (o) => S.orders.filter((x) => x.customerId === o.customerId).sort((a, b) => (a.id === o.id ? -1 : b.id === o.id ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 15);
 function muSheet() {
+  muSyncDisc();
   const o = MU.main; const list = muCands(o);
   const row = (x) => { const on = MU.ids.includes(x.id); const ph = MU.photos[x.id];
     return `<div class="murow${on ? " on" : ""}"><button class="mucheck" data-act="muTog" data-id="${esc(x.id)}" ${x.id === o.id ? "disabled" : ""} aria-label="${esc(gName(x.garment))}">${on ? ICON.check || "✓" : ""}</button>
-      <div class="mumeta"><b>${esc(gName(x.garment))}${x.title ? ` · ${esc(x.title)}` : ""}</b><small>${esc(t("muDel"))}: ${esc(x.due ? fmtDate(x.due) : "—")} · ${esc(t("balance"))} ${esc(rupee(balance(x)))}</small></div>
+      <div class="mumeta"><b>${esc(gName(x.garment))}${x.title ? ` · ${esc(x.title)}` : ""}</b><small>${esc(t("muDel"))}: ${esc(x.due ? fmtDate(x.due) : "—")} · ${esc(t("balance"))} ${esc(rupee(balance(x)))}</small>
+        <div class="mudiscrow"><input class="input mudisc" inputmode="decimal" data-id="${esc(x.id)}" placeholder="${esc(t("discount"))}" value="${esc((MU.disc[x.id] || {}).a || "")}"><input class="input mudr" data-id="${esc(x.id)}" placeholder="${esc(t("discountReason"))}" value="${esc((MU.disc[x.id] || {}).r || "")}"></div></div>
       <button class="muph" data-act="muPick" data-id="${esc(x.id)}">${ph ? `<img src="${esc(ph)}" alt="">` : `<span>${esc(t("muAddPh"))}</span>`}</button></div>`; };
   const b = sheet(`<h3>${esc(t("muTitle"))}</h3><p class="phlbl">${esc(t("muOrders"))}</p>${list.length > 1 ? `<p class="sub" style="margin:2px 0 6px">${esc(t("muMore"))}</p>` : ""}
     <div class="mulist">${list.map(row).join("")}</div>
@@ -5409,6 +5421,7 @@ function muSheet() {
   b.classList.add("tall");
 }
 function muPickSheet(id) {
+  muSyncDisc();
   MU.pickFor = id; const x = muOrder(id); const cur0 = MU.photos[id] || "";
   const ordPh = (x.designPhotos || []).filter(Boolean);
   const cat = S.designs.filter((d) => d.source === "work" && d.image).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 60).map((d) => d.image);
@@ -5420,7 +5433,7 @@ function muPickSheet(id) {
     ${cat.length ? `<p class="phlbl">${esc(t("phCat"))}</p><div class="phgrid">${cat.map(th).join("")}</div>` : ""}
     <button class="btn ghost block mt" data-act="muBack">${esc(t("muBack"))}</button>`).classList.add("tall");
 }
-function muOpen(o, kind) { MU.main = o; MU.kind = kind; MU.ids = [o.id, ...muCands(o).filter((x) => x.id !== o.id && o.group && x.group === o.group).map((x) => x.id)]; MU.photos = {}; muCands(o).forEach((x) => { if (x.cardPhoto) MU.photos[x.id] = x.cardPhoto; }); muSheet(); }
+function muOpen(o, kind) { MU.main = o; MU.kind = kind; MU.ids = [o.id, ...muCands(o).filter((x) => x.id !== o.id && o.group && x.group === o.group).map((x) => x.id)]; MU.photos = {}; MU.disc = {}; muCands(o).forEach((x) => { if (num(x.discount) > 0) MU.disc[x.id] = { a: String(x.discount), r: x.discountReason || "" }; }); muCands(o).forEach((x) => { if (x.cardPhoto) MU.photos[x.id] = x.cardPhoto; }); muSheet(); }
 A.muTog = (el) => { const id = el.dataset.id; MU.ids = MU.ids.includes(id) ? MU.ids.filter((i) => i !== id) : [...MU.ids, id]; muSheet(); };
 A.muPick = (el) => muPickSheet(el.dataset.id);
 A.muSet = (el) => { const id = MU.pickFor; if (el.dataset.u) MU.photos[id] = el.dataset.u; else delete MU.photos[id]; if (!MU.ids.includes(id)) MU.ids.push(id); muSheet(); };
@@ -5429,8 +5442,11 @@ A.muBack = () => muSheet();
 A.muGo = async () => {
   const keep = muCands(MU.main).filter((x) => MU.ids.includes(x.id)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   keep.forEach((x) => { const p = MU.photos[x.id] || ""; if (p !== (x.cardPhoto || "")) { if (p) x.cardPhoto = p; else delete x.cardPhoto; DB.put("orders", x); } });
+  muSyncDisc();
+  keep.forEach((x) => { const d = MU.disc[x.id] || {}; const a = Math.max(0, Math.round(num(d.a) * 1000) / 1000); const r = (d.r || "").trim();
+    if (a !== num(x.discount) || r !== (x.discountReason || "")) { if (a > 0) { x.discount = a; x.discountReason = r; } else { delete x.discount; delete x.discountReason; } DB.put("orders", x); } });
   closeSheet();
-  if (MU.kind === "bill") await billPdf(keep).catch((e) => { console.warn(e); toast("PDF failed"); }); else await orderCard(keep);
+  if (MU.kind === "bill") await billPdf(keep).catch((e) => { console.warn(e); toast("Bill failed"); }); else await orderCard(keep);
 };
 A.shareCard = (el) => { const o = muOrder(el.dataset.id); if (o) muOpen(o, "card"); };
 A.billPdf = (el) => { const o = muOrder(el.dataset.id); if (o) muOpen(o, "bill"); };
@@ -5443,7 +5459,7 @@ async function muPhoto(x, url, X, Y, w, h, r) {
 }
 const muFit = (x, s, maxW) => { let t2 = s; while (x.measureText(t2).width > maxW && t2.length > 4) t2 = t2.slice(0, -2); return t2 === s ? s : t2 + "…"; };
 
-/* ---------- bill (PDF): customer, then each order with its photo and lines, then the totals ---------- */
+/* ---------- bill (image): customer, then each order with its photo and lines, then the totals ---------- */
 billPdf = async function (arg) {
   const os = (Array.isArray(arg) ? arg : [arg]).filter(Boolean); if (!os.length) return; const o0 = os[0];
   toast(t("making"));
@@ -5452,7 +5468,7 @@ billPdf = async function (arg) {
   await document.fonts.ready;
   const c = custById(o0.customerId); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', Manrope, sans-serif" : "Manrope, sans-serif"; const serif = "'DM Serif Display', Georgia, serif";
   const W = 1240, lh = 56; const multi = os.length > 1;
-  const blocks = os.map((o) => { const { ex, adv } = billRows(o); return { o, ex, adv, h: 190 + (1 + ex.length) * lh + 70 + (adv.length ? 40 + adv.length * lh : 0) + 80 }; });
+  const blocks = os.map((o) => { const { ex, adv } = billRows(o); return { o, ex, adv, h: 190 + (1 + ex.length + (num(o.discount) > 0 ? 1 : 0)) * lh + 70 + (adv.length ? 40 + adv.length * lh : 0) + 80 }; });
   const H = Math.max(1754, 560 + blocks.reduce((a, b) => a + b.h + 30, 0) + (multi ? 330 : 0) + 200);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
   x.fillStyle = "#ffffff"; x.fillRect(0, 0, W, H);
@@ -5483,6 +5499,7 @@ billPdf = async function (arg) {
       money(v, W - 100, y, 34, color); y += lh; };
     row(isoDate(new Date(o.createdAt || Date.now())), t("stitchCharge"), "", rupee(o.price).slice(4));
     ex.forEach((e) => row(e.date, e.note || t("c_" + e.category), e.note ? t("c_" + e.category) : "", rupee(e.amount).slice(4)));
+    if (num(o.discount) > 0) row("", t("discount"), o.discountReason || "", "− " + rupee(o.discount).slice(4), "#2b8a62");
     x.strokeStyle = "#eadfe8"; x.lineWidth = 2; x.beginPath(); x.moveTo(640, y - lh + 22); x.lineTo(W - 90, y - lh + 22); x.stroke();
     x.fillStyle = "#7a687c"; x.font = `800 26px ${sans}`; x.fillText(t("billTotal"), 640, y); money(rupee(orderTotal(o)).slice(4), W - 100, y, 40); y += lh + 10;
     if (adv.length) { x.fillStyle = "#a08ea2"; x.font = `800 20px ${sans}`; x.fillText(t("advList").toUpperCase(), 100, y - 14); y += 26; adv.forEach((a) => row(a.date, t("advance") + " · " + accName(a.account), "", "− " + rupee(a.amount).slice(4), "#2b8a62")); }
@@ -5503,9 +5520,8 @@ billPdf = async function (arg) {
   x.fillStyle = "#c94d76"; x.font = "italic 500 44px 'Bodoni Moda', Georgia, serif"; x.textAlign = "center"; x.fillText(t("thanks"), W / 2, H - 92);
   x.fillStyle = "#7a687c"; x.font = `600 22px ${sans}`; x.fillText([S.settings.shop || "liAnn", igHandle() ? "Instagram @" + igHandle() : ""].filter(Boolean).join("  ·  "), W / 2, H - 52); x.textAlign = "left";
   window.__lastBill = cv;
-  const jpg = new Uint8Array(await (await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.92))).arrayBuffer());
-  const pdf = jpegToPdf(jpg, W, H);
-  await shareFile(pdf, `${o0.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.pdf`, `${S.settings.shop} · ${t("bill")} ${o0.billNo}`);
+  const blob = await new Promise((r) => cv.toBlob(r, "image/png"));
+  await saveFile(`${o0.billNo}-${(c ? c.name : "bill").replace(/[^\p{L}\p{N}]+/gu, "-")}.png`, blob, "image/png");
 };
 
 /* ---------- order card: customer, then one block per order (photo, garment, delivery, amounts), then totals ---------- */
@@ -5514,7 +5530,7 @@ orderCard = async function (arg) {
   const c = custById(o0.customerId); const ml = S.settings.lang === "ml"; const sans = ml ? "'Baloo Chettan 2', sans-serif" : "Manrope, sans-serif"; const serif = "'DM Serif Display', Georgia, serif";
   await document.fonts.ready;
   const W = 1080, lh = 46;
-  const blocks = os.map((o) => { const { ex, adv } = billRows(o); const n = 1 + ex.length + 1 + adv.length; const start = Math.max(62 + (multi ? 34 : 0) + 184 + 10, o.cardPhoto ? 376 : 0); return { o, ex, adv, h: start + n * lh + 14 + 34 }; });
+  const blocks = os.map((o) => { const { ex, adv } = billRows(o); const n = 1 + ex.length + (num(o.discount) > 0 ? 1 : 0) + 1 + adv.length; const start = Math.max(62 + (multi ? 34 : 0) + 184 + 10, o.cardPhoto ? 376 : 0); return { o, ex, adv, h: start + n * lh + 14 + 34 }; });
   const H = Math.max(1350, 520 + blocks.reduce((a, b) => a + b.h + 30, 0) + (multi ? 260 : 0) + 170);
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const x = cv.getContext("2d");
   const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#f9d7e3"); g.addColorStop(0.55, "#e6dcfb"); g.addColorStop(1, "#f7e6c4"); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -5542,6 +5558,7 @@ orderCard = async function (arg) {
       x.fillStyle = "#2a1c2c"; x.font = `${bold ? 800 : 700} 25px ${sans}`; x.fillText(muFit(x, label, 430), 355, yy); money(v, W - 165, yy, bold ? 34 : 29, color); yy += lh; };
     line(isoDate(new Date(o.createdAt || Date.now())), t("stitchCharge"), rupee(o.price).slice(4));
     ex.forEach((e) => line(e.date, e.note || t("c_" + e.category), "+ " + rupee(e.amount).slice(4)));
+    if (num(o.discount) > 0) line("", t("discount") + (o.discountReason ? " · " + o.discountReason : ""), "− " + rupee(o.discount).slice(4), "#2b8a62");
     line("", t("billTotal"), rupee(orderTotal(o)).slice(4), "#2a1c2c", true);
     adv.forEach((a) => line(a.date, t("advance") + " · " + accName(a.account), "− " + rupee(a.amount).slice(4), "#2b8a62"));
     x.fillStyle = "rgba(201,77,118,.25)"; x.fillRect(165, yy - 28, W - 330, 2); yy += 14;
@@ -5682,7 +5699,7 @@ const Ask = { msgs: [], busy: false, rec: null, voice: false };
 const APP_GUIDE = `liAnn app guide (bottom bar: Home, Customers, + (new customer & order), Orders, Money):
 - New customer & order: one screen. Name/phone (or pick an existing customer), garment, that garment's measurements (saved ones fill in), neck type, sleeve type, notes, reference photos, delivery date, stitching charge, advances (each dated, cash/bank), expenses (each dated). Nothing is required to save.
 - Balance = stitching charge + order expenses − advances and payments.
-- Order page: change status (new, cutting, stitching, ready, delivered), add payment, add expense or "Add several", WhatsApp messages (confirm, reminder, ready, payment), Order card image and PDF bill. Card/bill: pick other orders of the same customer to put several on one bill, one photo per order.
+- Order page: change status (new, cutting, stitching, ready, delivered), add payment, add expense or "Add several", WhatsApp messages (confirm, reminder, ready, payment), Order card image and Bill image (with optional extra discount + reason). Card/bill: pick other orders of the same customer to put several on one bill, one photo per order.
 - Customers page: list, search, "Scan from book" reads an old measurement book photo with AI (new measurement types become new fields). Customer page shows the latest measurements per garment, "+ New measurements", orders.
 - Money: cash and bank balances, income (advances/payments come in automatically), expenses (order expenses come in automatically, as cash), categories, this month / all time, reports.
 - Studio (pen icon): draw a sketch on a woman or kids figure, front and back; "2D" makes a flat dress exactly from the sketch, "Fitted to body" or "As drawn"; "Photo on a model (AI)" makes a photo.
@@ -5892,5 +5909,31 @@ pickImages = async function ({ multiple = false } = {}) {
     if (!multiple) break;
   }
   return out;
+};
+/* v60: image bill, extra discount (+reason), and a "Payment received" step after Delivered */
+Object.assign(T.en, { billPdf: "Bill image", phMakeBill: "Make bill image", discount: "Extra discount", discountReason: "Reason", payRecv: "Payment received", payPending: "Payment pending", payDone: "Payment received", payDelivered: "Delivered. Money counts only after you tap Payment received.", payRecvSheet: "Payment received" });
+Object.assign(T.ml, { billPdf: "ബിൽ (ഇമേജ്)", phMakeBill: "ബിൽ ഇമേജ് ഉണ്ടാക്കുക", discount: "എക്സ്ട്രാ ഡിസ്കൗണ്ട്", discountReason: "കാരണം", payRecv: "പേയ്മെന്റ് കിട്ടി", payPending: "പേയ്മെന്റ് പെൻഡിങ്", payDone: "പേയ്മെന്റ് കിട്ടി", payDelivered: "കൊടുത്തു. 'പേയ്മെന്റ് കിട്ടി' അമർത്തിയാൽ മാത്രമേ പണം കണക്കിൽ വരൂ.", payRecvSheet: "പേയ്മെന്റ് കിട്ടി" });
+
+const _vOrderP = VIEWS.order;
+VIEWS.order = (p) => {
+  let h = _vOrderP(p); const o = S.orders.find((x) => x.id === p.id); if (!o) return h;
+  if (num(o.discount) > 0) {
+    const d = `<div class="sub mt" style="color:var(--ok)">${esc(t("discount"))}: − ${esc(rupee(o.discount))}${o.discountReason ? " · " + esc(o.discountReason) : ""}</div>`;
+    h = h.replace('<div class="advlist mt">', d + '<div class="advlist mt">');
+  }
+  if (o.status === "delivered") {
+    const bal = balance(o);
+    const card = bal > 0
+      ? `<section class="glass card payrecv pend"><div><b>${esc(t("payPending"))} · ${esc(rupee(bal))}</b><small>${esc(t("payDelivered"))}</small></div><button class="btn" data-act="receivePay" data-id="${esc(o.id)}" data-full="1">${ICON.check}${esc(t("payRecv"))}</button></section>`
+      : `<section class="glass card payrecv ok"><div><b>${esc(t("payDone"))} ✓</b></div></section>`;
+    h = h.replace('<section class="glass card"><span class="flabel">WhatsApp</span>', card + '<section class="glass card"><span class="flabel">WhatsApp</span>');
+  }
+  return h;
+};
+/* Payment received sheet: title says so when the order is already delivered */
+const _paySheetP = paySheet;
+paySheet = function (o) {
+  _paySheetP(o);
+  if (o && o.status === "delivered") { const h = $(".sheet h3"); if (h) h.textContent = t("payRecvSheet"); }
 };
 </script></body></html>
