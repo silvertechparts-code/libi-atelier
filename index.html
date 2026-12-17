@@ -797,6 +797,32 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .payrecv { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
 .payrecv b { display: block; font-size: 15px; }
 .payrecv small { opacity: .7; font-size: 12px; }
+.paybal { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 14px; border-radius: 16px; background: var(--field); border: 1px solid var(--line); margin-bottom: 12px; }
+.paybal small { opacity: .75; font-size: 13px; }
+.paybal b { font-family: "DM Serif Display", serif; font-size: 28px; font-weight: 400; }
+.paybal b small { font-family: var(--f-body, inherit); font-size: 12px; }
+.btn.paysame { min-height: 58px; font-size: 17px; justify-content: space-between; }
+.btn.paysame span { flex: 1; text-align: left; }
+.btn.paysame b { font-family: "DM Serif Display", serif; font-weight: 400; font-size: 22px; }
+.payextra { margin-top: 10px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--ok) 12%, transparent); border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent); }
+.payextra b { display: block; font-size: 14px; }
+.crline { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; font-size: 14px; }
+.crline span { display: flex; align-items: center; gap: 6px; }
+.crline svg { width: 16px; height: 16px; }
+.crline.used { background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok); }
+.crline.avail { background: color-mix(in srgb, var(--lilac) 14%, transparent); }
+.crcard .crtop { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.crcard .crbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.crcard .flabel { display: block; margin-bottom: 2px; }
+.crcard .big, .mdhero .big { display: block; font-family: var(--f-display); font-size: 32px; font-weight: 600; line-height: 1.1; }
+.crcard .big small, .mdhero .big small { font-family: var(--f-body); font-size: 13px; color: var(--muted); margin-left: 4px; }
+.chip.advchip { display: inline-block; margin-top: 6px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); border-color: transparent; font-weight: 700; }
+.row .chip.advchip { margin-top: 0; flex: none; }
+.crtile .crsub { opacity: .7; font-size: 12px; }
+.crtick { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 2px 0; cursor: pointer; }
+.crtick i { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; }
+.crtick.on i { background: var(--ok); border-color: var(--ok); color: #fff; }
+.crtick i svg { width: 16px; height: 16px; }
 .payrecv.ok { border: 1.5px solid var(--ok, #2b8a62); }
 .payrecv.pend { border: 1.5px solid var(--gold, #b98a34); }
 </style></head><body>
@@ -2184,7 +2210,7 @@ const EXP_CATS = ["fabric", "notions", "repair", "power", "rent", "travel", "oth
 const INC_CATS = ["alteration", "sale", "other"];
 const CAT_ICON = { fabric: "scissors", notions: "needle", repair: "gear", power: "bolt", rent: "home", travel: "car", other: "sparkle", order: "bag", alteration: "needle", sale: "hanger" };
 const CAT_COLOR = { fabric: "--rose", notions: "--lilac", repair: "--gold", power: "--warn", rent: "--ink", travel: "--ok", other: "--muted" };
-const accName = (a) => t(a === "bank" ? "bankAcc" : "cash");
+const accName = (a) => (a === "credit" ? t("fromAdv") : t(a === "bank" ? "bankAcc" : "cash"));
 
 /* Every money movement in one list: manual entries + order advances + order payments */
 function ledger() {
@@ -5935,5 +5961,186 @@ const _paySheetP = paySheet;
 paySheet = function (o) {
   _paySheetP(o);
   if (o && o.status === "delivered") { const h = $(".sheet h3"); if (h) h.textContent = t("payRecvSheet"); }
+};
+/* v61: customer advance (credit). When a customer pays more than the bill, the extra can be kept as that customer's advance.
+   It is used up on her next order (automatically, can be removed), it can be refunded, and Money shows it apart:
+   the cash stays in "Balance now", but it is NOT income until it is used on an order.
+   Data: c.credits = [{ id, type: "add" | "refund", amount, date, account, orderId? }]; a use is an order payment with account "credit". */
+Object.assign(T.en, { billDue: "Balance on this bill", paySame: "Same as bill amount", payOther: "Different amount", recvAmt: "Amount received (OMR)",
+  extraQ: "OMR {x} extra received. What did you do with it?", keepAdv: "Keep as advance", gaveBack: "Gave change back", partNote: "Less than the bill. OMR {x} will stay pending.",
+  custAdv: "Customer advance", advOnHand: "Advance on hand", fromAdv: "From customer advance", advAvail: "This customer has an advance of OMR {x}", useForOrder: "Use for this order",
+  advUsedH: "Used from customer advance", removeUse: "Remove", refund: "Refund", addCredit: "Add advance", creditsTitle: "Customer advances",
+  creditsSub: "Money you are holding for customers. It is in your cash / bank, but not income until it is used on an order.", noCredits: "No customer is holding an advance.",
+  cr_add: "Received", cr_refund: "Refunded", cr_use: "Used on order", advKept: "OMR {x} kept as advance", advUsedT: "OMR {x} taken from customer advance",
+  intakeUseCr: "Use this customer's advance (OMR {x}) on this order", refundAmt: "Refund amount (OMR)", inHandNotIncome: "In your hand, not income yet", advShort: "Adv" });
+Object.assign(T.ml, { billDue: "ഈ ബില്ലിൽ ബാക്കി", paySame: "ബില്ല് തുക തന്നെ", payOther: "വേറെ തുക", recvAmt: "കിട്ടിയ തുക (OMR)",
+  extraQ: "OMR {x} കൂടുതൽ കിട്ടി. അത് എന്ത് ചെയ്തു?", keepAdv: "അഡ്വാൻസ് ആയി വെക്കുക", gaveBack: "ബാക്കി തിരിച്ചു കൊടുത്തു", partNote: "ബില്ലിനേക്കാൾ കുറവ്. OMR {x} ഇനിയും കിട്ടാനുണ്ട്.",
+  custAdv: "കസ്റ്റമർ അഡ്വാൻസ്", advOnHand: "കയ്യിലുള്ള അഡ്വാൻസ്", fromAdv: "കസ്റ്റമർ അഡ്വാൻസിൽ നിന്ന്", advAvail: "ഈ കസ്റ്റമർക്ക് OMR {x} അഡ്വാൻസ് ഉണ്ട്", useForOrder: "ഈ ഓർഡറിൽ കുറയ്ക്കുക",
+  advUsedH: "അഡ്വാൻസിൽ നിന്ന് കുറച്ചത്", removeUse: "ഒഴിവാക്കുക", refund: "തിരിച്ചു കൊടുക്കുക", addCredit: "അഡ്വാൻസ് ചേർക്കുക", creditsTitle: "കസ്റ്റമർ അഡ്വാൻസ്",
+  creditsSub: "കസ്റ്റമേഴ്സിന്റെ പേരിൽ നമ്മുടെ കയ്യിലുള്ള പണം. ഇത് ക്യാഷ് / ബാങ്കിൽ ഉണ്ട്, പക്ഷേ ഓർഡറിൽ ഉപയോഗിക്കുന്നതു വരെ വരുമാനമല്ല.", noCredits: "ആരുടെയും അഡ്വാൻസ് കയ്യിലില്ല.",
+  cr_add: "കിട്ടിയത്", cr_refund: "തിരിച്ചു കൊടുത്തത്", cr_use: "ഓർഡറിൽ കുറച്ചത്", advKept: "OMR {x} അഡ്വാൻസ് ആയി വെച്ചു", advUsedT: "OMR {x} അഡ്വാൻസിൽ നിന്ന് കുറച്ചു",
+  intakeUseCr: "ഈ കസ്റ്റമറുടെ അഡ്വാൻസ് (OMR {x}) ഈ ഓർഡറിൽ കുറയ്ക്കുക", refundAmt: "തിരിച്ചു കൊടുക്കുന്ന തുക (OMR)", inHandNotIncome: "കയ്യിലുണ്ട്, വരുമാനമല്ല", advShort: "അഡ്വ." });
+
+const crList = (cid) => { const c = custById(cid); return (c && c.credits) || []; };
+const crUses = (cid) => S.orders.filter((o) => o.customerId === cid).flatMap((o) => (o.payments || []).filter((p) => p.account === "credit").map((p) => ({ ...p, type: "use", orderId: o.id })));
+const creditBal = (cid) => Math.max(0, r3(crList(cid).reduce((s, e) => s + (e.type === "refund" ? -1 : 1) * num(e.amount), 0) - crUses(cid).reduce((s, e) => s + num(e.amount), 0)));
+const usedOn = (o) => r3((o.payments || []).filter((p) => p.account === "credit").reduce((s, p) => s + num(p.amount), 0));
+/* cash / bank that came in as advance and was not refunded (stays in hand even after it is used, because the money came in then) */
+function crHeld() {
+  const h = { cash: 0, bank: 0, total: 0 };
+  S.customers.forEach((c) => { (c.credits || []).forEach((e) => { const a = e.account === "bank" ? "bank" : "cash"; h[a] += (e.type === "refund" ? -1 : 1) * num(e.amount); }); h.total += creditBal(c.id); });
+  return h;
+}
+function crAdd(cid, type, amount, account, date, orderId) {
+  const c = custById(cid); if (!c || !(amount > 0)) return;
+  c.credits = [...(c.credits || []), { id: uid(), type, amount: r3(amount), account: account === "bank" ? "bank" : "cash", date: date || isoDate(), ...(orderId ? { orderId } : {}) }];
+  DB.put("customers", c);
+}
+/* take as much of the customer's advance as this order still needs */
+function crApply(o) {
+  const a = Math.min(creditBal(o.customerId), balance(o)); if (!(a > 0.0005)) return 0;
+  const v = r3(a); o.payments = [...(o.payments || []), { amount: v, date: isoDate(), account: "credit" }]; o.paid = r3(num(o.paid) + v); DB.put("orders", o); return v;
+}
+function crUnapply(o) {
+  const u = usedOn(o); if (!u) return 0;
+  o.payments = (o.payments || []).filter((p) => p.account !== "credit"); o.paid = Math.max(0, r3(num(o.paid) - u)); DB.put("orders", o); return u;
+}
+
+/* Money: the advance cash is in Balance now; total held shown separately */
+const _moneyStats61 = moneyStats;
+moneyStats = function () { const st = _moneyStats61(); const h = crHeld(); st.cash += h.cash; st.bank += h.bank; st.advHeld = h.total; return st; };
+
+/* ---------- Receive payment: one tap "Same as bill amount", or type a different amount ---------- */
+paySheet = function (o) {
+  if (!o) return; const bal = r3(balance(o)); const c = custById(o.customerId);
+  const title = o.status === "delivered" ? t("payRecvSheet") : t("receivePay");
+  sheet(`<h3>${esc(title)}</h3>
+    <div class="paybal"><small>${esc(t("billDue"))}${c ? " · " + esc(c.name) : ""}</small><b>${amt(bal)}<small> OMR</small></b></div>
+    <div class="grid2"><div class="field"><label for="pyDate">${esc(t("date"))}</label><input class="input" type="date" id="pyDate" value="${esc(isoDate())}"></div>
+    <div class="field"><span class="flabel">${esc(t("account"))}</span><div class="toggle" id="pyAcc"><button type="button" data-a="cash" class="on">${esc(t("cash"))}</button><button type="button" data-a="bank">${esc(t("bankAcc"))}</button></div></div></div>
+    ${bal > 0 ? `<button class="btn block paysame" data-act="paySame" data-id="${esc(o.id)}">${ICON.check}<span>${esc(t("paySame"))}</span><b>${amt(bal)}</b></button>` : ""}
+    <button class="btn ghost block mt" id="pyOtherBtn" data-act="payOtherShow">${ICON.pen}${esc(t("payOther"))}</button>
+    <div id="pyOther" hidden>
+      <div class="field mt"><label for="pyAmt">${esc(t("recvAmt"))}</label><input class="input amt-input" id="pyAmt" inputmode="decimal" placeholder="0.000"></div>
+      <div id="pyHint" class="sub"></div>
+      <div id="pyExtra" class="payextra" hidden><b id="pyExtraQ"></b><div class="toggle mt" id="pyX"><button type="button" data-x="keep" class="on">${esc(t("keepAdv"))}</button><button type="button" data-x="back">${esc(t("gaveBack"))}</button></div></div>
+      <button class="btn block mt" data-act="payOtherSave" data-id="${esc(o.id)}">${ICON.check}${esc(t("save"))}</button>
+    </div>`);
+  const tog = (sel) => { $(sel).onclick = (e) => { const bt = e.target.closest("button"); if (bt) $$(sel + " button").forEach((y) => y.classList.toggle("on", y === bt)); }; };
+  tog("#pyAcc"); tog("#pyX");
+  $("#pyAmt").oninput = () => {
+    const v = num($("#pyAmt").value); const extra = r3(v - bal);
+    $("#pyExtra").hidden = !(extra > 0.0005 && c); $("#pyExtraQ").textContent = fill(t("extraQ"), { x: amt(extra) });
+    $("#pyHint").textContent = v > 0 && v < bal ? fill(t("partNote"), { x: amt(bal - v) }) : "";
+  };
+};
+function payDo(o, received, keepExtra) {
+  const bal = r3(balance(o)); const date = ($("#pyDate") || {}).value || isoDate(); const acc = ($("#pyAcc button.on") || {}).dataset?.a || "cash";
+  const pay = r3(Math.min(received, bal)); const extra = r3(received - pay);
+  if (pay > 0) { o.payments = [...(o.payments || []), { amount: pay, date, account: acc }]; o.paid = r3(num(o.paid) + pay); DB.put("orders", o); }
+  if (extra > 0.0005 && keepExtra) crAdd(o.customerId, "add", extra, acc, date, o.id);
+  closeSheet(); vibe(); toast(extra > 0.0005 && keepExtra ? fill(t("advKept"), { x: amt(extra) }) : t("saved")); R.dir = "none"; render();
+}
+Object.assign(A, {
+  paySame: (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o) payDo(o, r3(balance(o)), false); },
+  payOtherShow: () => { $("#pyOther").hidden = false; $("#pyOtherBtn").style.display = "none"; setTimeout(() => $("#pyAmt").focus(), 50); },
+  payOtherSave: (el) => {
+    const o = S.orders.find((x) => x.id === el.dataset.id); const v = r3($("#pyAmt").value); if (!o) return;
+    if (!(v > 0)) { toast(t("amountReq")); $("#pyAmt").focus(); return; }
+    payDo(o, v, (($("#pyX button.on") || {}).dataset || {}).x !== "back");
+  },
+  crUse: (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); const v = o && crApply(o); if (v) { vibe(); toast(fill(t("advUsedT"), { x: amt(v) })); } R.dir = "none"; render(); },
+  crUnuse: (el) => { const o = S.orders.find((x) => x.id === el.dataset.id); if (o && crUnapply(o)) { vibe(); toast(t("saved")); } R.dir = "none"; render(); },
+  crSheet: (el) => crSheet(el.dataset.cid, el.dataset.mode),
+  crSave: (el) => {
+    const cid = el.dataset.cid, mode = el.dataset.mode; let v = r3($("#crAmt").value); if (!(v > 0)) { toast(t("amountReq")); $("#crAmt").focus(); return; }
+    if (mode === "refund") v = Math.min(v, creditBal(cid));
+    crAdd(cid, mode === "refund" ? "refund" : "add", v, ($("#crAcc button.on") || {}).dataset?.a, $("#crDate").value); closeSheet(); vibe(); toast(t("saved")); R.dir = "none"; render();
+  },
+  iUseCr: () => { const p = cur().p; const d = iSync(p); d.noCr = !d.noCr; reR(); },
+});
+function crSheet(cid, mode) {
+  const bal = creditBal(cid); const c = custById(cid);
+  sheet(`<h3>${esc(mode === "refund" ? t("refund") : t("addCredit"))}</h3><p class="sub" style="margin-top:-6px">${esc(c ? c.name : "")} · ${esc(t("advOnHand"))} ${esc(rupee(bal))}</p>
+    <div class="field"><label for="crAmt">${esc(mode === "refund" ? t("refundAmt") : t("amount"))}</label><input class="input amt-input" id="crAmt" inputmode="decimal" placeholder="0.000" value="${mode === "refund" ? esc(bal) : ""}"></div>
+    <div class="grid2"><div class="field"><label for="crDate">${esc(t("date"))}</label><input class="input" type="date" id="crDate" value="${esc(isoDate())}"></div>
+    <div class="field"><span class="flabel">${esc(t("account"))}</span><div class="toggle" id="crAcc"><button type="button" data-a="cash" class="on">${esc(t("cash"))}</button><button type="button" data-a="bank">${esc(t("bankAcc"))}</button></div></div></div>
+    <button class="btn block" data-act="crSave" data-cid="${esc(cid)}" data-mode="${esc(mode)}">${ICON.check}${esc(t("save"))}</button>`);
+  $("#crAcc").onclick = (e) => { const bt = e.target.closest("button"); if (bt) $$("#crAcc button").forEach((y) => y.classList.toggle("on", y === bt)); };
+}
+
+/* ---------- order page: advance used (with Remove) or available (Use for this order) ---------- */
+const _vOrder61 = VIEWS.order;
+VIEWS.order = (p) => {
+  let h = _vOrder61(p); const o = S.orders.find((x) => x.id === p.id); if (!o) return h;
+  const used = usedOn(o), avail = creditBal(o.customerId), bal = balance(o);
+  let card = "";
+  if (used > 0) card += `<div class="crline used"><span>${ICON.check}${esc(t("advUsedH"))} · <b>${amt(used)}</b></span><button class="link" data-act="crUnuse" data-id="${esc(o.id)}">${esc(t("removeUse"))}</button></div>`;
+  if (avail > 0 && bal > 0) card += `<div class="crline avail"><span>${esc(fill(t("advAvail"), { x: amt(avail) }))}</span><button class="btn sm" data-act="crUse" data-id="${esc(o.id)}">${esc(t("useForOrder"))}</button></div>`;
+  if (!card) return h;
+  const anchor = `<button class="btn sm ghost mt" data-act="receivePay" data-id="${esc(o.id)}">`;
+  const i = h.indexOf(anchor);
+  return i >= 0 ? h.slice(0, i) + card + h.slice(i) : h.replace(`<section class="glass card"><span class="flabel">WhatsApp</span>`, `<section class="glass card">${card}</section><section class="glass card"><span class="flabel">WhatsApp</span>`);
+};
+
+/* ---------- customer page: advance card with history, Add advance, Refund ---------- */
+const _vCustomer61 = VIEWS.customer;
+VIEWS.customer = (p) => {
+  let h = _vCustomer61(p); const c = custById(p.id); if (!c) return h;
+  const bal = creditBal(c.id);
+  const hist = [...(c.credits || []), ...crUses(c.id)].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 8);
+  const ord = (id) => { const o = S.orders.find((x) => x.id === id); return o ? " · " + gName(o.garment) : ""; };
+  const card = `<section class="glass card crcard"><div class="crtop"><div><span class="flabel">${esc(t("custAdv"))}</span>${big(bal, bal > 0 ? "--ok" : "")}</div>
+    <div class="crbtns"><button class="btn sm ghost" data-act="crSheet" data-cid="${esc(c.id)}" data-mode="add">${ICON.plus}${esc(t("addCredit"))}</button>${bal > 0 ? `<button class="btn sm ghost" data-act="crSheet" data-cid="${esc(c.id)}" data-mode="refund">${esc(t("refund"))}</button>` : ""}</div></div>
+    ${hist.length ? `<div class="advlist mt">${hist.map((e) => `<div class="sumrow"><span>${esc(fmtDate(e.date))} · ${esc(t("cr_" + e.type))}${esc(ord(e.orderId))}${e.type !== "use" ? " · " + esc(accName(e.account)) : ""}</span><b style="color:var(${e.type === "add" ? "--ok" : "--warn"})">${e.type === "add" ? "+" : "−"}${amt(e.amount)}</b></div>`).join("")}</div>` : ""}</section>`;
+  const s = h.indexOf('<section class="glass card stagger"'); const e = s >= 0 ? h.indexOf("</section>", s) : -1;
+  if (e < 0) return h;
+  const head = h.slice(0, e).replace(/(<div class="sub">[^<]*)<\/div>/, (m, a) => bal > 0 ? `${a}</div><span class="chip advchip">${esc(t("custAdv"))} · ${amt(bal)} OMR</span>` : m);
+  return head + "</section>" + card + h.slice(e + 10);
+};
+
+/* ---------- customer list: small advance badge ---------- */
+const _vCustomers61 = VIEWS.customers;
+VIEWS.customers = (p) => {
+  let h = _vCustomers61(p);
+  S.customers.forEach((c) => { const b = creditBal(c.id); if (!(b > 0)) return;
+    const k = `data-act="openCustomer" data-id="${esc(c.id)}">`; const i = h.indexOf(k); if (i < 0) return; const j = h.indexOf("</button>", i);
+    h = h.slice(0, j) + `<span class="chip advchip">${esc(t("advShort"))} ${amt(b)}</span>` + h.slice(j); });
+  return h;
+};
+
+/* ---------- Money: "Customer advances" tile and its list ---------- */
+const _vMoney61 = VIEWS.money;
+VIEWS.money = (p) => {
+  const h = _vMoney61(p); const st = moneyStats();
+  const tile = `<button class="tile glass w4 h2 tap crtile" data-act="go" data-v="credits" style="text-align:left"><span class="lbl">${esc(t("creditsTitle"))}<span class="chev">›</span></span>${big(st.advHeld, "--lilac")}<small class="crsub">${esc(t("inHandNotIncome"))}</small></button>`;
+  const anchor = `<div class="tile glass w4 h2"><span class="lbl">${esc(t("incVsExp"))}`;
+  return h.includes(anchor) ? h.replace(anchor, tile + anchor) : h;
+};
+function vCredits() {
+  const list = S.customers.map((c) => ({ c, b: creditBal(c.id) })).filter((x) => x.b > 0).sort((a, b) => b.b - a.b);
+  const tot = list.reduce((s, x) => s + x.b, 0);
+  return `${topbar(esc(t("creditsTitle")))}
+  <section class="glass card mdhero"><span class="flabel">${esc(t("advOnHand"))} · ${list.length}</span>${big(tot, "--lilac")}<p class="sub mb0" style="margin-top:6px">${esc(t("creditsSub"))}</p></section>
+  <div class="list">${list.map(({ c, b }) => `<button class="row glass" data-act="openCustomer" data-id="${esc(c.id)}">${ava(c)}<div class="meta"><div class="nm">${esc(c.name)}</div><div class="ds">${esc(c.phone || "")}</div></div><b class="amt up">${amt(b)}</b></button>`).join("") || `<div class="empty glass">${ICON.wallet}<p>${esc(t("noCredits"))}</p></div>`}</div>`;
+}
+Object.assign(VIEWS, { credits: vCredits });
+Object.assign(TABS, { credits: "money" });
+
+/* ---------- new order: the customer's advance is taken off automatically (she can untick it) ---------- */
+const _vIntake61 = VIEWS.intake;
+VIEWS.intake = (p) => {
+  const h = _vIntake61(p); const b = p.cid ? creditBal(p.cid) : 0; if (!(b > 0)) return h; const d = p._draft || {};
+  const card = `<section class="glass card crintake"><button type="button" class="crtick ${d.noCr ? "" : "on"}" data-act="iUseCr"><i>${d.noCr ? "" : ICON.check}</i><span>${esc(fill(t("intakeUseCr"), { x: amt(b) }))}</span></button></section>`;
+  return h.replace(`<section class="glass card isum" id="iSum">`, card + `<section class="glass card isum" id="iSum">`);
+};
+const _saveIntake61 = saveIntake;
+saveIntake = function (p) {
+  const d = p._draft || {}; const before = new Set(S.orders.map((o) => o.id));
+  _saveIntake61(p);
+  if (d.noCr) return;
+  const fresh = S.orders.filter((o) => !before.has(o.id)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  const used = fresh.reduce((s, o) => s + crApply(o), 0);
+  if (used > 0) { toast(fill(t("advUsedT"), { x: amt(used) })); R.dir = "none"; render(); }
 };
 </script></body></html>
