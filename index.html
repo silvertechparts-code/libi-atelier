@@ -773,6 +773,11 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .bub.me { align-self: flex-end; background: linear-gradient(140deg,#c94d76,#8a5cd6); color: #fff; border-bottom-right-radius: 6px; }
 .bub.ai { align-self: flex-start; background: color-mix(in srgb, var(--bg) 70%, #fff); border: 1px solid rgba(120,80,140,.14); border-bottom-left-radius: 6px; color: var(--ink); }
 .bub.ai b { color: #c94d76; } .bub.err { border-color: rgba(200,80,60,.4); }
+.asknow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; padding: 6px 6px 6px 14px; border-radius: 16px; position: sticky; bottom: 62px; z-index: 4; background: color-mix(in srgb, #c94d76 16%, var(--bg)); color: var(--ink); font-family: var(--f-ml); font-size: 13.5px; }
+.asknow[hidden] { display: none; }
+.asknow button { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; background: #b83a64; color: #fff; font: inherit; font-size: 15px; font-weight: 700; }
+.asknow button i { width: 12px; height: 12px; border-radius: 3px; background: currentColor; }
+.askretry { display: block; margin-top: 8px; padding: 8px 14px; border: 0; border-radius: 12px; background: rgba(201,77,118,.14); color: #c94d76; font: inherit; font-weight: 700; }
 .bub.typing { display: flex; gap: 5px; padding: 14px 16px; }
 .bub.typing i { width: 7px; height: 7px; border-radius: 50%; background: #b48ab8; animation: askdot 1s infinite ease-in-out; }
 .bub.typing i:nth-child(2) { animation-delay: .15s; } .bub.typing i:nth-child(3) { animation-delay: .3s; }
@@ -780,7 +785,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 .askchips { display: flex; gap: 6px; overflow-x: auto; margin: 4px 0 10px; scrollbar-width: none; }
 .askchips::-webkit-scrollbar { display: none; }
 .askchips button { flex: none; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: rgba(201,77,118,.08); color: #a63a62; border: 1px solid rgba(201,77,118,.2); font-family: var(--f-ml); }
-.askbar { display: flex; gap: 8px; align-items: center; position: sticky; bottom: 0; padding: 6px 0 2px; }
+.askbar { display: flex; gap: 8px; align-items: center; position: sticky; bottom: 0; z-index: 3; margin: 0 -19px; padding: 6px 19px 2px; background: color-mix(in srgb, var(--bg) 86%, #8a6a9c); box-shadow: 0 40px 0 color-mix(in srgb, var(--bg) 86%, #8a6a9c); }
 .askbar .input { flex: 1; min-width: 0; }
 .asksend { width: 46px; height: 46px; }
 .mic { flex: none; width: 48px; height: 48px; border-radius: 16px; border: 0; display: grid; place-items: center; background: linear-gradient(140deg,#e1306c,#9b5de5); color: #fff; box-shadow: 0 0 0 6px rgba(225,48,108,.12); }
@@ -830,7 +835,7 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior: none; }
 <div id="app"></div>
 <nav id="dock" class="dock glass" aria-label="Main"></nav>
 <script>
-const APP_VER = "62 · 23.12.2026";
+const APP_VER = "63 · 23.12.2026";
 "use strict";
 /* ============ liAnn — core: helpers, i18n, data ============ */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5712,9 +5717,15 @@ A.verseOpen = (el) => el.classList.toggle("open");
 /* v56: "liAnn സഹായി" – a chat helper inside the app (type or speak). Uses the free Gemini key on the phone (Claude in the artifact copy).
    It knows how the app works and gets a short summary of her orders and money (names, garments, dates, amounts; never phone numbers). */
 Object.assign(T.en, { askTitle: "liAnn helper", askSub: "Ask by typing or by voice", askPh: "Type your question…", askThinking: "Thinking…", askNeedKey: "Add the free Gemini key in Settings → AI to use the helper.",
-  askListen: "Listening… speak now", askSpeakOn: "Read answers aloud", askClear: "New chat", askQ1: "What should I do today?", askQ2: "Who still owes money?", askQ3: "This month's profit", askQ4: "How do I use the app?" });
+  askListen: "Listening… speak now", askSpeakOn: "Read answers aloud", askClear: "New chat", askQ1: "What should I do today?", askQ2: "Who still owes money?", askQ3: "This month's profit", askQ4: "How do I use the app?",
+  askRetry: "Try again", askStop: "Stop", askReading: "Reading aloud… tap the mic to speak", askWriting: "Answering…", askCut: "(The answer stopped midway.)", askSlow: "Google's AI is not answering right now. Please try again.",
+  askLate: "Overdue", askToday: "Due today", askTrials: "Trials today", askSoon: "Next 3 days", askFree: "Nothing is due today or in the next 3 days.", askNoDue: "Nobody owes money. All paid ✓", askDueTot: "To collect",
+  askInc: "Income", askExp: "Expenses", askProfit: "Profit this month", askLoss: "Loss this month" });
 Object.assign(T.ml, { askTitle: "liAnn സഹായി", askSub: "ചോദിക്കൂ, ടൈപ്പ് ചെയ്തോ ശബ്ദത്തിലോ", askPh: "ചോദ്യം ടൈപ്പ് ചെയ്യൂ…", askThinking: "ആലോചിക്കുന്നു…", askNeedKey: "സഹായി ഉപയോഗിക്കാൻ Settings → AI-ൽ free Gemini key ചേർക്കണം.",
-  askListen: "കേൾക്കുന്നു… പറഞ്ഞോളൂ", askSpeakOn: "ഉത്തരം ഉറക്കെ വായിക്കുക", askClear: "പുതിയ ചാറ്റ്", askQ1: "ഇന്ന് എന്ത് ചെയ്യണം?", askQ2: "ബാക്കി പൈസ ആരൊക്കെ തരാനുണ്ട്?", askQ3: "ഈ മാസത്തെ ലാഭം", askQ4: "ആപ്പ് എങ്ങനെ ഉപയോഗിക്കാം?" });
+  askListen: "കേൾക്കുന്നു… പറഞ്ഞോളൂ", askSpeakOn: "ഉത്തരം ഉറക്കെ വായിക്കുക", askClear: "പുതിയ ചാറ്റ്", askQ1: "ഇന്ന് എന്ത് ചെയ്യണം?", askQ2: "ബാക്കി പൈസ ആരൊക്കെ തരാനുണ്ട്?", askQ3: "ഈ മാസത്തെ ലാഭം", askQ4: "ആപ്പ് എങ്ങനെ ഉപയോഗിക്കാം?",
+  askRetry: "വീണ്ടും ശ്രമിക്കുക", askStop: "നിർത്തുക", askReading: "വായിക്കുന്നു… സംസാരിക്കാൻ മൈക്ക് അമർത്തൂ", askWriting: "ഉത്തരം എഴുതുന്നു…", askCut: "(ഉത്തരം പകുതിയിൽ നിന്നുപോയി.)", askSlow: "Google-ന്റെ AI ഇപ്പോൾ ഉത്തരം തരുന്നില്ല. വീണ്ടും ശ്രമിക്കൂ.",
+  askLate: "തീയതി കഴിഞ്ഞത്", askToday: "ഇന്ന് കൊടുക്കേണ്ടത്", askTrials: "ഇന്നത്തെ ട്രയൽ", askSoon: "അടുത്ത 3 ദിവസം", askFree: "ഇന്നും അടുത്ത 3 ദിവസവും ഒന്നും കൊടുക്കാനില്ല.", askNoDue: "ആരും പൈസ തരാനില്ല. എല്ലാം കിട്ടി ✓", askDueTot: "കിട്ടാനുള്ളത്",
+  askInc: "വരവ്", askExp: "ചെലവ്", askProfit: "ഈ മാസത്തെ ലാഭം", askLoss: "ഈ മാസത്തെ നഷ്ടം" });
 
 const ASK_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>';
 const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -5745,7 +5756,7 @@ Open orders and unpaid balances (customer | garment | due | status | total | pai
 ${rows.join("\n") || "none"}`;
 }
 function askPrompt(q) {
-  const hist = Ask.msgs.slice(-8, -1).map((m) => (m.me ? "Libiya: " : "Helper: ") + m.text).join("\n");
+  const hist = Ask.msgs.slice(0, -1).filter((m) => !m.err).slice(-7).map((m) => (m.me ? "Libiya: " : "Helper: ") + m.text).join("\n");
   return `You are "liAnn സഹായി", the friendly helper inside the liAnn tailoring app used by Libiya, a fashion designer in Oman who stitches churidars, tops, gowns and kids' frocks.
 Answer in the same language as her question (Malayalam if she writes or speaks Malayalam; simple, warm, short). Use short lines or • bullets, **bold** for key numbers. No long essays.
 For questions about her business, use only the data below; if it is not there, say so. For how-to questions, use the app guide; give the exact buttons to tap. For general tailoring, fabric, design or customer-message questions, help from your own knowledge.
@@ -5758,16 +5769,111 @@ ${hist ? "\nConversation so far:\n" + hist : ""}
 Libiya: ${q}
 Helper:`;
 }
-async function askAI(q) {
-  if (HOSTED() && S.settings.geminiKey) return (await gemini([{ text: askPrompt(q) }], { json: false, temperature: 0.5 })).trim();
-  if (Cap.sample) return String((await Cap.sample(askPrompt(q), { modelTier: "default" })).text || "").trim();
+/* v63: fast answers. The helper used to wait, with no time limit, for the newest and busiest "flash" model, which thinks before it writes.
+   Now a quick "lite" model is asked first and its answer is shown while it is being written. If nothing arrives within ASK_HEDGE_MS
+   (or a model fails) the next model is asked as well; the first one to start writing wins and the others are stopped. */
+const ASK_HEDGE_MS = 2500, ASK_FIRST_MS = 20000, ASK_STALL_MS = 10000;
+const ASK_LITE = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
+const askThink = (m) => /lite/.test(m) ? {} : /2\.5/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : { thinkingConfig: { thinkingLevel: "low" } }; // lite models already think the least
+function askModels(key) {
+  const c = S.settings.gemModels; const mine = c && c.key === key.slice(-6) ? c.list : [];
+  if (!mine.length || Date.now() - c.at > 864e5) geminiModels(key).catch(() => {}); // refresh the list in the background, never wait for it
+  const lite = mine.filter((m) => /lite/.test(m)), strong = mine.filter((m) => !/lite/.test(m));
+  return [...new Set([Ask.model, ...(lite.length ? lite : ASK_LITE).slice(0, 3), ...(strong.length ? strong : ["gemini-3.6-flash", "gemini-2.5-flash"]).slice(0, 2)].filter(Boolean))];
+}
+/* ask one model; onText gets the whole answer so far each time more arrives */
+async function askStream(key, m, prompt, signal, onText) {
+  let r;
+  for (const think of Object.keys(askThink(m)).length ? [askThink(m), {}] : [{}]) {
+    r = await gfetch(`${GBASE}/models/${m}:streamGenerateContent?alt=sse`, key, { method: "POST", signal, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.5, ...think } }) });
+    if (r.ok) break;
+    const e = geminiErr(r.status, await r.json().catch(() => ({})));
+    if (r.status !== 400 || e.code !== "http" || !Object.keys(think).length) throw e; // 400: this model does not know the "thinking" setting, ask it again without
+  }
+  let buf = "", out = "";
+  const line = (l) => {
+    if (!l.startsWith("data:")) return; let j; try { j = JSON.parse(l.slice(5)); } catch (e) { return; }
+    if (j.error) throw geminiErr(j.error.code, j);
+    const add = ((j.candidates || [])[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || "").join("");
+    if (add) { out += add; if (out.trim()) onText(out); }
+  };
+  if (r.body && r.body.getReader) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); buf += done ? dec.decode() : dec.decode(value, { stream: true }); const ls = buf.split(/\r?\n/); buf = ls.pop(); ls.forEach(line); if (done) break; }
+    line(buf);
+  } else (await r.text()).split(/\r?\n/).forEach(line);
+  if (!out.trim()) throw Object.assign(new Error("empty"), { code: "http" });
+  return out;
+}
+function askFast(prompt, onText, ctl) {
+  const key = cleanKey(S.settings.geminiKey), models = askModels(key);
+  return new Promise((resolve, reject) => {
+    const acs = new Map(), errs = []; let next = 0, live = 0, winner = "", text = "", over = false, hedge, cap;
+    const end = (fn, v) => { if (over) return; over = true; clearTimeout(hedge); clearTimeout(cap); acs.forEach((a) => a.abort()); fn(v); };
+    const slow = () => Object.assign(new Error("slow"), { code: "slow" });
+    const stalled = () => end(resolve, { text, cut: true });
+    ctl.stop = () => end(reject, Object.assign(new Error("cancel"), { code: "cancel" }));
+    cap = setTimeout(() => end(reject, slow()), ASK_FIRST_MS);
+    const start = () => {
+      clearTimeout(hedge); if (over || winner) return;
+      if (next >= models.length) { if (!live) end(reject, errs.find((e) => e.code === "net" || e.code === "perm") || errs[0] || slow()); return; }
+      const m = models[next++], ac = new AbortController(); acs.set(m, ac); live++;
+      hedge = setTimeout(start, ASK_HEDGE_MS);
+      askStream(key, m, prompt, ac.signal, (full) => {
+        if (over || (winner && winner !== m)) return;
+        if (!winner) { winner = m; Ask.model = /lite/.test(m) ? m : ""; clearTimeout(hedge); acs.forEach((a, k) => { if (k !== m) a.abort(); }); }
+        text = full; clearTimeout(cap); cap = setTimeout(stalled, ASK_STALL_MS); onText(full);
+      }).then((full) => { if (winner === m) end(resolve, { text: full }); }, (e) => {
+        live--; if (over) return;
+        if (winner) { if (winner === m) stalled(); return; }
+        if (e.code === "bad_key" || e.code === "region") return end(reject, e);
+        errs.push(e.code ? e : Object.assign(new Error(String(e.message || e)), { code: "net" })); start();
+      });
+    };
+    start();
+  });
+}
+async function askAI(q, onText, ctl) {
+  if (HOSTED() && S.settings.geminiKey) return askFast(askPrompt(q), onText, ctl);
+  if (Cap.sample) return { text: String((await Cap.sample(askPrompt(q), { modelTier: "default" })).text || "").trim() };
   throw Object.assign(new Error("nokey"), { code: "nokey" });
+}
+/* the first three quick questions are plain sums over her own data: answered on the phone at once, no AI or internet needed */
+function askLocal(q) {
+  const who = (o) => { const c = custById(o.customerId); return `${c ? c.name : "—"} · ${gName(o.garment)}`; };
+  const block = (title, list, f) => list.length ? `**${title} (${list.length})**\n${list.slice(0, 15).map((o) => "• " + f(o)).join("\n")}${list.length > 15 ? "\n• +" + (list.length - 15) : ""}` : "";
+  if (q === t("askQ1")) {
+    const td = isoDate(), lim = addDays(3), open = S.orders.filter((o) => o.status !== "delivered").sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+    const st = (o) => `${who(o)} (${t("st_" + o.status)})`, dated = (o) => `${st(o)}, ${fmtDate(o.due)}`;
+    return [block(t("askLate"), open.filter((o) => o.due && o.due < td), dated), block(t("askToday"), open.filter((o) => o.due === td), st),
+      block(t("askTrials"), open.filter((o) => o.trial === td), who), block(t("askSoon"), open.filter((o) => o.due > td && o.due <= lim), dated)].filter(Boolean).join("\n\n") || t("askFree");
+  }
+  if (q === t("askQ2")) {
+    const by = new Map(); S.orders.forEach((o) => { const b = balance(o); if (b > 0) by.set(o.customerId, (by.get(o.customerId) || 0) + b); });
+    const list = [...by].sort((a, b) => b[1] - a[1]); if (!list.length) return t("askNoDue");
+    return `**${t("askDueTot")}: ${rupee(list.reduce((s, x) => s + x[1], 0))}**\n${list.map(([id, b]) => `• ${(custById(id) || {}).name || "—"}: **${rupee(b)}**`).join("\n")}`;
+  }
+  if (q === t("askQ3")) {
+    const { inc, exp } = moneyStats().month, d = inc - exp;
+    return `**${t(d < 0 ? "askLoss" : "askProfit")}: ${rupee(Math.abs(d))}**\n• ${t("askInc")}: ${rupee(inc)}\n• ${t("askExp")}: ${rupee(exp)}`;
+  }
+  return "";
 }
 const askFmt = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^\s*[*-]\s+/gm, "• ").replace(/\n/g, "<br>");
 function askChatHtml() {
-  return Ask.msgs.map((m) => `<div class="bub ${m.me ? "me" : "ai"}${m.err ? " err" : ""}">${m.me ? esc(m.text) : askFmt(m.text)}</div>`).join("") + (Ask.busy ? `<div class="bub ai typing"><i></i><i></i><i></i></div>` : "");
+  return Ask.msgs.map((m) => `<div class="bub ${m.me ? "me" : "ai"}${m.err ? " err" : ""}">${m.me ? esc(m.text) : askFmt(m.text)}${m.q ? `<button type="button" class="askretry" data-act="askRetry">${esc(t("askRetry"))}</button>` : ""}</div>`).join("") + (Ask.busy && !Ask.live ? `<div class="bub ai typing"><i></i><i></i><i></i></div>` : "");
 }
-function askPaint() { const c = $("#askChat"); if (!c) return; c.innerHTML = askChatHtml(); const sh = c.closest(".sheet"); requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; if (sh) sh.scrollTop = sh.scrollHeight; }); }
+/* v63: the bar with the Stop button, shown while an answer is being written or read aloud */
+function askBar() {
+  const b = $("#askNow"); if (!b) return; b.hidden = !Ask.busy && !Ask.utt; $("#askNowT").textContent = t(Ask.utt ? "askReading" : "askWriting");
+  const sp = $(".askspk"); if (sp) sp.classList.toggle("on", !!S.settings.askSpeak || !!Ask.utt);
+}
+function askHush() { clearInterval(Ask.uttT); Ask.utt = null; try { speechSynthesis.cancel(); } catch (e) {} askBar(); }
+/* stop everything: the voice, and an answer still being written (what has arrived so far stays on screen) */
+function askHalt() { const c = Ask.ctl; Ask.busy = false; Ask.live = Ask.ctl = null; if (c && c.stop) c.stop(); askHush(); }
+function askPaint() { askBar(); const c = $("#askChat"); if (!c) return; const sh = c.closest(".sheet"); const follow = !Ask.live || !sh || sh.scrollHeight - sh.scrollTop - sh.clientHeight < 90; // she scrolled up to read: do not pull her down
+  c.innerHTML = askChatHtml(); if (follow) requestAnimationFrame(() => { c.scrollTop = c.scrollHeight; if (sh) sh.scrollTop = sh.scrollHeight; }); }
 function askOpen() {
   const ok = (HOSTED() && S.settings.geminiKey) || Cap.sample;
   const qs = ["askQ1", "askQ2", "askQ3", "askQ4"].map((k) => `<button type="button" data-act="askQuick" data-q="${esc(t(k))}">${esc(t(k))}</button>`).join("");
@@ -5777,39 +5883,64 @@ function askOpen() {
     ${ok ? "" : `<p class="warnline">${esc(t("askNeedKey"))}</p><button class="btn block mt" data-act="go" data-v="settings">${esc(t("scanGoSet"))}</button>`}
     <div class="chat" id="askChat">${askChatHtml()}</div>
     <div class="askchips">${qs}</div>
+    <div class="asknow" id="askNow" hidden><span id="askNowT"></span><button type="button" data-act="askStop"><i></i>${esc(t("askStop"))}</button></div>
     <form class="askbar" id="askForm"><input class="input" id="askIn" placeholder="${esc(t("askPh"))}" autocomplete="off" enterkeyhint="send">
       <button type="submit" class="iconbtn asksend" aria-label="send">${SEND_ICON}</button><button type="button" class="mic" data-act="askMic" aria-label="mic">${MIC_ICON}</button></form>
     <p class="sub askheard" id="askHeard"></p>`);
   b.classList.add("tall", "asksheet");
   $("#askForm").onsubmit = (e) => { e.preventDefault(); const i = $("#askIn"); const q = i.value.trim(); if (q) { i.value = ""; askSend(q); } };
+  $("#askIn").oninput = () => { if (Ask.utt) askHush(); }; // typing cuts in too
   askPaint();
 }
 async function askSend(q, byVoice) {
-  if (Ask.busy) return; Ask.msgs.push({ me: true, text: q }); Ask.busy = true; askPaint();
-  let a = "", err = false;
-  try { a = await askAI(q); if (!a) throw new Error("empty"); }
-  catch (e) { err = true; a = e.code === "nokey" ? t("askNeedKey") : (typeof aiErrText === "function" ? aiErrText(e) : String(e.message || e)); }
-  Ask.busy = false; Ask.msgs.push({ me: false, text: a, err }); askPaint();
-  if (!err && (byVoice || S.settings.askSpeak)) askSay(a);
+  askHalt(); Ask.msgs.forEach((m) => { m.q = ""; }); Ask.msgs.push({ me: true, text: q });
+  const say = (a) => { if ($("#askChat") && (S.settings.askSpeak || (byVoice && S.settings.askSpeak !== false))) askSay(a); }; // speaker switched off = never read aloud
+  const quick = askLocal(q); if (quick) { Ask.msgs.push({ me: false, text: quick }); askPaint(); say(quick); return; }
+  const ctl = (Ask.ctl = {}); Ask.busy = true; askPaint();
+  let msg = null, raf = 0;
+  const onText = (full) => {
+    if (Ask.ctl !== ctl) return;
+    if (!msg) { msg = Ask.live = { me: false, text: full }; Ask.msgs.push(msg); } else msg.text = full;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (Ask.ctl === ctl) askPaint(); });
+  };
+  let a = "", err = false, cut = false;
+  try { const r = await askAI(q, onText, ctl); a = (r.text || "").trim(); cut = !!r.cut; if (!a) throw new Error("empty"); }
+  catch (e) { err = true; a = e.code === "nokey" ? t("askNeedKey") : e.code === "slow" ? t("askSlow") : aiErrText(e); }
+  if (Ask.ctl !== ctl) return; // stopped, or a new question was asked meanwhile
+  Ask.busy = false; Ask.live = Ask.ctl = null;
+  if (!msg) Ask.msgs.push((msg = { me: false }));
+  msg.text = cut ? a + "\n\n" + t("askCut") : a; msg.err = err; if (err || cut) msg.q = q; askPaint();
+  if (!err) say(a);
 }
 function askSay(text) {
   try {
-    if (!("speechSynthesis" in window)) return; speechSynthesis.cancel();
+    if (!("speechSynthesis" in window)) return; askHush();
     const plain = String(text).replace(/\*\*/g, "").replace(/[•*#]/g, " ").slice(0, 900);
     const ml = /[ഀ-ൿ]/.test(plain); const u = new SpeechSynthesisUtterance(plain); u.lang = ml ? "ml-IN" : "en-IN";
     const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(ml ? "ml" : "en-in")) || null; if (v) u.voice = v;
-    u.rate = 1; speechSynthesis.speak(u);
+    u.rate = 1; Ask.utt = u;
+    const done = () => { if (Ask.utt === u) { clearInterval(Ask.uttT); Ask.utt = null; askBar(); } }; u.onend = u.onerror = done;
+    speechSynthesis.speak(u); askBar();
+    Ask.uttT = setInterval(() => { if (!speechSynthesis.speaking && !speechSynthesis.pending) done(); }, 700); // some phones never send "end"
   } catch (e) {}
 }
 A.askOpen = () => askOpen();
 A.askQuick = (el) => askSend(el.dataset.q);
-A.askClear = () => { Ask.msgs = []; try { speechSynthesis.cancel(); } catch (e) {} askOpen(); };
-A.askSpeak = (el) => { S.settings.askSpeak = !S.settings.askSpeak; DB.saveSettings(); el.classList.toggle("on", !!S.settings.askSpeak); if (!S.settings.askSpeak) try { speechSynthesis.cancel(); } catch (e) {} };
+A.askRetry = () => { if (Ask.busy) return; const m = Ask.msgs[Ask.msgs.length - 1]; if (!m || !m.q) return; Ask.msgs.splice(-2); askSend(m.q); };
+A.askClear = () => { askHalt(); Ask.msgs = []; askOpen(); };
+A.askStop = () => { askHalt(); askPaint(); };
+A.askSpeak = () => { const on = !(S.settings.askSpeak || Ask.utt); S.settings.askSpeak = on; DB.saveSettings(); if (!on) askHush(); askBar(); };
+/* leaving the helper also ends the reading */
+const _closeSheet63 = closeSheet;
+closeSheet = function () { _closeSheet63(); if (Ask.utt) askHush(); };
+A.closeSheet = () => closeSheet();
+document.addEventListener("visibilitychange", () => { if (document.hidden && Ask.utt) askHush(); });
 A.askMic = (el) => {
   const heard = $("#askHeard"); const ml = true;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (Cap.dictation) {
     if (Cap.dictation.active()) { Cap.dictation.stop().catch(() => {}); return; }
+    askHalt(); askPaint();
     Cap.dictation.onPartial(({ text }) => { if (heard) heard.textContent = text; });
     Cap.dictation.onFinal(({ text }) => { if (heard) heard.textContent = ""; if (text && text.trim()) askSend(text.trim(), true); });
     Cap.dictation.onState(({ state }) => el.classList.toggle("live", state === "listening" || state === "starting"));
@@ -5817,6 +5948,7 @@ A.askMic = (el) => {
   }
   if (Ask.rec) { Ask.rec.stop(); return; }
   if (!SR) { if (heard) heard.textContent = t("voiceOff"); return; }
+  askHalt(); askPaint(); // tapping the mic cuts in on the answer
   let fin = ""; const r = (Ask.rec = new SR()); r.lang = ml ? "ml-IN" : "en-IN"; r.interimResults = true; r.continuous = false;
   r.onresult = (e) => { let tmp = ""; fin = ""; for (let i = 0; i < e.results.length; i++) (e.results[i].isFinal ? (fin += e.results[i][0].transcript) : (tmp += e.results[i][0].transcript)); if (heard) heard.textContent = fin || tmp; };
   r.onstart = () => { el.classList.add("live"); if (heard) heard.textContent = t("askListen"); };
